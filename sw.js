@@ -1,10 +1,11 @@
 /* Hoop Ninja offline copy: keeps every file on the device so the game plays with no internet.
    Built by tools/build.py from tools/sw.template.js. A new VERSION makes devices pick up the new copy the next time they're online. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const PREFIX = 'hoop-ninja-offline-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'three.module.min.js', 'fonts/lilita-one-latin.woff2', 'fonts/lilita-one-latin-ext.woff2',
                'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const EXTRAS = ['intro.mp4']; // nice to have: if the 6 MB movie can't download, the game still saves and the story cards play instead
 const SCOPE_PATH = () => new URL(self.registration.scope).pathname;
 
 // a file only counts if it came straight from this site: no redirect (a hotel or airport Wi-Fi sign-in page) and no error
@@ -18,7 +19,7 @@ self.addEventListener('install', e => { // all or nothing: every file downloads 
 
 self.addEventListener('activate', e => { // only ever clears this copy's own older caches
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+    .then(() => self.clients.claim()).then(() => { extras(); })); // the movie downloads after the game is ready, without holding it up
 });
 
 const OFFLINE_PAGE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -36,20 +37,39 @@ self.addEventListener('fetch', e => {
       .catch(() => new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
     return;
   }
+  if (req.headers.has('range')) { // the intro movie: iPad Safari asks for it in pieces, so answer each piece from the saved copy
+    e.respondWith(caches.open(CACHE).then(c => c.match(req.url, { ignoreSearch: true })).then(hit => hit ? piece(req, hit) : fetch(req)));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
     if (res && res.ok && res.type === 'basic' && !req.headers.has('range')) c.put(req, res.clone());
     return res;
   }))));
 });
 
+async function piece(req, res) { // a 206 'partial content' answer for a Range request, cut from the saved file
+  const blob = await res.blob(), size = blob.size, m = /^bytes=(\d*)-(\d*)$/.exec((req.headers.get('range') || '').trim());
+  let start = 0, end = size - 1;
+  if (m && m[1] !== '') { start = +m[1]; if (m[2] !== '') end = Math.min(+m[2], size - 1); }
+  else if (m && m[2] !== '') start = Math.max(0, size - +m[2]);
+  if (!m || start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+  return new Response(blob.slice(start, end + 1), { status: 206, statusText: 'Partial Content', headers: { 'Content-Type': res.headers.get('Content-Type') || 'video/mp4',
+    'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+// the intro movie, after the game itself is saved; a failed download is fine (heal tries again later)
+let extrasP = null; // one movie download at a time
+const extras = () => extrasP || (extrasP = caches.open(CACHE).then(c => Promise.all(EXTRAS.map(f => c.match(new Request(f))
+  .then(hit => hit || get(f).then(r => c.put(f, r)).catch(() => {}))))).catch(() => {}).then(() => { extrasP = null; }));
 async function status() {
-  const c = await caches.open(CACHE), missing = [];
+  const c = await caches.open(CACHE), missing = [], extrasMissing = [];
   for (const f of FILES) if (!(await c.match(new Request(f)))) missing.push(f);
-  return { version: VERSION, total: FILES.length, have: FILES.length - missing.length, missing };
+  for (const f of EXTRAS) if (!(await c.match(new Request(f)))) extrasMissing.push(f);
+  return { version: VERSION, total: FILES.length, have: FILES.length - missing.length, missing, extrasMissing };
 }
 async function heal() {
   const c = await caches.open(CACHE);
   for (const f of (await status()).missing) { try { const r = await get(f === './' ? 'index.html' : f); await c.put(f, r); } catch (err) {} }
+  await extras();
   return status();
 }
 self.addEventListener('message', e => { // the page asks: is everything saved? / download what's missing

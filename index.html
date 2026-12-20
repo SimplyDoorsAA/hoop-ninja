@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#1E2A44">
 <script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
-window.HN_TARGET = "root"; window.HN_VERSION = "v3";
+window.HN_TARGET = "root"; window.HN_VERSION = "v4";
 window.HN_THREE_LOCAL = 'three.module.min.js';
-window.HN_NO_INTRO = true; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie isn't in this copy: the story cards play instead */
+window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
 (function () {
   var P = ""; /* '' = the real saves; 'hnpreview-' = the preview's own saves (it never writes the real ones) */
@@ -9688,7 +9688,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { c3K
     return s;
   }
   window.HN_offlineStatus = function () { return ask('status').then(setStatus); };
-  window.HN_offlineHeal = function () { return ask('heal').then(setStatus); };
+  var healP = null; // one download at a time (the automatic one and the button share it)
+  window.HN_offlineHeal = function () {
+    if (healP) return healP;
+    healP = ask('heal').then(function (s) { return s || ask('status'); }).then(function (s) { healP = null; return setStatus(s); }); // a slow download: ask again how things stand
+    if (panel) fillPanel();
+    return healP;
+  };
   if (swOk) {
     navigator.serviceWorker.register('sw.js').then(function (r) {
       reg = r;
@@ -9701,6 +9707,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { c3K
       if (!s) return;
       if (window.HN_OFFLINE === 'ready') { if (!hadMine) toast('\u2713 ' + (PREVIEW ? 'Hoop Ninja Preview' : 'Hoop Ninja') + ' is saved for offline play'); }
       else if (navigator.onLine !== false) window.HN_offlineHeal(); // a file went missing: fetch it again while there's internet
+      if (window.HN_OFFLINE === 'ready' && s.extrasMissing && s.extrasMissing.length && navigator.onLine !== false) window.HN_offlineHeal(); // the intro movie didn't download yet
     }).catch(function () {});
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       var c = navigator.serviceWorker.controller;
@@ -9740,6 +9747,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { c3K
     else if (s.have < s.total && reg && (reg.installing || reg.waiting)) line('Saving Hoop Ninja on this device for offline play\u2026', '#CFE3FF');
     else if (s.have === s.total) line('\u2713 Ready to play with no internet (' + s.have + ' of ' + s.total + ' files saved on this device).', '#7CF29A');
     else line('Not ready for offline yet: ' + s.have + ' of ' + s.total + ' files saved. Connect to Wi-Fi and tap \u201cDownload again\u201d.', '#FFB36B');
+    if (s && !s.error && s.have === s.total && s.extrasMissing) line(!s.extrasMissing.length ? '\u2713 The intro movie is saved too.' : healP ? 'Saving the intro movie\u2026 The game plays fine without it.' : 'The intro movie isn\u2019t saved yet. The game plays fine without it. On Wi-Fi, tap \u201cDownload again\u201d to save it.', s.extrasMissing.length ? '#CFE3FF' : '#7CF29A');
     var list = ninjas();
     line(list.length ? 'Ninjas saved on this device:' : 'No ninjas saved on this device yet.');
     if (list.length) { var ul = el('ul', 'margin:0 0 8px;padding-left:22px;line-height:1.5'); list.forEach(function (t) { ul.appendChild(el('li', '', t)); }); box.appendChild(ul); }
