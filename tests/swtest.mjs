@@ -15,10 +15,11 @@ async function fakeFetch(r) {
   if (!online) throw new TypeError('Failed to fetch (offline)');
   let p = url.pathname.slice(scopePath.length); if (p === '') p = 'index.html';
   const f = site + '/' + p; if (!fs.existsSync(f)) return { ok: false, status: 404, type: 'basic', clone() { return this; } };
-  return { ok: true, status: 200, type: 'basic', redirected: redirectAll, body: f, clone() { return this; } };
+  return { ok: true, status: 200, type: 'basic', redirected: redirectAll, body: f, headers: { get: k => /content-type/i.test(k) && f.endsWith('.mp4') ? 'video/mp4' : null }, clone() { return this; },
+    async arrayBuffer() { const b = fs.readFileSync(f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } };
 }
-class Request { constructor(u, o = {}) { this.url = new URL(u, scope).href; this.method = o.method || 'GET'; this.mode = o.mode || 'cors'; this.headers = new Map(Object.entries(o.headers || {})); this.headers.has = k => Map.prototype.has.call(this.headers, k); } }
-class Response { constructor(body, o = {}) { this.body = body; this.status = o.status || 200; this.ok = this.status < 300; } }
+class Request { constructor(u, o = {}) { this.url = new URL(u, scope).href; this.method = o.method || 'GET'; this.mode = o.mode || 'cors'; this.headers = new Map(Object.entries(o.headers || {})); this.headers.has = k => Map.prototype.has.call(this.headers, k); this.headers.get = k => Map.prototype.get.call(this.headers, k); } }
+class Response { constructor(body, o = {}) { this.body = body; this.status = o.status || 200; this.ok = this.status < 300; this.h = o.headers || {}; } }
 const L = {}; const self = { addEventListener: (t, f) => (L[t] = f), registration: { scope }, skipWaiting: async () => {}, clients: { claim: async () => {} } };
 const ctx = vm.createContext({ self, caches, fetch: fakeFetch, Request, Response, URL, Promise, console, location: new URL(scope + 'sw.js') });
 vm.runInContext(fs.readFileSync(site + '/sw.js', 'utf8'), ctx);
@@ -27,19 +28,34 @@ const ev = () => { let p; return { waitUntil: x => (p = x), respondWith: x => (p
 const ver = fs.readFileSync(site + '/sw.js', 'utf8').match(/VERSION = '(v\d+)'/)[1], mine = prefix + ver;
 stores[prefix + 'v0'] = new Cache(); // an older copy of this same app
 let e = ev(); L.install(e); await e.p; e = ev(); L.activate(e); await e.p;
-ok(stores[mine] && stores[mine].m.size === 9, 'install saves every file (' + (stores[mine] ? stores[mine].m.size : 0) + ' entries)');
+ok(stores[mine] && stores[mine].m.size === 10, 'install saves every file and the intro movie (' + (stores[mine] ? stores[mine].m.size : 0) + ' entries)');
 ok(!(prefix + 'v0' in stores), 'its own older cache is cleared');
 ok('other-app-cache' in stores && (prefix === 'hoop-ninja-offline-' || 'hoop-ninja-offline-v1' in stores), 'other apps\u2019 caches (and the live copy\u2019s) are left alone');
 const msg = type => new Promise(res => { const port = { postMessage: res }; let w; L.message({ data: { type }, ports: [port], waitUntil: x => (w = x) }); });
-let s = await msg('status'); ok(s.have === s.total && s.total === 9 && s.version === ver, 'status: ' + s.have + '/' + s.total + ' saved');
+let s = await msg('status'); ok(s.have === s.total && s.total === 9 && s.version === ver && s.extrasMissing && s.extrasMissing.length === 0, 'status: ' + s.have + '/' + s.total + ' saved, movie saved');
 online = false;
 const fetchOk = async req => { let p = null; L.fetch({ request: req, respondWith: x => (p = x) }); if (!p) return 'network'; try { const r = await p; return r && r.ok ? 'served' : 'error ' + (r && r.status); } catch (err) { return 'failed'; } };
 for (const [name, req, want] of [['open the game', new Request(scope, { mode: 'navigate' }), 'served'], ['open with ?installed=1', new Request(scope + '?installed=1', { mode: 'navigate' }), 'served'],
   ['open with #check', new Request(scope + 'index.html', { mode: 'navigate' }), 'served'], ['3D engine', new Request(scope + 'three.module.min.js'), 'served'],
   ['font', new Request(scope + 'fonts/lilita-one-latin.woff2'), 'served'], ['icon', new Request(scope + 'apple-touch-icon.png'), 'served'],
-  ['intro.mp4 (not in this copy)', new Request(scope + 'intro.mp4'), 'failed'], ['api/health goes to the network', new Request(scope + 'api/health'), 'network'],
+  ['intro movie (whole file)', new Request(scope + 'intro.mp4'), 'served'], ['api/health goes to the network', new Request(scope + 'api/health'), 'network'],
   ['a page outside this copy is left alone', new Request(origin + '/other-app/', { mode: 'navigate' }), 'network']]) {
   const got = await fetchOk(req); ok(got === want, name + ' -> ' + got); }
+// the intro movie in pieces, the way iPad Safari asks for it, with the network off
+const size = fs.statSync(site + '/intro.mp4').size;
+const part = async range => { let p = null; L.fetch({ request: new Request(scope + 'intro.mp4', { headers: { range } }), respondWith: x => (p = x) }); return p ? p.catch(() => null) : null; };
+let pr = await part('bytes=0-1'); ok(pr && pr.status === 206 && pr.body.byteLength === 2 && pr.h['Content-Range'] === 'bytes 0-1/' + size && pr.h['Content-Type'] === 'video/mp4', 'movie: first 2 bytes -> 206 ' + (pr && pr.h['Content-Range']));
+pr = await part('bytes=1000-'); ok(pr && pr.status === 206 && pr.body.byteLength === size - 1000 && pr.h['Content-Length'] === String(size - 1000), 'movie: from byte 1000 to the end');
+const want = fs.readFileSync(site + '/intro.mp4').subarray(5000, 5100); pr = await part('bytes=5000-5099');
+ok(pr && Buffer.from(pr.body).equals(want), 'movie: a middle piece has the right bytes');
+pr = await part('bytes=-500'); ok(pr && pr.status === 206 && pr.body.byteLength === 500, 'movie: last 500 bytes');
+pr = await part('bytes=' + (size + 10) + '-'); ok(pr && pr.status === 416, 'movie: a piece past the end -> 416');
+// the movie fails to download: the game is still saved, status says the movie is missing, heal gets it later
+{ const keep = stores[mine]; delete stores[mine]; online = true; const realFetch = ctx.fetch; let blockMovie = true;
+  ctx.fetch = r => blockMovie && String(r.url || r).endsWith('intro.mp4') ? Promise.resolve({ ok: false, status: 500, type: 'basic', clone() { return this; } }) : realFetch(r);
+  e = ev(); L.install(e); let threw = false; try { await e.p; } catch (err) { threw = true; }
+  let st = await msg('status'); ok(!threw && st.have === 9 && st.extrasMissing.length === 1, 'movie download fails: game still saved (9/9), movie listed as missing');
+  blockMovie = false; st = await msg('heal'); ok(st.extrasMissing.length === 0, 'heal saves the movie later'); ctx.fetch = realFetch; stores[mine] = keep; online = false; }
 // a missing file: status says so, heal brings it back when online
 await stores[mine].delete(new Request(scope + 'icon-512.png'));
 s = await msg('status'); ok(s.have === 8 && s.missing.includes('icon-512.png'), 'status notices a missing file');

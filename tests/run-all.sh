@@ -1,8 +1,8 @@
 #!/bin/sh
 # Builds both copies into a temp folder from SRC and runs every test.  sh tests/run-all.sh ARTIFACT_INDEX_HTML
 set -e; cd "$(dirname "$0")/.."; T=$(mktemp -d)
-python3 tools/build.py "$1" tools/seed.json "$T/root" --target root --version v99 >/dev/null
-python3 tools/build.py "$1" tools/seed.json "$T/preview" --target preview --version v99 >/dev/null
+python3 tools/build.py "$1" tools/seed.json "$T/root" --target root --version v99 --intro "${INTRO:-/home/claude/src/intro.mp4}" >/dev/null
+python3 tools/build.py "$1" tools/seed.json "$T/preview" --target preview --version v99 --intro "${INTRO:-/home/claude/src/intro.mp4}" >/dev/null
 cp -r manifest.webmanifest three.module.min.js fonts icon-192.png icon-512.png apple-touch-icon.png "$T/root/"
 sh tests/syntax.sh "$T/root"; sh tests/syntax.sh "$T/preview"; sh tests/syntax.sh api/preview
 node tests/swtest.mjs "$T/root" /hoop-ninja/ hoop-ninja-offline- > "$T/o1"; echo "PASS sw root checks: $(grep -c PASS "$T/o1")"

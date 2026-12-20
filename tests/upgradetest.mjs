@@ -29,7 +29,7 @@ ok(await openOffline(v1, '') === oldSite && await openOffline(v1, 'three.module.
 // update completes
 failOn = null; v2 = load(newSite); ok(await life(v2), 'update installs and activates');
 const nv = fs.readFileSync(newSite + '/sw.js', 'utf8').match(/VERSION = '(v\d+)'/)[1];
-ok(!(oldC in stores) && ('hoop-ninja-offline-' + nv) in stores && stores['hoop-ninja-offline-' + nv].m.size === 9, 'v1 cache replaced by the new one (9 entries)');
+ok(!(oldC in stores) && ('hoop-ninja-offline-' + nv) in stores && stores['hoop-ninja-offline-' + nv].m.size === 10, 'old cache replaced by the new one (9 files + the intro movie)');
 for (const f of ['', 'three.module.min.js', 'fonts/lilita-one-latin.woff2', 'manifest.webmanifest', 'apple-touch-icon.png'])
   ok(await openOffline(v2, f) === newSite, 'v2 offline: ' + (f || 'open the game'));
 process.exit(bad);

@@ -5,6 +5,7 @@ const PREFIX = '__PREFIX__';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'three.module.min.js', 'fonts/lilita-one-latin.woff2', 'fonts/lilita-one-latin-ext.woff2',
                'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const EXTRAS = ['intro.mp4']; // nice to have: if the 6 MB movie can't download, the game still saves and the story cards play instead
 const SCOPE_PATH = () => new URL(self.registration.scope).pathname;
 
 // a file only counts if it came straight from this site: no redirect (a hotel or airport Wi-Fi sign-in page) and no error
@@ -13,7 +14,7 @@ self.addEventListener('install', e => { // all or nothing: every file downloads 
   const all = Promise.all(FILES.filter(f => f !== './').map(f => get(f).then(r => [f, r])));
   e.waitUntil(all.then(got => caches.open(CACHE).then(c => Promise.all(got.flatMap(([f, r]) =>
     f === 'index.html' ? [c.put('index.html', r.clone()), c.put('./', r)] : [c.put(f, r)]))))
-    .then(() => self.skipWaiting()));
+    .then(extras).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => { // only ever clears this copy's own older caches
@@ -36,20 +37,38 @@ self.addEventListener('fetch', e => {
       .catch(() => new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
     return;
   }
+  if (req.headers.has('range')) { // the intro movie: iPad Safari asks for it in pieces, so answer each piece from the saved copy
+    e.respondWith(caches.open(CACHE).then(c => c.match(req.url, { ignoreSearch: true })).then(hit => hit ? piece(req, hit) : fetch(req)));
+    return;
+  }
   e.respondWith(caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
     if (res && res.ok && res.type === 'basic' && !req.headers.has('range')) c.put(req, res.clone());
     return res;
   }))));
 });
 
+async function piece(req, res) { // a 206 'partial content' answer for a Range request, cut from the saved file
+  const buf = await res.arrayBuffer(), size = buf.byteLength, m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
+  let start = 0, end = size - 1;
+  if (m && m[1] !== '') { start = +m[1]; if (m[2] !== '') end = Math.min(+m[2], size - 1); }
+  else if (m && m[2] !== '') start = Math.max(0, size - +m[2]);
+  if (!m || start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': res.headers.get('Content-Type') || 'video/mp4',
+    'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+// the intro movie, after the game itself is saved; a failed download is fine (heal tries again later)
+const extras = () => caches.open(CACHE).then(c => Promise.all(EXTRAS.map(f => c.match(new Request(f))
+  .then(hit => hit || get(f).then(r => c.put(f, r)).catch(() => {})))));
 async function status() {
-  const c = await caches.open(CACHE), missing = [];
+  const c = await caches.open(CACHE), missing = [], extrasMissing = [];
   for (const f of FILES) if (!(await c.match(new Request(f)))) missing.push(f);
-  return { version: VERSION, total: FILES.length, have: FILES.length - missing.length, missing };
+  for (const f of EXTRAS) if (!(await c.match(new Request(f)))) extrasMissing.push(f);
+  return { version: VERSION, total: FILES.length, have: FILES.length - missing.length, missing, extrasMissing };
 }
 async function heal() {
   const c = await caches.open(CACHE);
   for (const f of (await status()).missing) { try { const r = await get(f === './' ? 'index.html' : f); await c.put(f, r); } catch (err) {} }
+  await extras();
   return status();
 }
 self.addEventListener('message', e => { // the page asks: is everything saved? / download what's missing

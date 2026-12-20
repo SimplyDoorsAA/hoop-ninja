@@ -18,6 +18,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('src'); ap.add_argument('seed'); ap.add_argument('out')
 ap.add_argument('--target', choices=['root', 'preview'], required=True)
 ap.add_argument('--version', required=True)
+ap.add_argument('--intro', help='intro.mp4 (sha256 7c66c4dc...) from the artifact or the handoff zip', required=True)
 a = ap.parse_args()
 PREVIEW = a.target == 'preview'
 assert re.fullmatch(r'v\d+', a.version), 'version looks like v2'
@@ -44,7 +45,7 @@ once('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
      "</style>\n")
 
 # ---- 2. game patches ----
-once('let introOn = false, introBad = false,', 'let introOn = false, introBad = !!window.HN_NO_INTRO,')  # no intro movie in this copy
+once('let introOn = false, introBad = false,', 'let introOn = false, introBad = !!window.HN_NO_INTRO,')  # the movie is in this copy since v4; HN_NO_INTRO stays as an off switch
 # every chapter can be picked on the CHAPTERS screen (saves are not changed: beating a boss still pays out as usual).
 # The trip copy starts from the ADEM ninja, so without this only Rooftops and Slime Night could be played.
 once("function chUnlocked(n) {\n  const d = dojo; if (!d) return n === 1;",
@@ -92,7 +93,7 @@ head += '''<script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
 window.HN_TARGET = __TARGET__; window.HN_VERSION = __VERSION__;
 window.HN_THREE_LOCAL = 'three.module.min.js';
-window.HN_NO_INTRO = true; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie isn't in this copy: the story cards play instead */
+window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
 (function () {
   var P = __PREFIX__; /* '' = the real saves; 'hnpreview-' = the preview's own saves (it never writes the real ones) */
@@ -155,6 +156,9 @@ html = html.rstrip()[:-len(end)] + '\n<script>\n' + foot + '</script>\n' + end +
 assert 'fonts.googleapis' not in html and 'fonts.gstatic' not in html
 assert '/hoop-ninja/' not in html, 'the page must only use addresses inside its own folder'
 os.makedirs(a.out, exist_ok=True)
+import hashlib
+assert hashlib.sha256(open(a.intro, 'rb').read()).hexdigest().startswith('7c66c4dc'), "intro.mp4 is not the artifact's movie"
+if os.path.abspath(a.intro) != os.path.abspath(os.path.join(a.out, 'intro.mp4')): shutil.copyfile(a.intro, os.path.join(a.out, 'intro.mp4'))
 open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8').write(html)
 
 # ---- 5. sw.js and manifest ----
