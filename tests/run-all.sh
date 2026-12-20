@@ -9,6 +9,7 @@ node tests/swtest.mjs "$T/root" /hoop-ninja/ hoop-ninja-offline- > "$T/o1"; echo
 node tests/swtest.mjs api/preview /hoop-ninja/api/preview/ hoop-ninja-preview- > "$T/o2"; echo "PASS sw preview checks: $(grep -c PASS "$T/o2")"
 node tests/storetest.mjs "$T/root/index.html" api/preview/index.html > "$T/o3"; echo "PASS storage checks: $(grep -c PASS "$T/o3")"
 node tests/backuptest.mjs "$T/preview/index.html" > "$T/o6"; echo "PASS backup checks: $(grep -c PASS "$T/o6")"
+node tests/fairtest.mjs "$T/preview/index.html" > "$T/o7"; echo "PASS fair-play checks: $(grep -c PASS "$T/o7")"
 node tests/livesw-skip.mjs sw.js > "$T/o4"; tail -1 "$T/o4"
 node tests/upgradetest.mjs "${OLD_SITE:-/tmp/v1site}" "$T/root" > "$T/o5"; echo "PASS update v1 -> new checks: $(grep -c PASS "$T/o5")"
 cmp "$T/preview/index.html" api/preview/index.html >/dev/null 2>&1 || echo "note: api/preview was built with another version number"

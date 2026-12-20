@@ -73,6 +73,64 @@ once("document.addEventListener('visibilitychange', () => {\n  last = performanc
      "window.HN_adoptHousehold = h => { adoptRemote(h); return JSON.parse(JSON.stringify(household)); };\n"
      "document.addEventListener('visibilitychange', () => {\n  last = performance.now();")
 
+# ---- 2b. fair-play and speed fixes (Dec 20 review: review-dec20/FAIR.md, SPEED.md) ----
+# H1: a box, pipe, crusher or alley fall never costs a heart while he is blinking "safe" (he still stumbles or bounces)
+once("  else if (!useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL'",
+     "  else if (p.inv <= 0 && !useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL'")
+once("      else if (!useShield()) { hearts--; player.inv = CONFIG.invulnerable; player.hurtT = CONFIG.invulnerable; hurtFx(o.kind",
+     "      else if (player.inv <= 0 && !useShield()) { hearts--; player.inv = CONFIG.invulnerable; player.hurtT = CONFIG.invulnerable; hurtFx(o.kind")
+# H2: after PAUSE and after a power card, a moment to get ready (1.2 s safe + a short slow-mo), in every chapter
+once("function unpause() { paused = false; pauseBtnsR = null;",
+     "function hnReady() { try { if (player) player.inv = Math.max(player.inv || 0, 1.2); if (typeof c2 !== 'undefined' && c2 && c2.p) c2.p.inv = Math.max(c2.p.inv || 0, 1.2); slowT = Math.max(slowT, 0.6); } catch (e) {} } /* offline copy: a moment to get ready */\n"
+     "function unpause() { hnReady(); paused = false; pauseBtnsR = null;")
+once("  mode = 'play'; player.inv = Math.max(player.inv, 1);\n",
+     "  mode = 'play'; player.inv = Math.max(player.inv, 1); hnReady();\n")
+# M8: one error can't freeze the game: the loop always asks for the next frame
+once("function frame(now) {\n  const rdt = Math.max(0, (now - last) / 1000);",
+     "let hnErrs = 0; /* offline copy */\n"
+     "function frame(now) { try { frameBody(now); hnErrs = 0; } catch (e) { if (++hnErrs < 4) console.error('frame', e); } requestAnimationFrame(frame); } /* offline copy: one error never freezes the game */\n"
+     "function frameBody(now) {\n  const rdt = Math.max(0, (now - last) / 1000);")
+once("  if (!(paused && mode === 'play')) { updateFx(dt * ts); updatePop(dt); }\n  render();\n  requestAnimationFrame(frame);\n}\n",
+     "  if (!(paused && mode === 'play')) { updateFx(dt * ts); updatePop(dt); }\n  render();\n}\n")
+# M7: on WHO'S PLAYING? the EDIT pill (delete a ninja in three taps) is hidden: no cloud copy on the trip
+once("  if (list.length > 1) { const ed = { x: W - 146, y: H - 66, w: 130, h: 48 }; pill(ed, profEdit ? '#E5484D' : 'rgba(30,42,68,0.9)', profEdit ? 'DONE' : 'EDIT', 20);\n"
+     "    profRects.push({ x: ed.x, y: ed.y, w: ed.w, h: ed.h, act: () => { profEdit = !profEdit; profDelArm = null; } });\n",
+     "  if (list.length > 1) { if (!window.HN_NO_EDIT) { const ed = { x: W - 146, y: H - 66, w: 130, h: 48 }; pill(ed, profEdit ? '#E5484D' : 'rgba(30,42,68,0.9)', profEdit ? 'DONE' : 'EDIT', 20);\n"
+     "    profRects.push({ x: ed.x, y: ed.y, w: ed.w, h: ed.h, act: () => { profEdit = !profEdit; profDelArm = null; } }); } /* offline copy: no EDIT (HN_NO_EDIT) */\n")
+# M5: the Bouncinator's valve: the voice says it again (non-readers), and the fight is shorter for a new ninja
+once("    if (b.hint <= 0) { b.hint = 3; addText('KICK THE VALVE!', px + 60, pcy - 120, '#FF6B6B', 30); }",
+     "    if (b.hint <= 0) { b.hint = 3; addText('KICK THE VALVE!', px + 60, pcy - 120, '#FF6B6B', 30); b.hintN = (b.hintN || 0) + 1; if (b.hintN % 3 === 0) say('Kick the valve!', 'robot', true); } /* offline copy: say it again every ~9 s */")
+once("Math.round(Math.max(54, gunDps()", "Math.round(Math.max(40, gunDps()")
+# M4: START OVER (throws the checkpoint away) moves to the bottom right and needs a second tap
+once("    if (cp) { restartBtn = { x: cx - 90, y: top + 282, w: 180, h: 38 }; pill(restartBtn, 'rgba(30,42,68,0.85)', 'START OVER', 17); }",
+     "    if (cp) { const arm = hnRestartArm > performance.now(); restartBtn = { x: W - 186, y: H - 112, w: 170, h: 40 }; pill(restartBtn, arm ? '#E5484D' : 'rgba(30,42,68,0.85)', arm ? 'TAP AGAIN' : 'START OVER', 17); } /* offline copy: away from TAP TO CONTINUE, two taps */")
+once("    if (inRect(p, restartBtn)) { cp = null;",
+     "    if (inRect(p, restartBtn) && hnRestartArm <= performance.now()) { hnRestartArm = performance.now() + 3000; tone(300, 0.08, 'square', 0.06); return; } /* offline copy: first tap only asks */\n"
+     "    if (inRect(p, restartBtn)) { hnRestartArm = 0; cp = null;")
+once("let introBtn = null, attractOn = false, restartBtn = null,", "let hnRestartArm = 0; /* offline copy */\nlet introBtn = null, attractOn = false, restartBtn = null,")
+# M1: Conductor Goo's angry double lane: 1.5 s warning (was 1.1)
+once("dur = calm() ? 1.8 : g.half ? 1.1 : 1.3;", "dur = calm() ? 1.8 : g.half ? 1.5 : 1.3;")
+# M2: the Express double wall always leaves a free lane at most one move away (same rule as the v83 low beam)
+once("    const l = pickOne(LANES); expPush('barrier', l); expLastBar = tt;\n"
+     "    if (!calm() && tt > 30 && Math.random() < 0.5) { const l2 = pickOne(others(l)); expPush('barrier', l2); expPush('ball', LANES.find(q => q !== l && q !== l2)); }\n"
+     "    else expPush('ball', pickOne(others(l)));\n",
+     "    expLastBar = tt;\n"
+     "    if (!calm() && tt > 30 && Math.random() < 0.5) { const free = pickOne(LANES.filter(f => Math.abs(f - lane) <= 1)); for (const q of LANES) if (q !== free) expPush('barrier', q); expPush('ball', free); } /* offline copy: one move at most */\n"
+     "    else { const l = pickOne(LANES); expPush('barrier', l); expPush('ball', pickOne(others(l))); }\n")
+# M9: a picked Factory doesn't open with shield slimes
+once("[0, 1e9, 2, [['shield', 0]]]", "[8, 1e9, 2, [['shield', 0]]]")
+# L2: Castle: a tap during the gun's cool-down is kept 0.5 s (shotgun and sniper cool for 0.46 s)
+once("if (fpsQueued.age > 0.3) fpsQueued = null;", "if (fpsQueued.age > 0.5) fpsQueued = null;")
+# speed: the castle room picture that is replaced gives its memory back at once (iPad canvas memory limit)
+once("  ctx = saved; casRoomC = c; casRoomKey = key; return c;",
+     "  ctx = saved; if (casRoomC && casRoomC !== c) { casRoomC.width = 0; casRoomC.height = 0; } casRoomC = c; casRoomKey = key; return c;")
+# speed: Slime Night's tile check without a throwaway object per tile (same maths as c2Iso)
+once("const s = c2Iso((c + 0.5) * T, (r + 0.5) * T); if (Math.abs(s.x - c2.cam.x) < hw && Math.abs(s.y - c2.cam.y) < hh) vis.push([c, r]);",
+     "const qx = (c + 0.5) * T, qy = (r + 0.5) * T; if (Math.abs(qx - qy - c2.cam.x) < hw && Math.abs((qx + qy) / 2 - c2.cam.y) < hh) vis.push([c, r]);")
+# speed: whole-number word sizes so each kill reuses a word picture
+once("'#FFD23F', 22 + 12 * cq.sc);", "'#FFD23F', Math.round(22 + 12 * cq.sc));")
+once("'#FFD23F', 22 + 14 * fpsRows()[f.row].s);", "'#FFD23F', Math.round(22 + 14 * fpsRows()[f.row].s));")
+
 # every save goes through HNLS (the preview keeps its own saves; on the root it is the same as localStorage)
 game_start = html.find('<script>\n(() => {')
 assert game_start > 0
@@ -94,7 +152,7 @@ head += '''<script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
 window.HN_TARGET = __TARGET__; window.HN_VERSION = __VERSION__;
 window.HN_THREE_LOCAL = 'three.module.min.js';
-window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
+window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; window.HN_NO_EDIT = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
 (function () {
   var P = __PREFIX__; /* '' = the real saves; 'hnpreview-' = the preview's own saves (it never writes the real ones) */

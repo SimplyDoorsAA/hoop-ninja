@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#1E2A44">
 <script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
-window.HN_TARGET = "preview"; window.HN_VERSION = "v11";
+window.HN_TARGET = "preview"; window.HN_VERSION = "v12";
 window.HN_THREE_LOCAL = 'three.module.min.js';
-window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
+window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; window.HN_NO_EDIT = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
 (function () {
   var P = "hnpreview-"; /* '' = the real saves; 'hnpreview-' = the preview's own saves (it never writes the real ones) */
@@ -1126,7 +1126,8 @@ function doPause() {
   if (typeof c2 !== 'undefined' && c2) c2.stick = null;
   try { speechSynthesis.cancel(); } catch (e) {} tone(400, 0.1, 'square', 0.06);
 }
-function unpause() { paused = false; pauseBtnsR = null; tone(600, 0.1, 'square', 0.06); }
+function hnReady() { try { if (player) player.inv = Math.max(player.inv || 0, 1.2); if (typeof c2 !== 'undefined' && c2 && c2.p) c2.p.inv = Math.max(c2.p.inv || 0, 1.2); slowT = Math.max(slowT, 0.6); } catch (e) {} } /* offline copy: a moment to get ready */
+function unpause() { hnReady(); paused = false; pauseBtnsR = null; tone(600, 0.1, 'square', 0.06); }
 function pauseLayout() {
   if (testCfg) return [{ id: 'go', label: 'KEEP PLAYING', col: '#36B37E' }];
   const out = [{ id: 'calm', label: calm() ? 'CALM: ON' : 'CALM: OFF', col: calm() ? '#187A4F' : '#3A4560' }, { id: 'go', label: 'KEEP PLAYING', col: '#36B37E' }, { id: 'home', label: 'HOME', col: '#E0452B' }];
@@ -2039,7 +2040,7 @@ function parkourMove(move, px) {
 function alleyRescue() {
   const p = player;
   if (teachLevel() === 2 && teachGapFree < 2) teachGapFree++; /* v81: the first falls while learning cost no heart */
-  else if (!useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL', playerX() + 20, p.y - 160); } p.inv = CONFIG.invulnerable; p.vy = -1500; p.onGround = false; p.jumps = 1; p.wallT = 0; p.climbT = 0;
+  else if (p.inv <= 0 && !useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL', playerX() + 20, p.y - 160); } p.inv = CONFIG.invulnerable; p.vy = -1500; p.onGround = false; p.jumps = 1; p.wallT = 0; p.climbT = 0;
   p.rescue = true; // v59: in YOU RUN the bounce carries him forward onto the next roof (updateSide), like AUTO RUN does
   for (const r of roofs) r.ran = false;
   addText('BOING! OOPS!', playerX() + 20, p.y - 120, '#FF9F43', 32); sfx.jump(); addShake(8, 0.2);
@@ -2351,7 +2352,7 @@ const CH3_ROUTE = {
   ],
 };
 const FACT_GROUPS = [ // factory waves (by factory time): more shields and spitters, a gentle start
-  [0, 1e9, 3, [['scout', 0]]], [0, 1e9, 2, [['shield', 0]]], [6, 1e9, 3, [['spitter', 0]]], [10, 1e9, 2, [['scout', 0], ['scout', 100]]],
+  [0, 1e9, 3, [['scout', 0]]], [8, 1e9, 2, [['shield', 0]]], [6, 1e9, 3, [['spitter', 0]]], [10, 1e9, 2, [['scout', 0], ['scout', 100]]],
   [15, 1e9, 2, [['shield', 0], ['scout', 120]]], [20, 1e9, 2, [['swoop', 0]]], [30, 1e9, 2, [['brute', 0]]], [40, 1e9, 1, [['spitter', 0], ['swoop', 200]]],
 ];
 var factQuick = false; /* v77 */
@@ -2388,7 +2389,7 @@ function startBouncinator() {
   for (const o of mons) if (!o.dead) { o.dead = true; burst(o.x, o.y, o.color, 8, 200, 6); }
   obst = []; zips = []; plats = []; pads = []; pWaves = []; slimeShots = []; gunPickups = []; cpFlag = null;
   spawnT = 1e9; obstT = 1e9; alienSpawnT = 1e9; nextBoss = 1e9;
-  const hp = Math.round(Math.max(54, gunDps() * (weapon === 'shotgun' ? 0.6 : 1) * 14)); // (shotgun pellets spread past the core)
+  const hp = Math.round(Math.max(40, gunDps() * (weapon === 'shotgun' ? 0.6 : 1) * 14)); // (shotgun pellets spread past the core)
   fBoss = { st: 'enter', stT: 0, hp, maxHp: hp, balls: 0, toSpit: 2, spitT: 0.4, rise: 0, sq: 0, flash: 0, v1: false, v2: false, valve: null, cpPend: true, doorT: 0.6, doorX: factDoor ? factDoor.x : px + 40, hint: 0 };
   factDoor = null;
   const c = fbCore();
@@ -2449,7 +2450,7 @@ function updateBouncinator(dt, px, pcy) {
     const v = b.valve; if (v) { v.drop = Math.min(1, v.drop + dt * 2.2); v.y = topNear(px) - 44 - (1 - v.drop) * 300; /* stays put when he jumps */ v.x = px + 95; }
     b.spitT -= dt; if (b.spitT <= 0 && b.stT < 10) { fbSpit(); b.spitT = FB.valveSpit; } // (after 10 s it waits quietly for the kick)
     if (v && v.drop >= 1 && (calm() || Math.floor(t * 3) % 2 === 0)) btnPress.kick = Math.max(btnPress.kick, 0.12);
-    if (b.hint <= 0) { b.hint = 3; addText('KICK THE VALVE!', px + 60, pcy - 120, '#FF6B6B', 30); }
+    if (b.hint <= 0) { b.hint = 3; addText('KICK THE VALVE!', px + 60, pcy - 120, '#FF6B6B', 30); b.hintN = (b.hintN || 0) + 1; if (b.hintN % 3 === 0) say('Kick the valve!', 'robot', true); } /* offline copy: say it again every ~9 s */
   } else if (b.st === 'down') {
     player.inv = Math.max(player.inv, 0.5);
     if (Math.floor(b.stT * 8) !== Math.floor((b.stT - dt) * 8)) { burst(c.x + rand(-80, 80), c.y + rand(-80, 60), '#FF8A1F', 10, 380, 8); if (Math.floor(b.stT * 8) % 3 === 0) dropCoins(c.x + rand(-40, 40), c.y - 40, 3); }
@@ -2842,7 +2843,7 @@ function choose(i) {
   const c = cards[i]; if (!c) return;
   c.u.apply(P); P.taken[c.u.id] = (P.taken[c.u.id] || 0) + 1;
   if (runStat) runStat.powers.push(c.u.id);
-  mode = 'play'; player.inv = Math.max(player.inv, 1);
+  mode = 'play'; player.inv = Math.max(player.inv, 1); hnReady();
   addText(c.u.name, playerX() + 40, player.y - 120, '#FFD23F', 36); sfx.pick();
   burst(playerX(), player.y - 40, c.u.color, 24, 300, 8);
 }
@@ -2904,7 +2905,7 @@ function updateChase(dt) {
         m.dead = true; bonks++; score += 12; xp++; sfx.coin(); addCombo(); earn(1);
         { const s3 = !m.kind && MON_SPRITES[m.type], cp = chaseXY(Math.min(1, m.z), m.lane); if (s3) addGhost(s3.hit, cp.x, cp.y - s3.h * 0.5 * cp.sc, s3.h * cp.sc, m.lane < 0 ? -1 : 1); }
         const cq = chaseXY(Math.min(1, m.z), m.lane);
-        addText(pickOne(SILLY), cq.x, cq.y - 70 * cq.sc - 20, '#FFD23F', 22 + 12 * cq.sc);
+        addText(pickOne(SILLY), cq.x, cq.y - 70 * cq.sc - 20, '#FFD23F', Math.round(22 + 12 * cq.sc));
         burst(cq.x, cq.y - 30 * cq.sc, m.kind ? '#6FD86A' : m.color, 10, 200, 6);
       }
     }
@@ -3002,9 +3003,9 @@ function expSpawnRow() { // one row of things falling off the back of the train
   const r = Math.random();
   if (r < 0.32 && barOk && V83.BEAM && !calm() && tt > 20 && !(tt > EXP_TUN[0] - 3 && tt < EXP_TUN[1] + 0.5) && Math.random() < 0.45) expBeam83(tt); /* v83 */
   else if (r < 0.32 && barOk) {
-    const l = pickOne(LANES); expPush('barrier', l); expLastBar = tt;
-    if (!calm() && tt > 30 && Math.random() < 0.5) { const l2 = pickOne(others(l)); expPush('barrier', l2); expPush('ball', LANES.find(q => q !== l && q !== l2)); }
-    else expPush('ball', pickOne(others(l)));
+    expLastBar = tt;
+    if (!calm() && tt > 30 && Math.random() < 0.5) { const free = pickOne(LANES.filter(f => Math.abs(f - lane) <= 1)); for (const q of LANES) if (q !== free) expPush('barrier', q); expPush('ball', free); } /* offline copy: one move at most */
+    else { const l = pickOne(LANES); expPush('barrier', l); expPush('ball', pickOne(others(l))); }
   } else if (r < 0.62) { const l = pickOne(LANES); expPush('slime', l, Math.random() < 0.3 ? 'big' : ''); if (Math.random() < 0.3) expPush('slime', pickOne(others(l))); }
   else if (r < 0.8) { expTrail = { lane: pickOne(LANES), n: 3 }; expPush('ball', expTrail.lane); expTrail.n--; }
   else { const l = pickOne(LANES); expPush('slime', l); expPush('ball', pickOne(others(l))); }
@@ -3034,7 +3035,7 @@ function startConductor() {
 }
 function cgPos() { const q = chaseXY(cGoo.z, cGoo.lv), carH = 150 * q.sc; return { x: q.x, y: q.y - carH - 60 * q.sc - cGoo.hop * 30 * q.sc, sc: q.sc }; }
 function conductorThrow() {
-  const g = cGoo, two = g.half && !calm(), dur = calm() ? 1.8 : g.half ? 1.1 : 1.3;
+  const g = cGoo, two = g.half && !calm(), dur = calm() ? 1.8 : g.half ? 1.5 : 1.3;
   const easy = ((cp && cp.gooFails) || 0) >= 2, others = LANES.filter(q => q !== lane); /* v74: after 2 tries, the goo never lands on the ninja who stands still */
   const target = easy ? pickOne(others) : Math.random() < 0.5 ? lane : pickOne(LANES), ls = [target];
   if (two) { const rest = (easy ? others : LANES).filter(q => q !== target); if (rest.length) ls.push(pickOne(rest)); }
@@ -3533,7 +3534,7 @@ function casPaint(room) { // one room painted once per size (only one canvas ali
     g.fillStyle = '#8A5A3C'; g.strokeStyle = INK; g.lineWidth = 4; g.fillRect(RW * 0.82, fy - 70, 120, 10); g.fillRect(RW * 0.82, fy - 30, 120, 10); g.strokeRect(RW * 0.82, fy - 70, 120, 10); g.strokeRect(RW * 0.82, fy - 30, 120, 10); ctx = g; for (let i = 0; i < 4; i++) { drawBall(RW * 0.82 + 16 + i * 29, fy - 84, 13, i); drawBall(RW * 0.82 + 16 + i * 29, fy - 44, 13, i + 2); } /* a ball rack */
   }
   if (V83.CASTLE) casRoomExtra83(g, RW, room, fy); casVig(g, RW); /* v80, v83 */
-  ctx = saved; casRoomC = c; casRoomKey = key; return c;
+  ctx = saved; if (casRoomC && casRoomC !== c) { casRoomC.width = 0; casRoomC.height = 0; } casRoomC = c; casRoomKey = key; return c;
 }
 function casCover(f, p) { // the bit of room a slime hides behind, drawn over it
   if (V83.CASTLE && casRoomC && casCover83(f)) return; /* v83: copied from the painted room */
@@ -4524,7 +4525,7 @@ function fpsKill(f, g) {
   const big = f.type === 'brute'; score += big ? 30 : 12; earn(big ? 3 : 1); sfx.coin();
   const set = MON_SPRITES[f.type]; if (set) addGhost(set.hit, g.x, g.y, g.h, g.x < W / 2 ? -1 : 1);
   if (f.prop) f.prop.busy = false;
-  addText(pickOne(SILLY), g.bx, g.by - g.h * 0.4, '#FFD23F', 22 + 14 * fpsRows()[f.row].s);
+  addText(pickOne(SILLY), g.bx, g.by - g.h * 0.4, '#FFD23F', Math.round(22 + 14 * fpsRows()[f.row].s));
   burst(g.bx, g.by, f.type === 'brute' ? '#D9648C' : f.type === 'swoop' ? '#F2A33D' : '#3FA6A6', 12, 260, 7);
   fpsFly.push({ x: g.bx, y: g.by, t: 0 }); // a stolen basketball pops out and flies up to your bar
 }
@@ -4644,7 +4645,7 @@ function updateFps(dt) {
     }
   }
   // firing: a held finger keeps shooting where it is; a held controller/keyboard button auto-aims
-  if (fpsQueued) { fpsQueued.age += dt; if (fpsQueued.age > 0.3) fpsQueued = null; else if (fpsCD <= 0) { fpsShoot(fpsQueued.x, fpsQueued.y); fpsQueued = null; } }
+  if (fpsQueued) { fpsQueued.age += dt; if (fpsQueued.age > 0.5) fpsQueued = null; else if (fpsCD <= 0) { fpsShoot(fpsQueued.x, fpsQueued.y); fpsQueued = null; } }
   if (fireHeldPid !== null && fpsCD <= 0) {
     if (fpsHoldPt) fpsShoot(fpsHoldPt.x, fpsHoldPt.y);
     else { const tg = fpsAutoTarget(); if (tg) fpsShoot(tg.x, tg.y); }
@@ -5120,7 +5121,7 @@ function updateSide(dt, move) {
       o.hit = true; stumbleT = 0.42; player.onGround = false; player.vy = -260;
       o.hitFl = 0.25; const free = calmRun || (o.teach === 2 && teachFree < teachFreeMax()); /* v81: a teaching crate (or any crate in Calm) is a stumble only */
       if (free) { if (!calmRun) teachFree++; player.inv = Math.max(player.inv, 0.6); if (runStat) runStat.clean = 0; addText('OOPS! JUMP!', px + 30, player.y - 120, '#FF9F43', 30).keep = true; }
-      else if (!useShield()) { hearts--; player.inv = CONFIG.invulnerable; player.hurtT = CONFIG.invulnerable; hurtFx(o.kind === 'crate' ? 'BOX' : (o.kind === 'ac' || o.kind === 'piston') ? (factoryOn ? 'MACHINE' : 'VENT') : (factoryOn ? 'PIPE' : 'CHIMNEY'), px, player.y - 115); }
+      else if (player.inv <= 0 && !useShield()) { hearts--; player.inv = CONFIG.invulnerable; player.hurtT = CONFIG.invulnerable; hurtFx(o.kind === 'crate' ? 'BOX' : (o.kind === 'ac' || o.kind === 'piston') ? (factoryOn ? 'MACHINE' : 'VENT') : (factoryOn ? 'PIPE' : 'CHIMNEY'), px, player.y - 115); }
       const debris = { crate: '#C98E4B', ac: '#C3CAD6', chimney: '#B5523B', piston: '#8E99B5' }[o.kind] || '#C3CAD6';
       fxW = 1; burst(px, player.y - 30, debris, 14, 260, 6); fxW = 0;
       addShake(14, 0.32); punchTarget = 0.92; if (CONFIG.hitPause) freeze = 0.08; sfx.stumble();
@@ -7003,6 +7004,7 @@ function toggleControl() {
   say(manual() ? 'You run! Hold the arrows to move' : 'Auto run!');
 }
 // ---------- v28 WHO'S PLAYING? profile picker ----------
+let hnRestartArm = 0; /* offline copy */
 let introBtn = null, attractOn = false, restartBtn = null, slimeBtn = null;
 function startSlimeNight() { // v70: straight into Chapter 2 for a ninja who has already been there
   if (!C2.LIVE || !dojo || !chUnlocked(2)) return;
@@ -7072,8 +7074,8 @@ function drawProfiles() {
   });
   const back = { x: 16, y: H - 66, w: 130, h: 48 }; pill(back, '#5B6477', 'BACK', 20);
   profRects.push({ x: back.x, y: back.y, w: back.w, h: back.h, act: () => { mode = profIntent === 'over' ? 'over' : profIntent === 'chapters' ? 'chapters' : profIntent === 'trophies' ? 'trophies' : 'title'; modeT = 2; } });
-  if (list.length > 1) { const ed = { x: W - 146, y: H - 66, w: 130, h: 48 }; pill(ed, profEdit ? '#E5484D' : 'rgba(30,42,68,0.9)', profEdit ? 'DONE' : 'EDIT', 20);
-    profRects.push({ x: ed.x, y: ed.y, w: ed.w, h: ed.h, act: () => { profEdit = !profEdit; profDelArm = null; } });
+  if (list.length > 1) { if (!window.HN_NO_EDIT) { const ed = { x: W - 146, y: H - 66, w: 130, h: 48 }; pill(ed, profEdit ? '#E5484D' : 'rgba(30,42,68,0.9)', profEdit ? 'DONE' : 'EDIT', 20);
+    profRects.push({ x: ed.x, y: ed.y, w: ed.w, h: ed.h, act: () => { profEdit = !profEdit; profDelArm = null; } }); } /* offline copy: no EDIT (HN_NO_EDIT) */
     const two = { x: cx - 90, y: H - 66, w: 180, h: 48 }; pill(two, vsPick ? '#E5484D' : '#8E5BD9', vsPick ? 'CANCEL' : '2 PLAYERS', 20); // v36
     profRects.push({ x: two.x, y: two.y, w: two.w, h: two.h, act: () => { vsPick = vsPick ? null : { a: null }; profEdit = false; tone(600, 0.06, 'square', 0.05); } }); }
   drawCloudBadge(cx, 80);
@@ -7191,7 +7193,7 @@ function drawOver() {
   if (modeT > 1 && !vs) {
     const pulse = 1 + Math.sin(performance.now() / 220) * 0.06, s = cp ? 'TAP TO CONTINUE FROM THE CHECKPOINT' : 'TAP TO PLAY AGAIN';
     ctx.save(); ctx.translate(cx, top + 250); ctx.scale(pulse, pulse); txt(s, 0, 0, fit(s, 40, W - 40), '#7CF29A'); ctx.restore();
-    if (cp) { restartBtn = { x: cx - 90, y: top + 282, w: 180, h: 38 }; pill(restartBtn, 'rgba(30,42,68,0.85)', 'START OVER', 17); }
+    if (cp) { const arm = hnRestartArm > performance.now(); restartBtn = { x: W - 186, y: H - 112, w: 170, h: 40 }; pill(restartBtn, arm ? '#E5484D' : 'rgba(30,42,68,0.85)', arm ? 'TAP AGAIN' : 'START OVER', 17); } /* offline copy: away from TAP TO CONTINUE, two taps */
   }
   if (testCfg) txt('TEST RUN — NOTHING WAS SAVED', cx, top + 212, 22, '#C9A7FF');
   else if (runCoins > 0 && !vs) txt('+' + runCoins + (runCoins === 1 ? ' BASKETBALL' : ' BASKETBALLS') + ' FOR THE DOJO!', cx, top + 212, 22, '#FFD23F');
@@ -7738,7 +7740,9 @@ function tankPlate(tw, th) { /* a goo tank's dark frame, glass rim and its green
 
 // ---------- loop ----------
 let last = performance.now();
-function frame(now) {
+let hnErrs = 0; /* offline copy */
+function frame(now) { try { frameBody(now); hnErrs = 0; } catch (e) { if (++hnErrs < 4) console.error('frame', e); } requestAnimationFrame(frame); } /* offline copy: one error never freezes the game */
+function frameBody(now) {
   const rdt = Math.max(0, (now - last) / 1000);
   const dt = Math.min(0.05, rdt); last = now; /* v78: below 20 fps only, the game slows down (was 30) */
   if (fpsOn && rdt > 0 && rdt < 0.5) { fpsN++; fpsAcc += rdt; if (fpsAcc >= 1) { fpsNow = Math.round(fpsN / fpsAcc); fpsN = 0; fpsAcc = 0; if (mode === 'play') fpsLow = fpsLow ? Math.min(fpsLow, fpsNow) : fpsNow; } } // v67 speed meter
@@ -7764,7 +7768,6 @@ function frame(now) {
   }
   if (!(paused && mode === 'play')) { updateFx(dt * ts); updatePop(dt); }
   render();
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
@@ -7818,7 +7821,8 @@ cv.addEventListener('pointerdown', e => {
     if (inRect(p, profileBtn)) { openProfiles('over'); return; }
     if (inRect(p, dojoBtn)) { openDojo('over'); return; }
     if (inRect(p, ctrlBtn)) { toggleControl(); return; }
-    if (inRect(p, restartBtn)) { cp = null; if (pickRun && !vs && chUnlocked(pickRun)) startChapter(pickRun); else start(); return; }
+    if (inRect(p, restartBtn) && hnRestartArm <= performance.now()) { hnRestartArm = performance.now() + 3000; tone(300, 0.08, 'square', 0.06); return; } /* offline copy: first tap only asks */
+    if (inRect(p, restartBtn)) { hnRestartArm = 0; cp = null; if (pickRun && !vs && chUnlocked(pickRun)) startChapter(pickRun); else start(); return; }
     if (modeT > 1) overPlay(); return;
   }
   if (mode === 'levelup') {
@@ -8201,7 +8205,7 @@ function c2Render() {
   if (!c2) c2Enter();
   const m = c2.map, T = C2.T, Z = C2.ZOOM, hw = W / 2 / Z + 80, hh = H / 2 / Z + 140;
   const vis = []; // tiles near the screen
-  for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) { const s = c2Iso((c + 0.5) * T, (r + 0.5) * T); if (Math.abs(s.x - c2.cam.x) < hw && Math.abs(s.y - c2.cam.y) < hh) vis.push([c, r]); }
+  for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols; c++) { const qx = (c + 0.5) * T, qy = (r + 0.5) * T; if (Math.abs(qx - qy - c2.cam.x) < hw && Math.abs((qx + qy) / 2 - c2.cam.y) < hh) vis.push([c, r]); }
   ctx.save();
   ctx.translate(W / 2 + (shakeT > 0 ? sx : 0), H / 2 + (shakeT > 0 ? sy : 0)); ctx.scale(Z, Z); ctx.translate(-c2.cam.x, -c2.cam.y);
   c2DrawGround(vis); c2LampPools(m.lamps, o => { const s = c2Iso(o.x, o.y); return Math.abs(s.x - c2.cam.x) < hw && Math.abs(s.y - c2.cam.y) < hh; }); c2DrawGroundFx(); /* v80: warm lamp light on the street */
