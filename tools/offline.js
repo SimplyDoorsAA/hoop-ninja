@@ -56,7 +56,13 @@
     return s;
   }
   window.HN_offlineStatus = function () { return ask('status').then(setStatus); };
-  window.HN_offlineHeal = function () { return ask('heal').then(setStatus); };
+  var healP = null; // one download at a time (the automatic one and the button share it)
+  window.HN_offlineHeal = function () {
+    if (healP) return healP;
+    healP = ask('heal').then(function (s) { return s || ask('status'); }).then(function (s) { healP = null; return setStatus(s); }); // a slow download: ask again how things stand
+    if (panel) fillPanel();
+    return healP;
+  };
   if (swOk) {
     navigator.serviceWorker.register('sw.js').then(function (r) {
       reg = r;
@@ -109,7 +115,7 @@
     else if (s.have < s.total && reg && (reg.installing || reg.waiting)) line('Saving Hoop Ninja on this device for offline play\u2026', '#CFE3FF');
     else if (s.have === s.total) line('\u2713 Ready to play with no internet (' + s.have + ' of ' + s.total + ' files saved on this device).', '#7CF29A');
     else line('Not ready for offline yet: ' + s.have + ' of ' + s.total + ' files saved. Connect to Wi-Fi and tap \u201cDownload again\u201d.', '#FFB36B');
-    if (s && !s.error && s.have === s.total && s.extrasMissing) line(s.extrasMissing.length ? 'The intro movie isn\u2019t saved yet. The game plays fine without it. On Wi-Fi, tap \u201cDownload again\u201d to save it.' : '\u2713 The intro movie is saved too.', s.extrasMissing.length ? '#CFE3FF' : '#7CF29A');
+    if (s && !s.error && s.have === s.total && s.extrasMissing) line(!s.extrasMissing.length ? '\u2713 The intro movie is saved too.' : healP ? 'Saving the intro movie\u2026 The game plays fine without it.' : 'The intro movie isn\u2019t saved yet. The game plays fine without it. On Wi-Fi, tap \u201cDownload again\u201d to save it.', s.extrasMissing.length ? '#CFE3FF' : '#7CF29A');
     var list = ninjas();
     line(list.length ? 'Ninjas saved on this device:' : 'No ninjas saved on this device yet.');
     if (list.length) { var ul = el('ul', 'margin:0 0 8px;padding-left:22px;line-height:1.5'); list.forEach(function (t) { ul.appendChild(el('li', '', t)); }); box.appendChild(ul); }

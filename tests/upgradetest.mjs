@@ -27,7 +27,7 @@ site = newSite; failOn = 'three.module.min.js'; let v2 = load(newSite); const do
 ok(!done && oldC in stores && stores[oldC].m.size === 9, 'interrupted update: install fails, old cache kept');
 ok(await openOffline(v1, '') === oldSite && await openOffline(v1, 'three.module.min.js') === oldSite, 'interrupted update: v1 still plays offline');
 // update completes
-failOn = null; v2 = load(newSite); ok(await life(v2), 'update installs and activates');
+failOn = null; v2 = load(newSite); ok(await life(v2), 'update installs and activates'); await new Promise(r => setTimeout(r, 50)); // the movie downloads just after activation
 const nv = fs.readFileSync(newSite + '/sw.js', 'utf8').match(/VERSION = '(v\d+)'/)[1];
 ok(!(oldC in stores) && ('hoop-ninja-offline-' + nv) in stores && stores['hoop-ninja-offline-' + nv].m.size === 10, 'old cache replaced by the new one (9 files + the intro movie)');
 for (const f of ['', 'three.module.min.js', 'fonts/lilita-one-latin.woff2', 'manifest.webmanifest', 'apple-touch-icon.png'])
