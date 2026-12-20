@@ -30,6 +30,12 @@ const after = Object.fromEntries(a.m); after['hnpreview-household'] = JSON.strin
 a = run(P, after); ok(JSON.parse(a.m.get('hnpreview-household')).profiles.pkid.dojo.coins === 5 && a.writes.length === 0, 'preview: second launch keeps its own progress, writes nothing');
 // "copy progress again" button
 a.w.HN_importFromLive(); ok(JSON.parse(a.m.get('hnpreview-household')).profiles.pkid.dojo.coins === 1234 && a.m.get('hoopninja-household') === live['hoopninja-household'], 'preview: copy-again replaces the preview saves from the real ones');
+// "copy again" in replace mode clears preview-only leftovers, keeps the real saves, and does nothing when there is nothing to copy
+const withExtra = Object.fromEntries(a.m); withExtra['hnpreview-testlab'] = '{"x":1}';
+a = run(P, withExtra); a.w.HN_importFromLive(true);
+ok(!a.m.has('hnpreview-testlab') && !a.m.has('hnpreview-seeded') && a.m.get('hnpreview-imported') === '1' && JSON.parse(a.m.get('hnpreview-household')).profiles.pkid.dojo.coins === 1234 && a.m.get('hoopninja-household') === live['hoopninja-household'], 'preview: copy-again (replace) clears preview leftovers, real saves untouched');
+a = run(P, { 'hnpreview-household': '{"v":2,"order":[],"profiles":{"a":{"id":"a","t":1}}}', 'hnpreview-imported': '1', 'hnpreview-seeded': '1' });
+ok(a.w.HN_importFromLive(true) === 0 && a.m.has('hnpreview-household'), 'preview: copy-again with no real saves leaves the preview alone');
 // a browser with no real saves gets the seed
 a = run(P, { 'other-app-key': 'x' }); h = JSON.parse(a.m.get('hnpreview-household'));
 ok(Object.values(h.profiles).some(p => p.name === 'ADEM' && p.dojo.coins === 540) && a.writes.every(k => k.startsWith('hnpreview-')), 'preview: empty browser gets the ADEM seed, preview keys only');

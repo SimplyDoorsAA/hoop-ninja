@@ -54,6 +54,10 @@ once("  const [s, c] = map[cloudState] || map.off; txt(s, x, y, 14, c, align || 
 once("    if (inRect(p, codeBtns.restore)) { openRestore(); return; }",
      "    if (window.HN_openCheck && Math.abs(p.x - W / 2) < 220 && Math.abs(p.y - (H - 202)) < 24) { window.HN_openCheck(); return; } /* offline copy: the save badge */\n"
      "    if (inRect(p, codeBtns.restore)) { openRestore(); return; }")
+# the offline check panel can pause a run (same rule as switching apps)
+once("document.addEventListener('visibilitychange', () => {\n  last = performance.now();",
+     "window.HN_pause = () => { try { if (mode === 'play' && !paused) doPause(); } catch (e) {} }; /* offline copy: the offline check panel pauses a run */\n"
+     "document.addEventListener('visibilitychange', () => {\n  last = performance.now();")
 
 # every save goes through HNLS (the preview keeps its own saves; on the root it is the same as localStorage)
 game_start = html.find('<script>\n(() => {')
@@ -87,10 +91,15 @@ window.HN_OFFLINE = 'unknown';
     removeItem: function (k) { localStorage.removeItem(key(k)); }
   };
   /* preview only: copy this browser's real progress into the preview (reads the real saves, never changes them) */
-  window.HN_importFromLive = function () {
+  window.HN_importFromLive = function (replace) {
     if (!P) return 0;
-    var got = {}, n = 0, i, k;
+    var got = {}, n = 0, i, k, mine = [];
+    if (replace) { /* "copy again": clear the preview's own saves first (keeps the one-time import mark) */
+      for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k && k.indexOf(P) === 0 && k !== P + 'imported') mine.push(k); }
+    }
     for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k && k.indexOf('hoopninja-') === 0 && k !== 'hoopninja-seeded') got[k] = localStorage.getItem(k); }
+    if (replace && !Object.keys(got).length) return 0; /* nothing to copy: leave the preview as it is */
+    mine.forEach(function (x) { localStorage.removeItem(x); });
     for (k in got) { if (got[k] != null) { localStorage.setItem(P + k.slice(10), got[k]); n++; } }
     return n;
   };

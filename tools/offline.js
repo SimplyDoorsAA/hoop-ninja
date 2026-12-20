@@ -9,7 +9,7 @@
   /* ---- small spoken-aloud messages (role=status) ---- */
   var live = document.createElement('div');
   live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
-  live.style.cssText = 'position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:40;pointer-events:none;max-width:calc(100vw - 32px)';
+  live.style.cssText = 'position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:50;pointer-events:none;max-width:calc(100vw - 32px)';
   document.body.appendChild(live);
   var toastTimer = 0;
   function toast(text, ms) {
@@ -19,7 +19,8 @@
     d.style.cssText = 'background:#0F5132;color:#fff;font:' + FONT + ';padding:10px 18px;border-radius:22px;border:2px solid #7CF29A;box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:center;line-height:1.3' +
       (reduce ? '' : ';animation:hnToastIn .25s ease-out');
     live.appendChild(d);
-    toastTimer = setTimeout(function () { live.innerHTML = ''; }, ms || 5000);
+    toastTimer = setTimeout(function () { live.innerHTML = ''; }, ms || 6000);
+    var pb = panel && panel.querySelector('[data-body]'); if (pb) pb.appendChild(el('p', 'margin:8px 0;color:#7CF29A', text));
   }
   var st = document.createElement('style');
   st.textContent = '@keyframes hnToastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}' +
@@ -29,7 +30,7 @@
   /* ---- preview tag ---- */
   if (PREVIEW) {
     var tag = document.createElement('div'); tag.textContent = 'PREVIEW'; tag.setAttribute('aria-hidden', 'true');
-    tag.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:max(4px,env(safe-area-inset-top));z-index:35;pointer-events:none;' +
+    tag.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(4px,env(safe-area-inset-bottom));z-index:35;pointer-events:none;' +
       'background:#F28C28;color:#1E2A44;font:800 12px system-ui,-apple-system,sans-serif;letter-spacing:1px;padding:3px 8px;border-radius:10px;border:2px solid #1E2A44;opacity:.9';
     document.body.appendChild(tag);
   }
@@ -71,13 +72,14 @@
     }).catch(function () {});
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       var c = navigator.serviceWorker.controller;
-      if (hadMine && c && c.scriptURL === myUrl) toast('Hoop Ninja got an update \u2713 Close it and open it again to play the new version.', 8000);
+      if (hadMine && c && c.scriptURL === myUrl) toast('Hoop Ninja updated \u2713 Reopen it to play the new version.', 10000);
       hadMine = !!(c && c.scriptURL === myUrl);
     });
   } else window.HN_OFFLINE = 'none';
 
   /* ---- offline check panel ---- */
-  var panel = null, lastFocus = null, armed = false;
+  var panel = null, lastFocus = null, armed = false, armTimer = 0, healFailed = false, busy = false;
+  var keyTrap = null, keyStop = function (e) { if (panel) e.stopImmediatePropagation(); };
   function el(tag, css, text) { var d = document.createElement(tag); if (css) d.style.cssText = css; if (text != null) d.textContent = text; return d; }
   function btn(text, bg, fn) {
     var b = el('button', 'display:block;width:100%;min-height:48px;margin:10px 0 0;border:3px solid #1B1B2F;border-radius:16px;background:' + bg +
@@ -101,7 +103,8 @@
     box.innerHTML = '';
     var s = lastStatus, line = function (t, c) { box.appendChild(el('p', 'margin:8px 0;line-height:1.4' + (c ? ';color:' + c : ''), t)); };
     if (!swOk) line('This browser can\u2019t save Hoop Ninja for offline play.', '#FFB36B');
-    else if (!s) line('Checking the offline copy\u2026', '#CFE3FF');
+    else if (!s) line(healFailed ? 'The download didn\u2019t finish. Try again on Wi-Fi.' : 'Checking the offline copy\u2026', healFailed ? '#FFB36B' : '#CFE3FF');
+    else if (s.error || !(s.total > 0)) line('Couldn\u2019t check the offline copy on this device. Try closing the game and opening it again.', '#FFB36B');
     else if (s.have < s.total && reg && (reg.installing || reg.waiting)) line('Saving Hoop Ninja on this device for offline play\u2026', '#CFE3FF');
     else if (s.have === s.total) line('\u2713 Ready to play with no internet (' + s.have + ' of ' + s.total + ' files saved on this device).', '#7CF29A');
     else line('Not ready for offline yet: ' + s.have + ' of ' + s.total + ' files saved. Connect to Wi-Fi and tap \u201cDownload again\u201d.', '#FFB36B');
@@ -112,9 +115,10 @@
     line('Version ' + (window.HN_VERSION || '?') + ' \u00B7 ' + (navigator.onLine === false ? 'no internet right now' : 'internet on'), '#9AA4B8');
   }
   function closePanel() {
-    if (!panel) return; panel.remove(); panel = null; armed = false;
+    if (!panel) return; panel.remove(); panel = null; armed = false; clearTimeout(armTimer); healFailed = false;
+    window.removeEventListener('keydown', keyTrap, true); window.removeEventListener('keyup', keyStop, true);
     if (location.hash === '#check') try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-    try { (lastFocus || document.getElementById('game')).focus(); } catch (e) {}
+    try { (lastFocus && lastFocus !== document.body && document.contains(lastFocus) ? lastFocus : document.getElementById('game')).focus(); } catch (e) {}
   }
   function openPanel() {
     if (panel) return;
@@ -126,31 +130,45 @@
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'hnCheckTitle');
     var h = el('h2', "margin:0 0 6px;font:24px 'Lilita One',system-ui,sans-serif;color:#FFD23F", 'Offline check'); h.id = 'hnCheckTitle';
     card.appendChild(h);
-    var body = el('div'); body.setAttribute('data-body', ''); card.appendChild(body);
-    card.appendChild(btn('Download again for offline', '#3B5BA5', function () {
-      var b = this; b.disabled = true; b.textContent = 'Downloading\u2026';
-      window.HN_offlineHeal().then(function (s) { b.disabled = false; b.textContent = 'Download again for offline'; if (!s) { lastStatus = null; fillPanel(); } });
+    var body = el('div'); body.setAttribute('data-body', ''); body.setAttribute('aria-live', 'polite'); card.appendChild(body);
+    if (swOk) card.appendChild(btn('Download again for offline', '#3B5BA5', function () {
+      var b = this; if (busy) return; busy = true; healFailed = false;
+      b.setAttribute('aria-disabled', 'true'); b.textContent = 'Downloading\u2026'; b.style.opacity = '.7';
+      window.HN_offlineHeal().then(function (s) {
+        busy = false; b.removeAttribute('aria-disabled'); b.textContent = 'Download again for offline'; b.style.opacity = '';
+        if (!s || s.error) { healFailed = true; lastStatus = null; fillPanel(); }
+      });
     }));
     if (PREVIEW) card.appendChild(btn('Copy progress from the main game', '#8E5BD9', function () {
-      if (!armed) { armed = true; this.textContent = 'Tap again: replace the preview\u2019s saves'; this.style.background = '#C0392B'; return; }
-      var n = 0; try { n = window.HN_importFromLive(); } catch (e) {}
+      var b = this, disarm = function () { armed = false; clearTimeout(armTimer); b.textContent = 'Copy progress from the main game'; b.style.background = '#8E5BD9'; };
+      if (!armed) { armed = true; b.textContent = 'Press again to replace the preview\u2019s saves'; b.style.background = '#C0392B'; armTimer = setTimeout(disarm, 5000); b.onblur = disarm; return; }
+      var n = 0; try { n = window.HN_importFromLive(true); } catch (e) {}
       if (n) { location.reload(); return; }
-      armed = false; this.textContent = 'Copy progress from the main game'; this.style.background = '#8E5BD9';
+      disarm();
       toast('No main-game saves in this browser to copy.');
     }));
     card.appendChild(btn('Close', '#5B6477', closePanel));
     panel.appendChild(card);
-    panel.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (e.target === panel) closePanel(); });
-    panel.addEventListener('keydown', function (e) {
+    card.tabIndex = -1; card.style.outline = 'none';
+    panel.addEventListener('pointerdown', function (e) {
       e.stopPropagation();
-      if (e.key === 'Escape') { closePanel(); return; }
+      if (e.target === panel) { closePanel(); return; }
+      if (!(e.target.closest && e.target.closest('button'))) setTimeout(function () { try { card.focus({ preventScroll: true }); } catch (err) {} }, 0);
+    });
+    keyTrap = function (e) { // while the panel is open, no key reaches the game, wherever focus is
+      if (!panel) return;
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') { e.preventDefault(); closePanel(); return; }
+      if (!panel.contains(document.activeElement)) { try { card.focus({ preventScroll: true }); } catch (err) {} }
       if (e.key === 'Tab') { // keep focus inside the panel
         var bs = card.querySelectorAll('button'), first = bs[0], last = bs[bs.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === card)) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    });
+      } else if (e.key === ' ' || e.key === 'Enter') { if (!(document.activeElement && document.activeElement.tagName === 'BUTTON')) e.preventDefault(); }
+    };
+    window.addEventListener('keydown', keyTrap, true); window.addEventListener('keyup', keyStop, true);
     document.body.appendChild(panel);
+    try { window.HN_pause && window.HN_pause(); } catch (e) {}
     fillPanel(); window.HN_offlineStatus();
     try { card.querySelector('button').focus(); } catch (e) {}
   }
