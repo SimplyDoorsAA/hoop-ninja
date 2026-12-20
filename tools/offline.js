@@ -29,7 +29,7 @@
   /* ---- preview tag ---- */
   if (PREVIEW) {
     var tag = document.createElement('div'); tag.textContent = 'PREVIEW'; tag.setAttribute('aria-hidden', 'true');
-    tag.style.cssText = 'position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:35;pointer-events:none;' +
+    tag.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:max(4px,env(safe-area-inset-top));z-index:35;pointer-events:none;' +
       'background:#F28C28;color:#1E2A44;font:800 12px system-ui,-apple-system,sans-serif;letter-spacing:1px;padding:3px 8px;border-radius:10px;border:2px solid #1E2A44;opacity:.9';
     document.body.appendChild(tag);
   }
@@ -62,6 +62,9 @@
       try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
       return navigator.serviceWorker.ready;
     }).then(function () { return window.HN_offlineStatus(); }).then(function (s) {
+      if (s && s.have < s.total && reg && (reg.installing || reg.waiting)) return new Promise(function (r) { setTimeout(r, 1500); }).then(window.HN_offlineStatus);
+      return s;
+    }).then(function (s) {
       if (!s) return;
       if (window.HN_OFFLINE === 'ready') { if (!hadMine) toast('\u2713 ' + (PREVIEW ? 'Hoop Ninja Preview' : 'Hoop Ninja') + ' is saved for offline play'); }
       else if (navigator.onLine !== false) window.HN_offlineHeal(); // a file went missing: fetch it again while there's internet
@@ -99,13 +102,14 @@
     var s = lastStatus, line = function (t, c) { box.appendChild(el('p', 'margin:8px 0;line-height:1.4' + (c ? ';color:' + c : ''), t)); };
     if (!swOk) line('This browser can\u2019t save Hoop Ninja for offline play.', '#FFB36B');
     else if (!s) line('Checking the offline copy\u2026', '#CFE3FF');
+    else if (s.have < s.total && reg && (reg.installing || reg.waiting)) line('Saving Hoop Ninja on this device for offline play\u2026', '#CFE3FF');
     else if (s.have === s.total) line('\u2713 Ready to play with no internet (' + s.have + ' of ' + s.total + ' files saved on this device).', '#7CF29A');
     else line('Not ready for offline yet: ' + s.have + ' of ' + s.total + ' files saved. Connect to Wi-Fi and tap \u201cDownload again\u201d.', '#FFB36B');
     var list = ninjas();
     line(list.length ? 'Ninjas saved on this device:' : 'No ninjas saved on this device yet.');
     if (list.length) { var ul = el('ul', 'margin:0 0 8px;padding-left:22px;line-height:1.5'); list.forEach(function (t) { ul.appendChild(el('li', '', t)); }); box.appendChild(ul); }
     if (PREVIEW) line('This is the PREVIEW copy. It keeps its own saves and never changes the real game\u2019s saves. A Home Screen app has its own saves too, separate from Safari.', '#CFE3FF');
-    line('Version ' + (window.HN_VERSION || '?') + (s && s.version ? '' : '') + ' \u00B7 ' + (navigator.onLine === false ? 'no internet right now' : 'internet on'), '#9AA4B8');
+    line('Version ' + (window.HN_VERSION || '?') + ' \u00B7 ' + (navigator.onLine === false ? 'no internet right now' : 'internet on'), '#9AA4B8');
   }
   function closePanel() {
     if (!panel) return; panel.remove(); panel = null; armed = false;
