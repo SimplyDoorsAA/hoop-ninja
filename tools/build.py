@@ -45,6 +45,12 @@ once('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
 
 # ---- 2. game patches ----
 once('let introOn = false, introBad = false,', 'let introOn = false, introBad = !!window.HN_NO_INTRO,')  # no intro movie in this copy
+# every chapter can be picked on the CHAPTERS screen (saves are not changed: beating a boss still pays out as usual).
+# The trip copy starts from the ADEM ninja, so without this only Rooftops and Slime Night could be played.
+once("function chUnlocked(n) {\n  const d = dojo; if (!d) return n === 1;",
+     "function chUnlocked(n) {\n"
+     "  if (window.HN_ALL_CHAPTERS && n >= 1 && n <= 5) return n === 1 || (n === 2 ? C2.LIVE : n === 3 ? factLive() : n === 4 ? expLive() : casLive()); /* offline copy: every chapter open */\n"
+     "  const d = dojo; if (!d) return n === 1;")
 # the save badge says when this device plays offline, and on the parent screen it opens the offline check
 once("  const [s, c] = map[cloudState] || map.off; txt(s, x, y, 14, c, align || 'center', INK, 3);",
      "  let [s, c] = map[cloudState] || map.off;\n"
@@ -86,7 +92,7 @@ head += '''<script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
 window.HN_TARGET = __TARGET__; window.HN_VERSION = __VERSION__;
 window.HN_THREE_LOCAL = 'three.module.min.js';
-window.HN_NO_INTRO = true; /* the intro movie isn't in this copy: the story cards play instead */
+window.HN_NO_INTRO = true; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie isn't in this copy: the story cards play instead */
 window.HN_OFFLINE = 'unknown';
 (function () {
   var P = __PREFIX__; /* '' = the real saves; 'hnpreview-' = the preview's own saves (it never writes the real ones) */

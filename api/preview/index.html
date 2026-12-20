@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#1E2A44">
 <script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
-window.HN_TARGET = "preview"; window.HN_VERSION = "v7";
+window.HN_TARGET = "preview"; window.HN_VERSION = "v8";
 window.HN_THREE_LOCAL = 'three.module.min.js';
-window.HN_NO_INTRO = true; /* the intro movie isn't in this copy: the story cards play instead */
+window.HN_NO_INTRO = true; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie isn't in this copy: the story cards play instead */
 window.HN_OFFLINE = 'unknown';
 (function () {
   var P = "hnpreview-"; /* '' = the real saves; 'hnpreview-' = the preview's own saves (it never writes the real ones) */
@@ -3686,6 +3686,7 @@ const CHAP_NAMES = ['', 'ROOFTOPS', 'SLIME NIGHT', 'SLIME FACTORY', 'SLIME EXPRE
 const CHAP_LOCK = ['', '', 'BEAT THE SLIME KING', 'BEAT THE MEGA KING', 'BEAT THE BOUNCINATOR', 'BEAT CONDUCTOR GOO'];
 var chapSel = 1, chapRects = [], chapBack = null, chapThumbs = new Map(), chapThumbKey = '';
 function chUnlocked(n) {
+  if (window.HN_ALL_CHAPTERS && n >= 1 && n <= 5) return n === 1 || (n === 2 ? C2.LIVE : n === 3 ? factLive() : n === 4 ? expLive() : casLive()); /* offline copy: every chapter open */
   const d = dojo; if (!d) return n === 1; const paid = rescuePaid(d), st = d.stage || 1;
   if (n === 1) return true;
   if (n === 2) return C2.LIVE && (d.c2seen === true || st >= 2 || paid.includes(1));
