@@ -1,0 +1,157 @@
+/* OFFLINE COPY (tools/offline.js, added by tools/build.py): keeps the game on this device, shows whether it's
+   ready to play with no internet, says when a new version arrived, and opens the offline check (link + #check,
+   or the save badge on the parent screen). */
+(function () {
+  var PREVIEW = window.HN_TARGET === 'preview', S = window.HNLS;
+  var FONT = "700 16px system-ui,-apple-system,'Segoe UI',sans-serif";
+  var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  /* ---- small spoken-aloud messages (role=status) ---- */
+  var live = document.createElement('div');
+  live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
+  live.style.cssText = 'position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:40;pointer-events:none;max-width:calc(100vw - 32px)';
+  document.body.appendChild(live);
+  var toastTimer = 0;
+  function toast(text, ms) {
+    clearTimeout(toastTimer);
+    live.innerHTML = '';
+    var d = document.createElement('div'); d.textContent = text;
+    d.style.cssText = 'background:#0F5132;color:#fff;font:' + FONT + ';padding:10px 18px;border-radius:22px;border:2px solid #7CF29A;box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:center;line-height:1.3' +
+      (reduce ? '' : ';animation:hnToastIn .25s ease-out');
+    live.appendChild(d);
+    toastTimer = setTimeout(function () { live.innerHTML = ''; }, ms || 5000);
+  }
+  var st = document.createElement('style');
+  st.textContent = '@keyframes hnToastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}' +
+    '#hnCheck button:focus-visible{outline:3px solid #FFD23F;outline-offset:2px}';
+  document.head.appendChild(st);
+
+  /* ---- preview tag ---- */
+  if (PREVIEW) {
+    var tag = document.createElement('div'); tag.textContent = 'PREVIEW'; tag.setAttribute('aria-hidden', 'true');
+    tag.style.cssText = 'position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:35;pointer-events:none;' +
+      'background:#F28C28;color:#1E2A44;font:800 12px system-ui,-apple-system,sans-serif;letter-spacing:1px;padding:3px 8px;border-radius:10px;border:2px solid #1E2A44;opacity:.9';
+    document.body.appendChild(tag);
+  }
+
+  /* ---- offline setup ---- */
+  var reg = null, swOk = 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+  var myUrl = ''; try { myUrl = new URL('sw.js', location.href).href; } catch (e) {}
+  var hadMine = swOk && navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL === myUrl;
+  var lastStatus = null;
+  function ask(type) { // talk to this copy's own offline helper (never another copy's)
+    return new Promise(function (res) {
+      var w = reg && (reg.active || reg.waiting || reg.installing);
+      if (!w || typeof MessageChannel === 'undefined') return res(null);
+      var ch = new MessageChannel(), done = false, tm = setTimeout(function () { if (!done) { done = true; res(null); } }, type === 'heal' ? 60000 : 5000);
+      ch.port1.onmessage = function (e) { if (!done) { done = true; clearTimeout(tm); res(e.data || null); } };
+      try { w.postMessage({ type: type }, [ch.port2]); } catch (e) { done = true; clearTimeout(tm); res(null); }
+    });
+  }
+  function setStatus(s) {
+    lastStatus = s;
+    window.HN_OFFLINE = !s || s.error ? 'unknown' : s.have === s.total ? 'ready' : s.have ? 'partial' : 'none';
+    if (panel) fillPanel();
+    return s;
+  }
+  window.HN_offlineStatus = function () { return ask('status').then(setStatus); };
+  window.HN_offlineHeal = function () { return ask('heal').then(setStatus); };
+  if (swOk) {
+    navigator.serviceWorker.register('sw.js').then(function (r) {
+      reg = r;
+      try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+      return navigator.serviceWorker.ready;
+    }).then(function () { return window.HN_offlineStatus(); }).then(function (s) {
+      if (!s) return;
+      if (window.HN_OFFLINE === 'ready') { if (!hadMine) toast('\u2713 ' + (PREVIEW ? 'Hoop Ninja Preview' : 'Hoop Ninja') + ' is saved for offline play'); }
+      else if (navigator.onLine !== false) window.HN_offlineHeal(); // a file went missing: fetch it again while there's internet
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      var c = navigator.serviceWorker.controller;
+      if (hadMine && c && c.scriptURL === myUrl) toast('Hoop Ninja got an update \u2713 Close it and open it again to play the new version.', 8000);
+      hadMine = !!(c && c.scriptURL === myUrl);
+    });
+  } else window.HN_OFFLINE = 'none';
+
+  /* ---- offline check panel ---- */
+  var panel = null, lastFocus = null, armed = false;
+  function el(tag, css, text) { var d = document.createElement(tag); if (css) d.style.cssText = css; if (text != null) d.textContent = text; return d; }
+  function btn(text, bg, fn) {
+    var b = el('button', 'display:block;width:100%;min-height:48px;margin:10px 0 0;border:3px solid #1B1B2F;border-radius:16px;background:' + bg +
+      ';color:#fff;font:' + FONT + ';font-size:18px;cursor:pointer;touch-action:manipulation', text);
+    b.type = 'button'; b.addEventListener('click', fn); return b;
+  }
+  function ninjas() {
+    var out = [];
+    try {
+      var h = JSON.parse(S.getItem('hoopninja-household') || 'null');
+      if (h && h.profiles) (h.order || Object.keys(h.profiles)).forEach(function (id) {
+        var p = h.profiles[id]; if (!p || p.deleted || (p.blank && !p.t)) return;
+        var d = p.dojo || {};
+        out.push((p.name || 'Ninja') + ': ' + (d.coins | 0).toLocaleString() + ' basketballs, chapter ' + Math.max(1, d.chapter | 0));
+      });
+    } catch (e) {}
+    return out;
+  }
+  function fillPanel() {
+    var box = panel && panel.querySelector('[data-body]'); if (!box) return;
+    box.innerHTML = '';
+    var s = lastStatus, line = function (t, c) { box.appendChild(el('p', 'margin:8px 0;line-height:1.4' + (c ? ';color:' + c : ''), t)); };
+    if (!swOk) line('This browser can\u2019t save Hoop Ninja for offline play.', '#FFB36B');
+    else if (!s) line('Checking the offline copy\u2026', '#CFE3FF');
+    else if (s.have === s.total) line('\u2713 Ready to play with no internet (' + s.have + ' of ' + s.total + ' files saved on this device).', '#7CF29A');
+    else line('Not ready for offline yet: ' + s.have + ' of ' + s.total + ' files saved. Connect to Wi-Fi and tap \u201cDownload again\u201d.', '#FFB36B');
+    var list = ninjas();
+    line(list.length ? 'Ninjas saved on this device:' : 'No ninjas saved on this device yet.');
+    if (list.length) { var ul = el('ul', 'margin:0 0 8px;padding-left:22px;line-height:1.5'); list.forEach(function (t) { ul.appendChild(el('li', '', t)); }); box.appendChild(ul); }
+    if (PREVIEW) line('This is the PREVIEW copy. It keeps its own saves and never changes the real game\u2019s saves. A Home Screen app has its own saves too, separate from Safari.', '#CFE3FF');
+    line('Version ' + (window.HN_VERSION || '?') + (s && s.version ? '' : '') + ' \u00B7 ' + (navigator.onLine === false ? 'no internet right now' : 'internet on'), '#9AA4B8');
+  }
+  function closePanel() {
+    if (!panel) return; panel.remove(); panel = null; armed = false;
+    if (location.hash === '#check') try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    try { (lastFocus || document.getElementById('game')).focus(); } catch (e) {}
+  }
+  function openPanel() {
+    if (panel) return;
+    lastFocus = document.activeElement;
+    panel = el('div', 'position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(10,16,30,.86);padding:16px;box-sizing:border-box;' +
+      'font:' + FONT + ';font-weight:500;color:#fff;-webkit-user-select:text;user-select:text;touch-action:pan-y');
+    panel.id = 'hnCheck';
+    var card = el('div', 'background:#1E2A44;border:3px solid #8FD3FF;border-radius:20px;padding:20px 22px;width:min(520px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box');
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'hnCheckTitle');
+    var h = el('h2', "margin:0 0 6px;font:24px 'Lilita One',system-ui,sans-serif;color:#FFD23F", 'Offline check'); h.id = 'hnCheckTitle';
+    card.appendChild(h);
+    var body = el('div'); body.setAttribute('data-body', ''); card.appendChild(body);
+    card.appendChild(btn('Download again for offline', '#3B5BA5', function () {
+      var b = this; b.disabled = true; b.textContent = 'Downloading\u2026';
+      window.HN_offlineHeal().then(function (s) { b.disabled = false; b.textContent = 'Download again for offline'; if (!s) { lastStatus = null; fillPanel(); } });
+    }));
+    if (PREVIEW) card.appendChild(btn('Copy progress from the main game', '#8E5BD9', function () {
+      if (!armed) { armed = true; this.textContent = 'Tap again: replace the preview\u2019s saves'; this.style.background = '#C0392B'; return; }
+      var n = 0; try { n = window.HN_importFromLive(); } catch (e) {}
+      if (n) { location.reload(); return; }
+      armed = false; this.textContent = 'Copy progress from the main game'; this.style.background = '#8E5BD9';
+      toast('No main-game saves in this browser to copy.');
+    }));
+    card.appendChild(btn('Close', '#5B6477', closePanel));
+    panel.appendChild(card);
+    panel.addEventListener('pointerdown', function (e) { e.stopPropagation(); if (e.target === panel) closePanel(); });
+    panel.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Escape') { closePanel(); return; }
+      if (e.key === 'Tab') { // keep focus inside the panel
+        var bs = card.querySelectorAll('button'), first = bs[0], last = bs[bs.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    document.body.appendChild(panel);
+    fillPanel(); window.HN_offlineStatus();
+    try { card.querySelector('button').focus(); } catch (e) {}
+  }
+  window.HN_openCheck = openPanel;
+  function fromHash() { if (location.hash === '#check') openPanel(); }
+  window.addEventListener('hashchange', fromHash);
+  if (location.hash === '#check') setTimeout(fromHash, 300);
+})();
