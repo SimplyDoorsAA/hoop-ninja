@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1E2A44">
 <script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
-window.HN_TARGET = "preview"; window.HN_VERSION = "v12";
+window.HN_TARGET = "preview"; window.HN_VERSION = "v13";
 window.HN_THREE_LOCAL = 'three.module.min.js';
 window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; window.HN_NO_EDIT = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
@@ -1127,7 +1127,7 @@ function doPause() {
   try { speechSynthesis.cancel(); } catch (e) {} tone(400, 0.1, 'square', 0.06);
 }
 function hnReady() { try { if (player) player.inv = Math.max(player.inv || 0, 1.2); if (typeof c2 !== 'undefined' && c2 && c2.p) c2.p.inv = Math.max(c2.p.inv || 0, 1.2); slowT = Math.max(slowT, 0.6); } catch (e) {} } /* offline copy: a moment to get ready */
-function unpause() { hnReady(); paused = false; pauseBtnsR = null; tone(600, 0.1, 'square', 0.06); }
+function unpause() { if (performance.now() - pauseAt > 1000) hnReady(); /* a real pause, not pause-spam */ paused = false; pauseBtnsR = null; tone(600, 0.1, 'square', 0.06); }
 function pauseLayout() {
   if (testCfg) return [{ id: 'go', label: 'KEEP PLAYING', col: '#36B37E' }];
   const out = [{ id: 'calm', label: calm() ? 'CALM: ON' : 'CALM: OFF', col: calm() ? '#187A4F' : '#3A4560' }, { id: 'go', label: 'KEEP PLAYING', col: '#36B37E' }, { id: 'home', label: 'HOME', col: '#E0452B' }];
@@ -2038,9 +2038,9 @@ function parkourMove(move, px) {
 }
 // fell down an alley: a trampoline-style rescue (costs a heart, never a game-ender on its own... unless it's his last)
 function alleyRescue() {
-  const p = player;
+  const p = player, hnSafe = p.inv > 0; /* offline copy */
   if (teachLevel() === 2 && teachGapFree < 2) teachGapFree++; /* v81: the first falls while learning cost no heart */
-  else if (p.inv <= 0 && !useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL', playerX() + 20, p.y - 160); } p.inv = CONFIG.invulnerable; p.vy = -1500; p.onGround = false; p.jumps = 1; p.wallT = 0; p.climbT = 0;
+  else if (!hnSafe && !useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL', playerX() + 20, p.y - 160); } p.inv = hnSafe ? Math.max(p.inv, 0.6) : CONFIG.invulnerable; /* a fall while blinking is free and doesn't restart the full blink */ p.vy = -1500; p.onGround = false; p.jumps = 1; p.wallT = 0; p.climbT = 0;
   p.rescue = true; // v59: in YOU RUN the bounce carries him forward onto the next roof (updateSide), like AUTO RUN does
   for (const r of roofs) r.ran = false;
   addText('BOING! OOPS!', playerX() + 20, p.y - 120, '#FF9F43', 32); sfx.jump(); addShake(8, 0.2);
@@ -7741,7 +7741,7 @@ function tankPlate(tw, th) { /* a goo tank's dark frame, glass rim and its green
 // ---------- loop ----------
 let last = performance.now();
 let hnErrs = 0; /* offline copy */
-function frame(now) { try { frameBody(now); hnErrs = 0; } catch (e) { if (++hnErrs < 4) console.error('frame', e); } requestAnimationFrame(frame); } /* offline copy: one error never freezes the game */
+function frame(now) { try { frameBody(now); hnErrs = 0; } catch (e) { if (++hnErrs < 4) console.error('frame', e); try { render(); } catch (e2) {} } requestAnimationFrame(frame); } /* offline copy: one error never freezes the game */
 function frameBody(now) {
   const rdt = Math.max(0, (now - last) / 1000);
   const dt = Math.min(0.05, rdt); last = now; /* v78: below 20 fps only, the game slows down (was 30) */

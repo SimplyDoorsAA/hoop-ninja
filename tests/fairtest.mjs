@@ -30,7 +30,7 @@ const cut = name => { const m = page.match(new RegExp('\\n\\s*function ' + name 
 }
 // 3. unpause and a power card give a moment to get ready (H2)
 {
-  const g = vm.createContext({ Math, paused: true, pauseBtnsR: 1, player: { inv: 0 }, c2: { p: { inv: 0 } }, slowT: 0, tone() {} });
+  const g = vm.createContext({ Math, performance: { now: () => 5000 }, pauseAt: 1000, paused: true, pauseBtnsR: 1, player: { inv: 0 }, c2: { p: { inv: 0 } }, slowT: 0, tone() {} });
   vm.runInContext(cut('hnReady') + cut('unpause') + ';unpause();', g);
   ok(!g.paused && g.player.inv >= 1.2 && g.c2.p.inv >= 1.2 && g.slowT >= 0.6, 'unpause: 1.2 s safe for the rooftop ninja and Chapter 2, plus slow-mo');
   ok(/mode = 'play'; player\.inv = Math\.max\(player\.inv, 1\); hnReady\(\);/.test(page), 'a power card calls the same get-ready');
@@ -43,7 +43,7 @@ const cut = name => { const m = page.match(new RegExp('\\n\\s*function ' + name 
   ok(asked === 3, 'a frame that throws still asks for the next frame');
 }
 // 5. boxes and falls respect the blink (H1)
-ok(page.includes("else if (p.inv <= 0 && !useShield()) { hearts--; p.hurtT") && page.includes("else if (player.inv <= 0 && !useShield()) { hearts--; player.inv = CONFIG.invulnerable; player.hurtT = CONFIG.invulnerable; hurtFx(o.kind"),
+ok(page.includes("else if (!hnSafe && !useShield()) { hearts--; p.hurtT") && page.includes("p.inv = hnSafe ? Math.max(p.inv, 0.6) : CONFIG.invulnerable;") && page.includes("else if (player.inv <= 0 && !useShield()) { hearts--; player.inv = CONFIG.invulnerable; player.hurtT = CONFIG.invulnerable; hurtFx(o.kind"),
   'alley falls and boxes cost no heart while he is blinking safe');
 // 6. the small numbers
 ok(page.includes("Math.max(40, gunDps()"), 'Bouncinator minimum health 40 (was 54)');

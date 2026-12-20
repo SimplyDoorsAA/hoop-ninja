@@ -75,20 +75,21 @@ once("document.addEventListener('visibilitychange', () => {\n  last = performanc
 
 # ---- 2b. fair-play and speed fixes (Dec 20 review: review-dec20/FAIR.md, SPEED.md) ----
 # H1: a box, pipe, crusher or alley fall never costs a heart while he is blinking "safe" (he still stumbles or bounces)
-once("  else if (!useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL'",
-     "  else if (p.inv <= 0 && !useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL'")
+once("function alleyRescue() {\n  const p = player;", "function alleyRescue() {\n  const p = player, hnSafe = p.inv > 0; /* offline copy */")
+once("  else if (!useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL', playerX() + 20, p.y - 160); } p.inv = CONFIG.invulnerable;",
+     "  else if (!hnSafe && !useShield()) { hearts--; p.hurtT = CONFIG.invulnerable; hurtFx('FALL', playerX() + 20, p.y - 160); } p.inv = hnSafe ? Math.max(p.inv, 0.6) : CONFIG.invulnerable; /* a fall while blinking is free and doesn't restart the full blink */")
 once("      else if (!useShield()) { hearts--; player.inv = CONFIG.invulnerable; player.hurtT = CONFIG.invulnerable; hurtFx(o.kind",
      "      else if (player.inv <= 0 && !useShield()) { hearts--; player.inv = CONFIG.invulnerable; player.hurtT = CONFIG.invulnerable; hurtFx(o.kind")
 # H2: after PAUSE and after a power card, a moment to get ready (1.2 s safe + a short slow-mo), in every chapter
 once("function unpause() { paused = false; pauseBtnsR = null;",
      "function hnReady() { try { if (player) player.inv = Math.max(player.inv || 0, 1.2); if (typeof c2 !== 'undefined' && c2 && c2.p) c2.p.inv = Math.max(c2.p.inv || 0, 1.2); slowT = Math.max(slowT, 0.6); } catch (e) {} } /* offline copy: a moment to get ready */\n"
-     "function unpause() { hnReady(); paused = false; pauseBtnsR = null;")
+     "function unpause() { if (performance.now() - pauseAt > 1000) hnReady(); /* a real pause, not pause-spam */ paused = false; pauseBtnsR = null;")
 once("  mode = 'play'; player.inv = Math.max(player.inv, 1);\n",
      "  mode = 'play'; player.inv = Math.max(player.inv, 1); hnReady();\n")
 # M8: one error can't freeze the game: the loop always asks for the next frame
 once("function frame(now) {\n  const rdt = Math.max(0, (now - last) / 1000);",
      "let hnErrs = 0; /* offline copy */\n"
-     "function frame(now) { try { frameBody(now); hnErrs = 0; } catch (e) { if (++hnErrs < 4) console.error('frame', e); } requestAnimationFrame(frame); } /* offline copy: one error never freezes the game */\n"
+     "function frame(now) { try { frameBody(now); hnErrs = 0; } catch (e) { if (++hnErrs < 4) console.error('frame', e); try { render(); } catch (e2) {} } requestAnimationFrame(frame); } /* offline copy: one error never freezes the game */\n"
      "function frameBody(now) {\n  const rdt = Math.max(0, (now - last) / 1000);")
 once("  if (!(paused && mode === 'play')) { updateFx(dt * ts); updatePop(dt); }\n  render();\n  requestAnimationFrame(frame);\n}\n",
      "  if (!(paused && mode === 'play')) { updateFx(dt * ts); updatePop(dt); }\n  render();\n}\n")
