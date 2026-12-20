@@ -116,9 +116,9 @@
   }
   function closePanel() {
     if (!panel) return; panel.remove(); panel = null; msgs = null; armed = false; clearTimeout(armTimer); healFailed = false;
-    if (restored) { restored = false; location.reload(); return; } // start fresh with the loaded ninjas
     window.removeEventListener('keydown', keyTrap, true); window.removeEventListener('keyup', keyStop, true);
     if (location.hash === '#check') try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (restored) { restored = false; location.reload(); return; } // start fresh with the loaded ninjas
     try { (lastFocus && lastFocus !== document.body && document.contains(lastFocus) ? lastFocus : document.getElementById('game')).focus(); } catch (e) {}
   }
   function openPanel() {
@@ -144,8 +144,7 @@
       card.appendChild(el('h3', "margin:18px 0 2px;font:20px 'Lilita One',system-ui,sans-serif;color:#FFD23F", 'Backup of all ninjas'));
       card.appendChild(el('p', 'margin:4px 0;line-height:1.4;color:#CFE3FF', 'Save a file to keep the ninjas safe or move them to another device. Loading a file adds its ninjas here. A ninja on both keeps the newer copy, and nothing is deleted.'));
       card.appendChild(btn('Save a backup file', '#187A4F', saveBackup));
-      var pick = el('input'); pick.type = 'file'; pick.accept = 'application/json,.json'; pick.tabIndex = -1; pick.setAttribute('aria-hidden', 'true');
-      pick.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+      var pick = el('input', 'display:none'); pick.type = 'file'; pick.accept = 'application/json,.json';
       pick.addEventListener('change', function () { loadBackup(pick); });
       card.appendChild(pick);
       card.appendChild(btn('Load a backup file', '#3A4560', function () { pick.value = ''; pick.click(); }));
