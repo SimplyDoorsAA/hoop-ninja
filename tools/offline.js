@@ -78,7 +78,7 @@
   } else window.HN_OFFLINE = 'none';
 
   /* ---- offline check panel ---- */
-  var panel = null, lastFocus = null, armed = false, armTimer = 0, healFailed = false, busy = false;
+  var panel = null, lastFocus = null, armed = false, armTimer = 0, healFailed = false, busy = false, restored = false, msgs = null;
   var keyTrap = null, keyStop = function (e) { if (panel) e.stopImmediatePropagation(); };
   function el(tag, css, text) { var d = document.createElement(tag); if (css) d.style.cssText = css; if (text != null) d.textContent = text; return d; }
   function btn(text, bg, fn) {
@@ -115,7 +115,8 @@
     line('Version ' + (window.HN_VERSION || '?') + ' \u00B7 ' + (navigator.onLine === false ? 'no internet right now' : 'internet on'), '#9AA4B8');
   }
   function closePanel() {
-    if (!panel) return; panel.remove(); panel = null; armed = false; clearTimeout(armTimer); healFailed = false;
+    if (!panel) return; panel.remove(); panel = null; msgs = null; armed = false; clearTimeout(armTimer); healFailed = false;
+    if (restored) { restored = false; location.reload(); return; } // start fresh with the loaded ninjas
     window.removeEventListener('keydown', keyTrap, true); window.removeEventListener('keyup', keyStop, true);
     if (location.hash === '#check') try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     try { (lastFocus && lastFocus !== document.body && document.contains(lastFocus) ? lastFocus : document.getElementById('game')).focus(); } catch (e) {}
@@ -128,7 +129,7 @@
     panel.id = 'hnCheck';
     var card = el('div', 'background:#1E2A44;border:3px solid #8FD3FF;border-radius:20px;padding:20px 22px;width:min(520px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box');
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'hnCheckTitle');
-    var h = el('h2', "margin:0 0 6px;font:24px 'Lilita One',system-ui,sans-serif;color:#FFD23F", 'Offline check'); h.id = 'hnCheckTitle';
+    var h = el('h2', "margin:0 0 6px;font:24px 'Lilita One',system-ui,sans-serif;color:#FFD23F", 'Offline check & backups'); h.id = 'hnCheckTitle';
     card.appendChild(h);
     var body = el('div'); body.setAttribute('data-body', ''); body.setAttribute('aria-live', 'polite'); card.appendChild(body);
     if (swOk) card.appendChild(btn('Download again for offline', '#3B5BA5', function () {
@@ -139,6 +140,17 @@
         if (!s || s.error) { healFailed = true; lastStatus = null; fillPanel(); }
       });
     }));
+    if (window.HN_backupHousehold && window.HN_parseBackup) { // backup file of every ninja
+      card.appendChild(el('h3', "margin:18px 0 2px;font:20px 'Lilita One',system-ui,sans-serif;color:#FFD23F", 'Backup of all ninjas'));
+      card.appendChild(el('p', 'margin:4px 0;line-height:1.4;color:#CFE3FF', 'Save a file to keep the ninjas safe or move them to another device. Loading a file adds its ninjas here. A ninja on both keeps the newer copy, and nothing is deleted.'));
+      card.appendChild(btn('Save a backup file', '#187A4F', saveBackup));
+      var pick = el('input'); pick.type = 'file'; pick.accept = 'application/json,.json'; pick.tabIndex = -1; pick.setAttribute('aria-hidden', 'true');
+      pick.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none';
+      pick.addEventListener('change', function () { loadBackup(pick); });
+      card.appendChild(pick);
+      card.appendChild(btn('Load a backup file', '#3A4560', function () { pick.value = ''; pick.click(); }));
+    }
+    msgs = el('div', 'margin-top:6px'); msgs.setAttribute('aria-live', 'polite'); card.appendChild(msgs);
     if (PREVIEW) card.appendChild(btn('Copy progress from the main game', '#8E5BD9', function () {
       var b = this, disarm = function () { armed = false; clearTimeout(armTimer); b.textContent = 'Copy progress from the main game'; b.style.background = '#8E5BD9'; };
       if (!armed) { armed = true; b.textContent = 'Press again to replace the preview\u2019s saves'; b.style.background = '#C0392B'; armTimer = setTimeout(disarm, 5000); b.onblur = disarm; return; }
@@ -171,6 +183,43 @@
     try { window.HN_pause && window.HN_pause(); } catch (e) {}
     fillPanel(); window.HN_offlineStatus();
     try { card.querySelector('button').focus(); } catch (e) {}
+  }
+  function note(t, c) { if (msgs) msgs.appendChild(el('p', 'margin:6px 0;line-height:1.4;color:' + (c || '#fff'), t)); }
+  function saveBackup() {
+    if (msgs) msgs.innerHTML = '';
+    var text, name = window.HN_backupName();
+    try { text = window.HN_makeBackup(window.HN_backupHousehold(), window.HN_TARGET); } catch (e) { note('Couldn\u2019t make the backup on this device.', '#FFB36B'); return; }
+    var download = function () {
+      try {
+        var url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = el('a');
+        a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        note('\u2713 Backup saved as \u201c' + name + '\u201d (look in Downloads or the Files app).', '#7CF29A');
+      } catch (e) { note('This browser couldn\u2019t save the file.', '#FFB36B'); }
+    };
+    var file = null; try { file = new File([text], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) { // iPad / iPhone: Save to Files, AirDrop, Messages
+      navigator.share({ files: [file], title: 'Hoop Ninja backup' }).then(function () { note('\u2713 Backup shared as \u201c' + name + '\u201d.', '#7CF29A'); },
+        function (err) { if (err && err.name === 'AbortError') note('No backup saved.', '#CFE3FF'); else download(); });
+    } else download();
+  }
+  function loadBackup(pick) {
+    if (msgs) msgs.innerHTML = '';
+    var f = pick.files && pick.files[0]; if (!f) return;
+    if (f.size > 2000000) { note('That file is too big to be a Hoop Ninja backup.', '#FFB36B'); return; }
+    var read = f.text ? f.text() : new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result)); }; r.onerror = rej; r.readAsText(f); });
+    read.then(function (text) {
+      var r = window.HN_parseBackup(text);
+      if (r.error) { note(r.error, '#FFB36B'); return; }
+      var before = window.HN_readHousehold();
+      if (window.HN_backupTooMany(before, r.household)) { note('That backup would make more than 6 ninjas on this device. Delete a ninja first (PLAYER menu, EDIT), then load it again.', '#FFB36B'); return; }
+      var after = window.HN_restoreHousehold(r.household);
+      restored = true;
+      note('\u2713 Loaded the backup' + (r.made ? ' from ' + new Date(r.made).toLocaleDateString() : '') + ':', '#7CF29A');
+      window.HN_backupReport(before, after, r.household).forEach(function (t) { note('\u2022 ' + t); });
+      note('Close this panel to play with them.', '#CFE3FF');
+      fillPanel();
+    }, function () { note('Couldn\u2019t read that file.', '#FFB36B'); });
   }
   window.HN_openCheck = openPanel;
   function fromHash() { if (location.hash === '#check') openPanel(); }

@@ -57,6 +57,12 @@ once("    if (inRect(p, codeBtns.restore)) { openRestore(); return; }",
 # the offline check panel can pause a run (same rule as switching apps)
 once("document.addEventListener('visibilitychange', () => {\n  last = performance.now();",
      "window.HN_pause = () => { try { if (mode === 'play' && !paused) doPause(); } catch (e) {} }; /* offline copy: the offline check panel pauses a run */\n"
+     "/* offline copy: backup file of every ninja (tools/backup.js). Only saves the ninja being played if it really changed, so an\n"
+     "   untouched ninja keeps its date and 'the newer copy wins' stays fair between devices. */\n"
+     "const hnFresh = () => { const p = household.profiles[curId]; if (p && !p.deleted && (JSON.stringify(sanitizeDojo(p.dojo)) !== JSON.stringify(dojo) || (p.best || 0) !== best || (p.runLog || []).length !== runLog.length)) snapshotProfile(); };\n"
+     "window.HN_readHousehold = () => JSON.parse(JSON.stringify(household));\n"
+     "window.HN_backupHousehold = () => { try { hnFresh(); persistLocal(); } catch (e) {} return JSON.parse(JSON.stringify(household)); };\n"
+     "window.HN_restoreHousehold = h => { try { hnFresh(); } catch (e) {} adoptRemote(mergeHousehold(household, h)); return JSON.parse(JSON.stringify(household)); };\n"
      "document.addEventListener('visibilitychange', () => {\n  last = performance.now();")
 
 # every save goes through HNLS (the preview keeps its own saves; on the root it is the same as localStorage)
@@ -134,7 +140,7 @@ assert 0 < i < 2000 and html.find('<script') > i
 html = html[:i] + head + html[i:]
 
 # ---- 4. end of page: offline setup, status, update notice, offline check panel ----
-foot = open(os.path.join(HERE, 'offline.js'), encoding='utf-8').read()
+foot = open(os.path.join(HERE, 'backup.js'), encoding='utf-8').read() + open(os.path.join(HERE, 'offline.js'), encoding='utf-8').read()
 end = '</body></html>'
 assert html.rstrip().endswith(end)
 html = html.rstrip()[:-len(end)] + '\n<script>\n' + foot + '</script>\n' + end + '\n'
