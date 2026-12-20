@@ -213,6 +213,7 @@
   function loadBackup(pick) {
     if (msgs) msgs.innerHTML = '';
     var f = pick.files && pick.files[0]; if (!f) return;
+    if (window.HN_inTestLab && window.HN_inTestLab()) { note('Leave the Test Lab first, then load the backup.', '#FFB36B'); return; }
     if (f.size > 2000000) { note('That file is too big to be a Hoop Ninja backup.', '#FFB36B'); return; }
     var read = f.text ? f.text() : new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result)); }; r.onerror = rej; r.readAsText(f); });
     read.then(function (text) {

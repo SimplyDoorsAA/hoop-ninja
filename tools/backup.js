@@ -40,6 +40,19 @@
     cur.profiles = cur.profiles || {}; cur.order = Array.isArray(cur.order) ? cur.order : [];
     Object.keys(cur.profiles).forEach(function (id) { var p = cur.profiles[id]; if (p && p.blank && !p.t) { delete cur.profiles[id]; cur.order = cur.order.filter(function (x) { return x !== id; }); } }); /* the empty starter ninja makes way */
     var merged = merge(cur, incoming), lines = [];
+    /* never lower: a ninja that is on both keeps the higher of everything it owns, whichever copy is newer. */
+    Object.keys(merged.profiles).forEach(function (id) {
+      var m = merged.profiles[id], a = cur.profiles[id], b = incoming.profiles[id];
+      if (!m || m.deleted || !m.dojo || !a || a.deleted || !a.dojo || !b || !b.dojo) return;
+      var o = (b.t || 0) > (a.t || 0) ? a : b, od = o.dojo, d = JSON.parse(JSON.stringify(m.dojo));
+      var num = function (x) { return typeof x === 'number' && isFinite(x) ? x : 0; };
+      d.coins = Math.max(num(d.coins), num(od.coins)); d.buddy = Math.max(num(d.buddy), num(od.buddy)); d.stage = Math.max(num(d.stage) || 1, num(od.stage) || 1);
+      if (num(od.chapter) > num(d.chapter)) d.chapter = od.chapter;
+      ['gun', 'skill'].forEach(function (g) { if (!od[g] || typeof od[g] !== 'object') return; if (!d[g] || typeof d[g] !== 'object') d[g] = {};
+        Object.keys(od[g]).forEach(function (k) { d[g][k] = Math.max(num(d[g][k]), num(od[g][k])); }); });
+      if (Array.isArray(od.owned)) { if (!Array.isArray(d.owned)) d.owned = []; od.owned.forEach(function (x) { if (d.owned.indexOf(x) < 0) d.owned.push(x); }); }
+      merged.profiles[id] = Object.assign({}, m, { dojo: d, best: Math.max(num(m.best), num(o.best)) });
+    });
     live(incoming).forEach(function (id) {
       var a = cur.profiles[id], b = merged.profiles[id], inc = incoming.profiles[id], name = (b && b.name) || inc.name || 'Ninja';
       var balls = function (p) { return ' (' + ((p && p.dojo && p.dojo.coins) | 0).toLocaleString() + ' basketballs)'; };

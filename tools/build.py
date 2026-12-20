@@ -66,9 +66,10 @@ once("document.addEventListener('visibilitychange', () => {\n  last = performanc
      "window.HN_pause = () => { try { if (mode === 'play' && !paused) doPause(); } catch (e) {} }; /* offline copy: the offline check panel pauses a run */\n"
      "/* offline copy: backup file of every ninja (tools/backup.js). Only saves the ninja being played if it really changed, so an\n"
      "   untouched ninja keeps its date and 'the newer copy wins' stays fair between devices. */\n"
-     "const hnFresh = () => { const p = household.profiles[curId]; if (p && !p.deleted && (JSON.stringify(sanitizeDojo(p.dojo)) !== JSON.stringify(dojo) || (p.best || 0) !== best || (p.runLog || []).length !== runLog.length)) snapshotProfile(); };\n"
+     "const hnFresh = () => { if (testCfg) return; /* a Test Lab ninja is never saved as the real one */ const p = household.profiles[curId]; if (p && !p.deleted && (JSON.stringify(sanitizeDojo(p.dojo)) !== JSON.stringify(dojo) || (p.best || 0) !== best || (p.runLog || []).length !== runLog.length)) snapshotProfile(); };\n"
      "window.HN_backupHousehold = () => { try { hnFresh(); persistLocal(); } catch (e) {} return JSON.parse(JSON.stringify(household)); };\n"
      "window.HN_mergeHouseholds = (a, b) => mergeHousehold(a, b);\n"
+     "window.HN_inTestLab = () => !!testCfg;\n"
      "window.HN_adoptHousehold = h => { adoptRemote(h); return JSON.parse(JSON.stringify(household)); };\n"
      "document.addEventListener('visibilitychange', () => {\n  last = performance.now();")
 

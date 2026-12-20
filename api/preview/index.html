@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1E2A44">
 <script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
-window.HN_TARGET = "preview"; window.HN_VERSION = "v10";
+window.HN_TARGET = "preview"; window.HN_VERSION = "v11";
 window.HN_THREE_LOCAL = 'three.module.min.js';
 window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
@@ -7912,9 +7912,10 @@ window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if ((k ==
 window.HN_pause = () => { try { if (mode === 'play' && !paused) doPause(); } catch (e) {} }; /* offline copy: the offline check panel pauses a run */
 /* offline copy: backup file of every ninja (tools/backup.js). Only saves the ninja being played if it really changed, so an
    untouched ninja keeps its date and 'the newer copy wins' stays fair between devices. */
-const hnFresh = () => { const p = household.profiles[curId]; if (p && !p.deleted && (JSON.stringify(sanitizeDojo(p.dojo)) !== JSON.stringify(dojo) || (p.best || 0) !== best || (p.runLog || []).length !== runLog.length)) snapshotProfile(); };
+const hnFresh = () => { if (testCfg) return; /* a Test Lab ninja is never saved as the real one */ const p = household.profiles[curId]; if (p && !p.deleted && (JSON.stringify(sanitizeDojo(p.dojo)) !== JSON.stringify(dojo) || (p.best || 0) !== best || (p.runLog || []).length !== runLog.length)) snapshotProfile(); };
 window.HN_backupHousehold = () => { try { hnFresh(); persistLocal(); } catch (e) {} return JSON.parse(JSON.stringify(household)); };
 window.HN_mergeHouseholds = (a, b) => mergeHousehold(a, b);
+window.HN_inTestLab = () => !!testCfg;
 window.HN_adoptHousehold = h => { adoptRemote(h); return JSON.parse(JSON.stringify(household)); };
 document.addEventListener('visibilitychange', () => {
   last = performance.now();
@@ -9618,6 +9619,19 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { c3K
     cur.profiles = cur.profiles || {}; cur.order = Array.isArray(cur.order) ? cur.order : [];
     Object.keys(cur.profiles).forEach(function (id) { var p = cur.profiles[id]; if (p && p.blank && !p.t) { delete cur.profiles[id]; cur.order = cur.order.filter(function (x) { return x !== id; }); } }); /* the empty starter ninja makes way */
     var merged = merge(cur, incoming), lines = [];
+    /* never lower: a ninja that is on both keeps the higher of everything it owns, whichever copy is newer. */
+    Object.keys(merged.profiles).forEach(function (id) {
+      var m = merged.profiles[id], a = cur.profiles[id], b = incoming.profiles[id];
+      if (!m || m.deleted || !m.dojo || !a || a.deleted || !a.dojo || !b || !b.dojo) return;
+      var o = (b.t || 0) > (a.t || 0) ? a : b, od = o.dojo, d = JSON.parse(JSON.stringify(m.dojo));
+      var num = function (x) { return typeof x === 'number' && isFinite(x) ? x : 0; };
+      d.coins = Math.max(num(d.coins), num(od.coins)); d.buddy = Math.max(num(d.buddy), num(od.buddy)); d.stage = Math.max(num(d.stage) || 1, num(od.stage) || 1);
+      if (num(od.chapter) > num(d.chapter)) d.chapter = od.chapter;
+      ['gun', 'skill'].forEach(function (g) { if (!od[g] || typeof od[g] !== 'object') return; if (!d[g] || typeof d[g] !== 'object') d[g] = {};
+        Object.keys(od[g]).forEach(function (k) { d[g][k] = Math.max(num(d[g][k]), num(od[g][k])); }); });
+      if (Array.isArray(od.owned)) { if (!Array.isArray(d.owned)) d.owned = []; od.owned.forEach(function (x) { if (d.owned.indexOf(x) < 0) d.owned.push(x); }); }
+      merged.profiles[id] = Object.assign({}, m, { dojo: d, best: Math.max(num(m.best), num(o.best)) });
+    });
     live(incoming).forEach(function (id) {
       var a = cur.profiles[id], b = merged.profiles[id], inc = incoming.profiles[id], name = (b && b.name) || inc.name || 'Ninja';
       var balls = function (p) { return ' (' + ((p && p.dojo && p.dojo.coins) | 0).toLocaleString() + ' basketballs)'; };
@@ -9845,6 +9859,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { c3K
   function loadBackup(pick) {
     if (msgs) msgs.innerHTML = '';
     var f = pick.files && pick.files[0]; if (!f) return;
+    if (window.HN_inTestLab && window.HN_inTestLab()) { note('Leave the Test Lab first, then load the backup.', '#FFB36B'); return; }
     if (f.size > 2000000) { note('That file is too big to be a Hoop Ninja backup.', '#FFB36B'); return; }
     var read = f.text ? f.text() : new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result)); }; r.onerror = rej; r.readAsText(f); });
     read.then(function (text) {

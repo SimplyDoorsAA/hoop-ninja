@@ -29,6 +29,8 @@ const P = (id, name, t, coins, extra) => Object.assign({ id, name, t, dojo: { co
 const H = (...ps) => ({ v: 2, order: ps.map(p => p.id), profiles: Object.fromEntries(ps.map(p => [p.id, p])) });
 let plan = w.HN_planRestore(H(P('pa', 'TANER', 200, 950)), w.HN_parseBackup(file).household, g.merge);
 ok(!plan.tooMany && plan.count === 2 && /TANER: kept this device/.test(plan.lines[0]) && /ELA: added \(20 basketballs\)/.test(plan.lines[1]), 'newer device copy kept, new ninja added: ' + plan.lines.join(' | '));
+plan = w.HN_planRestore(H(P('pa', 'TANER', 200, 100, { best: 5 })), w.HN_parseBackup(file).household, g.merge);
+ok(plan.merged.profiles.pa.dojo.coins === 900 && plan.merged.profiles.pa.t === 200, 'never lower: a newer device copy with fewer balls (100) keeps the backup\'s 900');
 plan = w.HN_planRestore(H(P('pa', 'TANER', 50, 10)), w.HN_parseBackup(file).household, g.merge);
 ok(/TANER: updated from the backup \(900/.test(plan.lines[0]) && plan.merged.profiles.pa.dojo.coins === 900, 'older device copy updated from the backup');
 const same = w.HN_parseBackup(file).household; plan = w.HN_planRestore(JSON.parse(JSON.stringify(same)), same, g.merge);
