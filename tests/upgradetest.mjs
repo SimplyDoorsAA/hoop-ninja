@@ -24,7 +24,7 @@ let bad = 0; const ok = (c, n) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if
 const v1 = load(oldSite); await life(v1); ok(await openOffline(v1, '') === oldSite, 'v1 installed and plays offline');
 // update download breaks halfway (Wi-Fi drops): the old copy must still work
 site = newSite; failOn = 'three.module.min.js'; let v2 = load(newSite); const done = await life(v2);
-ok(!done && oldC in stores && stores[oldC].m.size === 9, 'interrupted update: install fails, old cache kept');
+ok(!done && oldC in stores && stores[oldC].m.size >= 9, 'interrupted update: install fails, old cache kept');
 ok(await openOffline(v1, '') === oldSite && await openOffline(v1, 'three.module.min.js') === oldSite, 'interrupted update: v1 still plays offline');
 // update completes
 failOn = null; v2 = load(newSite); ok(await life(v2), 'update installs and activates'); await new Promise(r => setTimeout(r, 50)); // the movie downloads just after activation

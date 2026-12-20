@@ -12,5 +12,6 @@ node tests/backuptest.mjs "$T/preview/index.html" > "$T/o6"; echo "PASS backup c
 node tests/fairtest.mjs "$T/preview/index.html" > "$T/o7"; echo "PASS fair-play checks: $(grep -c PASS "$T/o7")"
 node tests/livesw-skip.mjs sw.js > "$T/o4"; tail -1 "$T/o4"
 node tests/upgradetest.mjs "${OLD_SITE:-/tmp/v1site}" "$T/root" > "$T/o5"; echo "PASS update v1 -> new checks: $(grep -c PASS "$T/o5")"
+[ -d "${OLD_SITE4:-/tmp/v4site}" ] && { node tests/upgradetest.mjs "${OLD_SITE4:-/tmp/v4site}" "$T/root" > "$T/o8"; echo "PASS update v4 -> new checks: $(grep -c PASS "$T/o8")"; }
 cmp "$T/preview/index.html" api/preview/index.html >/dev/null 2>&1 || echo "note: api/preview was built with another version number"
 [ -n "$RELEASE" ] || sh tests/root-unchanged.sh; rm -rf "$T"
