@@ -19,16 +19,17 @@ const load = dir => { const L = {}; const self = { addEventListener: (t, f) => (
 const ev = () => { let p; return { waitUntil: x => (p = x), get p() { return p; } }; };
 const life = async L => { let e = ev(); L.install(e); try { await e.p; } catch (err) { return false; } e = ev(); L.activate(e); await e.p; return true; };
 const openOffline = async (L, path) => { const was = online; online = false; let p = null; L.fetch({ request: new Request(scope + path, { mode: path ? 'cors' : 'navigate' }), respondWith: x => (p = x) }); try { const r = await p; return r && r.ok ? r.from : null; } catch (e) { return null; } finally { online = was; } };
+const ov = fs.readFileSync(oldSite + '/sw.js', 'utf8').match(/VERSION = '(v\d+)'/)[1], oldC = 'hoop-ninja-offline-' + ov;
 let bad = 0; const ok = (c, n) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) bad++; };
 const v1 = load(oldSite); await life(v1); ok(await openOffline(v1, '') === oldSite, 'v1 installed and plays offline');
 // update download breaks halfway (Wi-Fi drops): the old copy must still work
 site = newSite; failOn = 'three.module.min.js'; let v2 = load(newSite); const done = await life(v2);
-ok(!done && 'hoop-ninja-offline-v1' in stores, 'interrupted update: install fails, v1 cache kept');
+ok(!done && oldC in stores && stores[oldC].m.size === 9, 'interrupted update: install fails, old cache kept');
 ok(await openOffline(v1, '') === oldSite && await openOffline(v1, 'three.module.min.js') === oldSite, 'interrupted update: v1 still plays offline');
 // update completes
 failOn = null; v2 = load(newSite); ok(await life(v2), 'update installs and activates');
 const nv = fs.readFileSync(newSite + '/sw.js', 'utf8').match(/VERSION = '(v\d+)'/)[1];
-ok(!('hoop-ninja-offline-v1' in stores) && ('hoop-ninja-offline-' + nv) in stores && stores['hoop-ninja-offline-' + nv].m.size === 9, 'v1 cache replaced by the new one (9 entries)');
+ok(!(oldC in stores) && ('hoop-ninja-offline-' + nv) in stores && stores['hoop-ninja-offline-' + nv].m.size === 9, 'v1 cache replaced by the new one (9 entries)');
 for (const f of ['', 'three.module.min.js', 'fonts/lilita-one-latin.woff2', 'manifest.webmanifest', 'apple-touch-icon.png'])
   ok(await openOffline(v2, f) === newSite, 'v2 offline: ' + (f || 'open the game'));
 process.exit(bad);
