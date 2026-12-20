@@ -1,4 +1,5 @@
-// The backup file helpers (tools/backup.js).  node tests/backuptest.mjs
+// The backup file helpers (tools/backup.js), with the game's own merge taken from a built index.html.
+// node tests/backuptest.mjs [BUILT_INDEX_HTML]
 import fs from 'fs'; import vm from 'vm';
 const w = {}; vm.runInNewContext(fs.readFileSync(new URL('../tools/backup.js', import.meta.url), 'utf8'), { window: w, JSON, Number, Object, Array, Date });
 let bad = 0; const ok = (c, n) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) bad++; };
@@ -19,11 +20,28 @@ for (const [t, n] of [['', 'empty'], ['{', 'broken JSON'], ['[]', 'a list'], ['{
   ok(!!w.HN_parseBackup(t).error, 'refuses ' + n);
 r = w.HN_parseBackup(JSON.stringify({ profiles: { a: { name: 'A VERY LONG NAME INDEED', dojo: { coins: 1 }, t: 'x' } } }));
 ok(r.household.profiles.a.name === 'A VERY LONG ' && r.household.profiles.a.t === 0 && r.household.profiles.a.id === 'a', 'name cut to 12, bad date becomes 0, id set');
-const six = { profiles: Object.fromEntries(['1', '2', '3', '4', '5'].map(i => ['p' + i, { id: 'p' + i, t: 1, dojo: {} }])) };
-ok(!w.HN_backupTooMany(six, { profiles: { p1: { t: 2, dojo: {} }, p6: { t: 1, dojo: {} } } }), '5 + 1 new + 1 shared = 6: allowed');
-ok(w.HN_backupTooMany(six, { profiles: { p6: { t: 1, dojo: {} }, p7: { t: 1, dojo: {} } } }), '5 + 2 new = 7: refused');
-const before = { profiles: { pa: { id: 'pa', name: 'TANER', t: 200, dojo: { coins: 950 } } } };
-const after = { profiles: { pa: before.profiles.pa, pb: { id: 'pb', name: 'ELA', t: 90, dojo: { coins: 20 } } } };
-const lines = w.HN_backupReport(before, after, w.HN_parseBackup(file).household);
-ok(lines.length === 2 && /TANER: kept this device/.test(lines[0]) && /ELA: added \(20 basketballs\)/.test(lines[1]), 'report says what happened per ninja: ' + lines.join(' | '));
+// the game's own merge functions, cut out of the built page
+const page = fs.readFileSync(process.argv[2] || new URL('../api/preview/index.html', import.meta.url), 'utf8');
+const cut = name => { const m = page.match(new RegExp('\\n\\s*function ' + name + '\\(')); if (!m) throw new Error('no ' + name); let i = page.indexOf('{', m.index), d = 0, k = i;
+  for (; k < page.length; k++) { if (page[k] === '{') d++; else if (page[k] === '}' && --d === 0) break; } return page.slice(m.index + 1, k + 1); };
+const g = vm.createContext({}); vm.runInContext(['mergeHousehold', 'mergeRescue', 'rescuePaid', 'troMerge', 'troClean', 'troKeys', 'troList', 'troGrant', 'starsOr', 'starsClean', 'starsFill', 'clampI'].map(cut).join('\n') + ';this.merge = mergeHousehold;', g);
+const P = (id, name, t, coins, extra) => Object.assign({ id, name, t, dojo: { coins, chapter: 1 } }, extra || {});
+const H = (...ps) => ({ v: 2, order: ps.map(p => p.id), profiles: Object.fromEntries(ps.map(p => [p.id, p])) });
+let plan = w.HN_planRestore(H(P('pa', 'TANER', 200, 950)), w.HN_parseBackup(file).household, g.merge);
+ok(!plan.tooMany && plan.count === 2 && /TANER: kept this device/.test(plan.lines[0]) && /ELA: added \(20 basketballs\)/.test(plan.lines[1]), 'newer device copy kept, new ninja added: ' + plan.lines.join(' | '));
+plan = w.HN_planRestore(H(P('pa', 'TANER', 50, 10)), w.HN_parseBackup(file).household, g.merge);
+ok(/TANER: updated from the backup \(900/.test(plan.lines[0]) && plan.merged.profiles.pa.dojo.coins === 900, 'older device copy updated from the backup');
+const same = w.HN_parseBackup(file).household; plan = w.HN_planRestore(JSON.parse(JSON.stringify(same)), same, g.merge);
+ok(plan.lines.every(l => /already up to date/.test(l)), 'loading the same file twice: "already up to date"');
+plan = w.HN_planRestore(H({ id: 'pa', deleted: true, t: 500 }, P('px', 'X', 1, 1)), w.HN_parseBackup(file).household, g.merge);
+ok(/TANER: not brought back/.test(plan.lines[0]) && plan.merged.profiles.pa.deleted && plan.count === 2, 'a ninja deleted on the device after the backup stays deleted, and is not counted');
+plan = w.HN_planRestore(H(P('pblank', '', 0, 0, { blank: true })), w.HN_parseBackup(file).household, g.merge);
+ok(!plan.merged.profiles.pblank && plan.count === 2, 'the empty starter ninja makes way for the backup');
+const five = H(...['1', '2', '3', '4', '5'].map(i => P('p' + i, 'N' + i, 1, 1)));
+ok(!w.HN_planRestore(five, { v: 2, order: ['p1', 'p6'], profiles: { p1: P('p1', 'N1', 2, 2), p6: P('p6', 'N6', 1, 1) } }, g.merge).tooMany, '5 + 1 new + 1 shared = 6: allowed');
+plan = w.HN_planRestore(five, { v: 2, order: ['p6', 'p7'], profiles: { p6: P('p6', 'N6', 1, 1), p7: P('p7', 'N7', 1, 1) } }, g.merge);
+ok(plan.tooMany && plan.count === 7, '5 + 2 new = 7: refused');
+const fut = w.HN_parseBackup(JSON.stringify({ profiles: { a: { dojo: { coins: 1 }, t: Date.now() + 9e10 } }, made: 'nonsense' }));
+ok(fut.household.profiles.a.t <= Date.now() && fut.made === '', 'a date in the future is capped at now; a bad file date is ignored');
+ok(!!w.HN_parseBackup('{"profiles":{"__proto__":{"dojo":{}}}}').error && !!w.HN_parseBackup('{"profiles":{"constructor":{"dojo":{}}}}').error, 'refuses special ids like __proto__');
 process.exit(bad);

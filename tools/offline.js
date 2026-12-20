@@ -81,8 +81,8 @@
   var panel = null, lastFocus = null, armed = false, armTimer = 0, healFailed = false, busy = false, restored = false, msgs = null;
   var keyTrap = null, keyStop = function (e) { if (panel) e.stopImmediatePropagation(); };
   function el(tag, css, text) { var d = document.createElement(tag); if (css) d.style.cssText = css; if (text != null) d.textContent = text; return d; }
-  function btn(text, bg, fn) {
-    var b = el('button', 'display:block;width:100%;min-height:48px;margin:10px 0 0;border:3px solid #1B1B2F;border-radius:16px;background:' + bg +
+  function btn(text, bg, fn, edge) {
+    var b = el('button', 'display:block;width:100%;min-height:48px;margin:10px 0 0;border:3px solid ' + (edge || '#1B1B2F') + ';border-radius:16px;background:' + bg +
       ';color:#fff;font:' + FONT + ';font-size:18px;cursor:pointer;touch-action:manipulation', text);
     b.type = 'button'; b.addEventListener('click', fn); return b;
   }
@@ -147,7 +147,7 @@
       var pick = el('input', 'display:none'); pick.type = 'file'; pick.accept = 'application/json,.json';
       pick.addEventListener('change', function () { loadBackup(pick); });
       card.appendChild(pick);
-      card.appendChild(btn('Load a backup file', '#3A4560', function () { pick.value = ''; pick.click(); }));
+      card.appendChild(btn('Load a backup file', '#3A4560', function () { pick.value = ''; pick.click(); }, '#9AA4B8'));
     }
     msgs = el('div', 'margin-top:6px'); msgs.setAttribute('aria-live', 'polite'); card.appendChild(msgs);
     if (PREVIEW) card.appendChild(btn('Copy progress from the main game', '#8E5BD9', function () {
@@ -158,7 +158,7 @@
       disarm();
       toast('No main-game saves in this browser to copy.');
     }));
-    card.appendChild(btn('Close', '#5B6477', closePanel));
+    card.appendChild(btn('Close', '#5B6477', closePanel, '#9AA4B8'));
     panel.appendChild(card);
     card.tabIndex = -1; card.style.outline = 'none';
     panel.addEventListener('pointerdown', function (e) {
@@ -197,7 +197,7 @@
       } catch (e) { note('This browser couldn\u2019t save the file.', '#FFB36B'); }
     };
     var file = null; try { file = new File([text], name, { type: 'application/json' }); } catch (e) {}
-    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) { // iPad / iPhone: Save to Files, AirDrop, Messages
+    if (file && navigator.maxTouchPoints > 0 && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) { // iPad / iPhone: Save to Files, AirDrop, Messages
       navigator.share({ files: [file], title: 'Hoop Ninja backup' }).then(function () { note('\u2713 Backup shared as \u201c' + name + '\u201d.', '#7CF29A'); },
         function (err) { if (err && err.name === 'AbortError') note('No backup saved.', '#CFE3FF'); else download(); });
     } else download();
@@ -210,14 +210,15 @@
     read.then(function (text) {
       var r = window.HN_parseBackup(text);
       if (r.error) { note(r.error, '#FFB36B'); return; }
-      var before = window.HN_readHousehold();
-      if (window.HN_backupTooMany(before, r.household)) { note('That backup would make more than 6 ninjas on this device. Delete a ninja first (PLAYER menu, EDIT), then load it again.', '#FFB36B'); return; }
-      var after = window.HN_restoreHousehold(r.household);
+      var plan = window.HN_planRestore(window.HN_backupHousehold(), r.household, window.HN_mergeHouseholds);
+      if (plan.tooMany) { note('That backup would make ' + plan.count + ' ninjas on this device, and the most is 6. Delete a ninja first (PLAYER menu, then EDIT), then load it again.', '#FFB36B'); return; }
+      window.HN_adoptHousehold(plan.merged);
       restored = true;
       note('\u2713 Loaded the backup' + (r.made ? ' from ' + new Date(r.made).toLocaleDateString() : '') + ':', '#7CF29A');
-      window.HN_backupReport(before, after, r.household).forEach(function (t) { note('\u2022 ' + t); });
-      note('Close this panel to play with them.', '#CFE3FF');
+      plan.lines.forEach(function (t) { note('\u2022 ' + t); });
+      note('Close this panel to play with them. A run that was going starts over.', '#CFE3FF');
       fillPanel();
+      try { msgs.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }, function () { note('Couldn\u2019t read that file.', '#FFB36B'); });
   }
   window.HN_openCheck = openPanel;

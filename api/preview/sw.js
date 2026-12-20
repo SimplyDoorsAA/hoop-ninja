@@ -1,6 +1,6 @@
 /* Hoop Ninja offline copy: keeps every file on the device so the game plays with no internet.
    Built by tools/build.py from tools/sw.template.js. A new VERSION makes devices pick up the new copy the next time they're online. */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const PREFIX = 'hoop-ninja-preview-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'three.module.min.js', 'fonts/lilita-one-latin.woff2', 'fonts/lilita-one-latin-ext.woff2',
