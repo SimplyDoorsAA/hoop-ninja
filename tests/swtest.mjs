@@ -2,12 +2,12 @@
 // node tests/swtest.mjs SITE_DIR SCOPE_PATH CACHE_PREFIX     e.g.  /tmp/b/preview /hoop-ninja/api/preview/ hoop-ninja-preview-
 import fs from 'fs'; import vm from 'vm';
 const [site, scopePath, prefix] = process.argv.slice(2), origin = 'https://simplydoorsaa.github.io', scope = origin + scopePath;
-let online = true; const stores = {}; stores['other-app-cache'] = null; stores['hoop-ninja-offline-v1'] = null;
+let online = true, redirectAll = false; const stores = {}; stores['other-app-cache'] = null; stores['hoop-ninja-offline-v1'] = null;
 class Cache { constructor() { this.m = new Map(); }
   key(r) { const u = new URL(typeof r === 'string' ? r : r.url, scope); return u.origin + u.pathname; }
   async addAll(reqs) { for (const r of reqs) await this.add(r); }
   async add(r) { const res = await fakeFetch(r); if (!res.ok) throw new Error('add failed ' + r.url); this.m.set(this.key(r), res); }
-  async match(r, o) { return this.m.get(this.key(r)); } async put(r, res) { this.m.set(this.key(r), res); } async delete(r) { return this.m.delete(this.key(r)); } }
+  async match(r, o) { return this.m.get(this.key(r)); } async put(r, res) { if (!res || !res.ok) throw new Error('bad put'); this.m.set(this.key(r), res); } async delete(r) { return this.m.delete(this.key(r)); } }
 for (const k of Object.keys(stores)) stores[k] = new Cache();
 const caches = { async open(n) { return stores[n] ||= new Cache(); }, async keys() { return Object.keys(stores); }, async delete(n) { return delete stores[n]; } };
 async function fakeFetch(r) {
@@ -15,7 +15,7 @@ async function fakeFetch(r) {
   if (!online) throw new TypeError('Failed to fetch (offline)');
   let p = url.pathname.slice(scopePath.length); if (p === '') p = 'index.html';
   const f = site + '/' + p; if (!fs.existsSync(f)) return { ok: false, status: 404, type: 'basic', clone() { return this; } };
-  return { ok: true, status: 200, type: 'basic', body: f, clone() { return this; } };
+  return { ok: true, status: 200, type: 'basic', redirected: redirectAll, body: f, clone() { return this; } };
 }
 class Request { constructor(u, o = {}) { this.url = new URL(u, scope).href; this.method = o.method || 'GET'; this.mode = o.mode || 'cors'; this.headers = new Map(Object.entries(o.headers || {})); this.headers.has = k => Map.prototype.has.call(this.headers, k); } }
 class Response { constructor(body, o = {}) { this.body = body; this.status = o.status || 200; this.ok = this.status < 300; } }
@@ -48,4 +48,8 @@ online = true; s = await msg('heal'); ok(s.have === 9, 'heal downloads it again'
 stores[mine] = new Cache(); online = false;
 let p; L.fetch({ request: new Request(scope, { mode: 'navigate' }), respondWith: x => (p = x) }); const r = await p;
 ok(r && r.status === 503 && /Wi-Fi/.test(r.body), 'nothing saved + offline -> friendly "connect to Wi-Fi once" page');
+// a Wi-Fi sign-in page (redirect) during install: nothing is saved
+for (const k of Object.keys(stores)) delete stores[k]; online = true; redirectAll = true;
+e = ev(); L.install(e); let failed = false; try { await e.p; } catch (err) { failed = true; }
+ok(failed && (!stores[mine] || stores[mine].m.size === 0), 'a redirected download (Wi-Fi sign-in page) is refused, nothing saved');
 process.exit(bad);

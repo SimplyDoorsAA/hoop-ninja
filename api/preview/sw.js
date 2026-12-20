@@ -1,14 +1,19 @@
 /* Hoop Ninja offline copy: keeps every file on the device so the game plays with no internet.
    Built by tools/build.py from tools/sw.template.js. A new VERSION makes devices pick up the new copy the next time they're online. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const PREFIX = 'hoop-ninja-preview-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'three.module.min.js', 'fonts/lilita-one-latin.woff2', 'fonts/lilita-one-latin-ext.woff2',
                'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const SCOPE_PATH = () => new URL(self.registration.scope).pathname;
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+// a file only counts if it came straight from this site: no redirect (a hotel or airport Wi-Fi sign-in page) and no error
+const get = f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (!r || !r.ok || r.redirected) throw new Error('bad download: ' + f); return r; });
+self.addEventListener('install', e => { // all or nothing: every file downloads before any is saved, and the page (6.9 MB) downloads once
+  const all = Promise.all(FILES.filter(f => f !== './').map(f => get(f).then(r => [f, r])));
+  e.waitUntil(all.then(got => caches.open(CACHE).then(c => Promise.all(got.flatMap(([f, r]) =>
+    f === 'index.html' ? [c.put('index.html', r.clone()), c.put('./', r)] : [c.put(f, r)]))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => { // only ever clears this copy's own older caches
@@ -44,7 +49,7 @@ async function status() {
 }
 async function heal() {
   const c = await caches.open(CACHE);
-  for (const f of (await status()).missing) { try { await c.add(new Request(f, { cache: 'reload' })); } catch (err) {} }
+  for (const f of (await status()).missing) { try { const r = await get(f === './' ? 'index.html' : f); await c.put(f, r); } catch (err) {} }
   return status();
 }
 self.addEventListener('message', e => { // the page asks: is everything saved? / download what's missing
