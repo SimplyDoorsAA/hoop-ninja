@@ -61,8 +61,9 @@ import { U, makeHero, Cape, Ribbon } from './hero.js';
 import { HERO, CAPE } from './art.js';
 import { Shellback, turnTo, SHELL } from './monster.js';
 import { Mudling, Moth, FrogArcher, Puffcap, FuseTick, Sootwing, Chanter, Ashdigger } from './monsters2.js';
-import { MotherMire, WickWarden, Bellwright } from './bosses.js';
+import { MotherMire, WickWarden, Bellwright, SiltEel } from './bosses.js';
 import { makeRun } from './run.js';
+import { sfx, setMuted } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -210,7 +211,7 @@ const guarding = () => P.weapon === 'axes' && (P.throw > 0 || A.state !== 'hand'
 const DA = 0.26, P = { weapon: 'sword', dashes: 3, dfill: 0, dq: 0, bowY: 1.4, draw: 0, shot: 0, full: false, gt: 0, throw: 0, tq: 0, grab: 0, block: 0, power: 0, pd: true, sup: false, scool: 0, hp: 100, safe: 0, ouch: 0, down: 0, cut: 0, mark: null, hit: 0, dur: 0.44, still: 0, emote: null, et: 0, x: 0, z: 1, vx: 0, vz: 0, face: 0.35, walk: 0, swing: 0, queued: false, dash: 0, cool: 0, t: 0, ax: 0, az: 0 }, look = new T.Vector3(0, 0, 1);
 let lit = 0;
 /* ---------- the fight: four rounds, mixing four kinds of monster ---------- */
-const ROUNDS = [['mud', 'mud', 'moth'], ['shell', 'moth', 'moth'], ['frog', 'frog', 'mud'], ['shell', 'frog', 'mud', 'moth', 'moth']], KINDS = { shell: [Shellback, 'Shellback', 'Shellbacks'], mud: [Mudling, 'Mudling', 'Mudlings'], moth: [Moth, 'Lamp Moth', 'Lamp Moths'], frog: [FrogArcher, 'Frog Archer', 'Frog Archers'], puff: [Puffcap, 'Puffcap', 'Puffcaps'], tick: [FuseTick, 'Fuse Tick', 'Fuse Ticks'], chant: [Chanter, 'Chanter', 'Chanters'], soot: [Sootwing, 'Sootwing', 'Sootwings'], dig: [Ashdigger, 'Ashdigger', 'Ashdiggers'], mire: [MotherMire, 'Mother Mire', ''], warden: [WickWarden, 'Wick Warden', ''], bell: [Bellwright, 'Bellwright', ''] }, SPOTS = [[-7, 0], [7, 2.2], [0, -5], [-6.5, 5.5], [8.3, -4], [1.5, 6.3]], mobs = ['shell', 'shell', 'shell', 'mud', 'mud', 'mud', 'mud', 'moth', 'moth', 'moth', 'moth', 'frog', 'frog', 'frog', 'puff', 'puff', 'puff', 'tick', 'tick', 'tick', 'tick', 'chant', 'chant', 'soot', 'soot', 'dig', 'dig', 'mire', 'warden', 'bell'].map(k => { const m = new KINDS[k][0](scene, calm); m.kind = k; m.spec = m.spec || SHELL; const hit = m.hit.bind(m); const spawn = m.spawn.bind(m); m.spawn = (...a) => { m.shield = 0; spawn(...a); }; m.hit = (dmg, ...a) => { if (m.shield > 0) { m.shield = 0; pop(m.x, 2.1, m.z, 'Shield!', '#ffe9a0'); spark(m.x, 1, m.z, 0, 0, 14, 0xffe9a0); return { dmg: 0, front: true, dead: false }; } const crit = delve.crit(), r = hit(Math.round(dmg * delve.power() * (crit ? 2 : 1)), ...a); if (crit && !r.dead) pop(m.x, 2.1, m.z, 'Keen!', '#fff1b8'); if (r.dead) delve.gain(m); return r; }; return m; }), W = { n: 0, state: 'wait', t: 1.6 };
+const ROUNDS = [['mud', 'mud', 'moth'], ['shell', 'moth', 'moth'], ['frog', 'frog', 'mud'], ['shell', 'frog', 'mud', 'moth', 'moth']], KINDS = { shell: [Shellback, 'Shellback', 'Shellbacks'], mud: [Mudling, 'Mudling', 'Mudlings'], moth: [Moth, 'Lamp Moth', 'Lamp Moths'], frog: [FrogArcher, 'Frog Archer', 'Frog Archers'], puff: [Puffcap, 'Puffcap', 'Puffcaps'], tick: [FuseTick, 'Fuse Tick', 'Fuse Ticks'], chant: [Chanter, 'Chanter', 'Chanters'], soot: [Sootwing, 'Sootwing', 'Sootwings'], dig: [Ashdigger, 'Ashdigger', 'Ashdiggers'], mire: [MotherMire, 'Mother Mire', ''], warden: [WickWarden, 'Wick Warden', ''], bell: [Bellwright, 'Bellwright', ''], eel: [SiltEel, 'Silt Eel', ''] }, SPOTS = [[-7, 0], [7, 2.2], [0, -5], [-6.5, 5.5], [8.3, -4], [1.5, 6.3]], mobs = ['shell', 'shell', 'shell', 'mud', 'mud', 'mud', 'mud', 'moth', 'moth', 'moth', 'moth', 'frog', 'frog', 'frog', 'puff', 'puff', 'puff', 'tick', 'tick', 'tick', 'tick', 'chant', 'chant', 'soot', 'soot', 'dig', 'dig', 'mire', 'warden', 'bell', 'eel'].map(k => { const m = new KINDS[k][0](scene, calm); m.kind = k; m.spec = m.spec || SHELL; const hit = m.hit.bind(m); const spawn = m.spawn.bind(m); m.spawn = (...a) => { m.shield = 0; spawn(...a); }; m.hit = (dmg, ...a) => { if (m.shield > 0) { m.shield = 0; pop(m.x, 2.1, m.z, 'Shield!', '#ffe9a0'); spark(m.x, 1, m.z, 0, 0, 14, 0xffe9a0); return { dmg: 0, front: true, dead: false }; } const crit = delve.crit(), r = hit(Math.round(dmg * delve.power() * (crit ? 2 : 1)), ...a); if (crit && !r.dead) pop(m.x, 2.1, m.z, 'Keen!', '#fff1b8'); sfx(r.dead ? 'die' : 'hit'); if (r.dead) delve.gain(m); return r; }; return m; }), W = { n: 0, state: 'wait', t: 1.6 };
 let hold = 0, shake = 0;
 const say = t => { if ($('goal').textContent !== t) $('goal').textContent = t; };
 const solids = [...pillars, ...braziers], blocked = (x, z, r) => Math.abs(x) > ROOM.w - r || z < -ROOM.d + r + 0.1 || z > ROOM.d - r || solids.some(o => Math.hypot(x - o.x, z - o.z) < o.r + r - 0.06);
@@ -231,15 +232,15 @@ const world = {
     if (guarding() && Math.abs(turnTo(Math.atan2(x - P.x, z - P.z), P.face)) < 1.3) {   // the left axe stops a hit from the front: a headbutt does nothing, a charge does half and shoves you back
       dmg = big ? Math.round(dmg / 2) : 0; P.hp = Math.max(0, P.hp - dmg); P.safe = 0.45; P.block = 0.3; P.vx = nx * push * 0.7; P.vz = nz * push * 0.7; shake = 0.16; hold = 0.06; pop(P.x, 1.9, P.z, dmg ? 'Blocked! -' + dmg : 'Blocked!', '#bfe6ff', true); spark(P.x - nx * 0.45, 1.15, P.z - nz * 0.45, nx, nz, 14, 0xcfe8ff);
     } else {
-      P.hp = Math.max(0, P.hp - dmg); P.safe = 0.9; P.ouch = 0.36; P.emote = null; P.swing = 0; P.queued = false; if (P.throw > THROW.let) P.throw = 0; P.draw = 0; P.full = false; P.vx = nx * push; P.vz = nz * push; shake = 0.28; hold = 0.07; pop(P.x, 1.9, P.z, '-' + dmg, '#ff9a86', true); spark(P.x, 1.1, P.z, nx, nz, 10, 0xff7a4a); puff(P.x, P.z, nx * 2, nz * 2, 4);
+      P.hp = Math.max(0, P.hp - dmg); sfx('hurt'); P.safe = 0.9; P.ouch = 0.36; P.emote = null; P.swing = 0; P.queued = false; if (P.throw > THROW.let) P.throw = 0; P.draw = 0; P.full = false; P.vx = nx * push; P.vz = nz * push; shake = 0.28; hold = 0.07; pop(P.x, 1.9, P.z, '-' + dmg, '#ff9a86', true); spark(P.x, 1.1, P.z, nx, nz, 10, 0xff7a4a); puff(P.x, P.z, nx * 2, nz * 2, 4);
     }
     if (P.hp <= 0) { P.throw = P.tq = 0; showMenu(false); P.down = 0.001; world.calmDown = true; say('You fell.'); } return true;
   },
   cloud(x, z, rad, col) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; spark(x + Math.sin(a) * rad * 0.8, 0.4, z + Math.cos(a) * rad * 0.8, Math.sin(a) * 0.4, Math.cos(a) * 0.4, 2, col); } puff(x, z, 0, 0, 6); },
   summon(kind, x, z) { const m = mobs.find(o => o.kind === kind && !o.on); if (!m) return; x = clamp(x, -ROOM.w + 1, ROOM.w - 1); z = clamp(z, -ROOM.d + 1.2, ROOM.d - 1); m.spawn(x, z, Math.atan2(P.x - x, P.z - z), 0.2); m.hp = m.top = Math.round(m.spec.hp * delve.hpMul()); },
-  tell(t) { say(t); },
+  tell(t) { say(t); }, slowT: 0, slowFor(s) { world.slowT = Math.max(world.slowT, s); },
   shield(from) { let best = null, bd = 7; for (const o of mobs) if (o !== from && o.alive && !o.boss && o.kind !== 'chant' && !o.shield && o.state !== 'rise') { const d = Math.hypot(o.x - from.x, o.z - from.z); if (d < bd) { bd = d; best = o; } } if (best) best.shield = 1; return !!best; },
-  slam(x, z) { shake = 0.34; puff(x, z, 0, 0, 9); spark(x, 0.8, z, 0, 0, 16, 0xffd9a0); },
+  slam(x, z) { sfx('slam'); shake = 0.34; puff(x, z, 0, 0, 9); spark(x, 0.8, z, 0, 0, 16, 0xffd9a0); },
   inView(m) { const v = Va.set(m.x, 0.8, m.z).project(cam); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; },   // no attack starts from off the screen
   mayCharge(m) { if (mobs.filter(o => o.on && (o.state === 'wind' || o.state === 'charge')).length > 1) return false; const v = Va.set(m.x, 0.6, m.z).project(cam); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; },   // never charges from off the screen
   keepIn(m) {
@@ -252,7 +253,7 @@ function startRound(n) { W.n = n; W.state = 'on'; const far = SPOTS.map(q => [..
 const who = list => Object.keys(KINDS).filter(k => list.includes(k)).map(k => { const c = list.filter(q => q === k).length; return c > 1 ? `${c} ${KINDS[k][2]}` : `a ${KINDS[k][1]}`; }).join(', ');
 const TIPS = ['Step out of the yellow ring before the Mudling slams.', 'The Shellback\u2019s front is armour. Hit its side or back.', 'Frog Archers aim along a red line. Step off it, or dash through.', 'All of them at once.'];
 function resetHero() { for (const m of mobs) m.gone(); home(); for (const o of arrows) o.on = false; P.draw = P.shot = 0; P.full = false; P.hp = delve.maxLife(); P.down = 0; P.safe = 1.2; P.swing = P.dash = P.throw = P.tq = P.power = P.scool = P.gt = P.dq = P.dfill = 0; P.dashes = DASHES_MAX; world.calmDown = false; W.state = 'on'; $('end').hidden = true; }
-function homeHero() { P.x = 0; P.z = 1; P.vx = P.vz = 0; P.safe = 1.2; for (const o of arrows) o.on = false; }
+function homeHero() { world.slowT = 0; P.x = 0; P.z = 1; P.vx = P.vz = 0; P.safe = 1.2; for (const o of arrows) o.on = false; }
 function restart() { delve.menu(); }
 function ending(text, button) { $('end').firstChild.textContent = text; $('again').textContent = button; $('end').hidden = false; }
 $('again').addEventListener('click', restart);
@@ -334,7 +335,7 @@ function step(dt) {
   P.t += dt; P.safe -= dt; P.ouch = Math.max(0, P.ouch - dt); let [ix, iz] = input(); const ox = P.vx, oz = P.vz;
   if (P.down) { ix = iz = 0; if (wantSwing && P.down > 1.5) restart(); wantDash = wantSwing = wantThrow = false; P.tq = 0; } else if (P.ouch > 0.12) { ix = iz = 0; wantDash = false; P.dq = 0; }
   if (wantDash) P.dq = 0.18; P.dq -= dt; if (P.down) P.dq = 0; if ((P.dfill -= dt) <= 0) P.dashes = DASHES_MAX;
-  if (P.dq > 0 && P.cool <= 0.75 - DA && P.dashes > 0) { P.dq = 0; P.dashes--; P.dfill = DASH_BACK[P.dashes ? 0 : 1] * delve.dashK(); P.pd = false; if (P.throw > THROW.let) P.throw = 0; P.draw = 0; P.full = false; P.dash = DA; P.cool = 0.75; P.swing = 0; const m = Math.hypot(ix, iz); P.dx = m ? ix / m : Math.sin(P.face); P.dz = m ? iz / m : Math.cos(P.face); puff(P.x, P.z, -P.dx * 2, -P.dz * 2, 7); }
+  if (P.dq > 0 && P.cool <= 0.75 - DA && P.dashes > 0) { sfx('dash'); P.dq = 0; P.dashes--; P.dfill = DASH_BACK[P.dashes ? 0 : 1] * delve.dashK(); P.pd = false; if (P.throw > THROW.let) P.throw = 0; P.draw = 0; P.full = false; P.dash = DA; P.cool = 0.75; P.swing = 0; const m = Math.hypot(ix, iz); P.dx = m ? ix / m : Math.sin(P.face); P.dz = m ? iz / m : Math.cos(P.face); puff(P.x, P.z, -P.dx * 2, -P.dz * 2, 7); }
   if (wantThrow || (P.weapon === 'bow' && holding())) P.tq = 0.3; P.tq -= dt;   // a held Shoot starts drawing as soon as the hero is free
   P.power = Math.max(0, P.power - dt); P.scool -= dt; P.grab = Math.max(0, P.grab - dt); P.gt = Math.max(0, P.gt - dt); P.block = Math.max(0, P.block - dt);   // a throw pressed a moment early still comes out
   if (P.tq > 0 && A.state === 'hand' && P.draw <= 0 && P.throw <= 0 && P.swing <= 0 && P.dash <= 0 && P.ouch <= 0.12) {   // the special move: the axes throw, the sword goes straight to its spin
@@ -362,7 +363,7 @@ function step(dt) {
   if (P.emote) { P.et += dt; if (P.et > EMOTES.find(e => e[0] === P.emote)[2]) P.emote = null; }
   const sp = P.swing > 0 ? 1.7 : P.draw > 0 ? 1.5 : guarding() ? 3 : 4.3, skid = P.swing <= 0 && P.cool > 0.75 - DA - 0.16 && Math.hypot(ix, iz) <= 0.12, k = 1 - Math.exp(-(P.swing > 0 ? 9 : skid ? 7 : 13) * dt);
   if (skid && P.dash <= 0 && Math.random() < 0.5) puff(P.x + Math.sin(P.face) * 0.35, P.z + Math.cos(P.face) * 0.35, P.vx * 0.6, P.vz * 0.6, 1);
-  if (P.dash > 0) { const v = 6 + 13 * (P.dash / DA) ** 0.8; P.vx = P.dx * v; P.vz = P.dz * v; } else { P.vx += (ix * sp - P.vx) * k; P.vz += (iz * sp - P.vz) * k; }
+  if (P.dash > 0) { const v = 6 + 13 * (P.dash / DA) ** 0.8; P.vx = P.dx * v; P.vz = P.dz * v; } else { const slow = (world.slowT -= dt) > 0 ? 0.55 : 1; P.vx += (ix * sp * slow - P.vx) * k; P.vz += (iz * sp * slow - P.vz) * k; }   // slick silt slows walking, never a dash
   P.ax += ((P.vx - ox) / dt - P.ax) * 0.18; P.az += ((P.vz - oz) / dt - P.az) * 0.18;
   fight(dt);
   P.x = clamp(P.x + P.vx * dt, -ROOM.w + 0.45, ROOM.w - 0.45); P.z = clamp(P.z + P.vz * dt, -ROOM.d + 0.6, ROOM.d - 0.45);
@@ -553,7 +554,7 @@ function frame(now) {
   if (raw > 250) { frames = since = 0; return; }   // back from another app: don't count the gap
   frames++; since += raw; if (since > 1000) { $('fps').textContent = Math.round(frames * 1000 / since) + ' frames a second' + (sharp < 1 ? ', ' + Math.round(sharp * 100) + '% sharp' : ''); if (now > 2500) keepSmooth(frames * 1000 / since); frames = since = 0; }
 }
-const delve = makeRun({ T, scene, P, mobs, world, say, pop, spark, SPOTS, puffTex, calm, home: document.documentElement.dataset.home || '', resetHero, homeHero, freeze: dropAll });
+const delve = makeRun({ T, scene, P, mobs, world, say, pop, spark, SPOTS, puffTex, calm, sfx, setMuted, home: document.documentElement.dataset.home || '', resetHero, homeHero, freeze: dropAll });
 P.weapon = ''; setWeapon('sword'); delve.menu();
 if (new URLSearchParams(location.search).has('still')) window.test = { DRAW, arrows, hold: v => { held = v; }, A, setWeapon, P, K, hero, look, keys, step, pose, aim, render: () => renderer.render(scene, cam), close: v => { near = v; }, emote: id => startEmote(id), lids: v => K.lids.forEach(l => { l.visible = true; l.scale.y = v; renderer.render(scene, cam); }), set slow(v) { stick.x = -0.32 * v; stick.y = 0; }, press: k => { if (k === 'swing') wantSwing = true; else if (k === 'throw') wantThrow = true; else wantDash = true; }, info: renderer.info, braziers, mobs, W, world, restart, cam, run: delve, stick };
 else requestAnimationFrame(frame);
