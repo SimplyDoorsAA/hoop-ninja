@@ -5,6 +5,7 @@
 import * as T from './three.module.min.js';
 import { Shape, C, lerp, turnTo } from './monster.js';
 import { Mob, Mudling, MUD } from './monsters2.js';
+let ringGeo = null;
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 export const MIRE = { r: 1.1, hp: 820, walk: 0.95, near: 2.7, reach: 3.1, lift: 1.05, hit: 16, lob: 12, lobR: 1.35, lobT: 1.2, size: 2.05 };
@@ -116,5 +117,77 @@ export class WickWarden extends Mob {
     for (const o of this.rings) { o.q.visible = o.on; if (o.on) { o.q.position.set(o.x, 0.05, o.z); o.q.scale.setScalar(o.r); o.q.material.opacity = clamp((14 - o.r) / 3, 0, 0.85); } }
     this.showLane(this.path, s === 'wind', 2.4, WARDEN.charge * WARDEN.chargeFor + 0.6, q);
     this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.4);
+  }
+}
+
+/* ---------- the Bellwright: a walking bell. Three tolls roll out as rings (dash through, or stand in the gap between them and walk out),
+   a chain shoots along a warned line and drags you in, and then it slams the floor around itself ---------- */
+export const BELL = { r: 1, hp: 1700, walk: 1.3, tolls: 3, tollGap: 0.6, ringGo: 4.2, ringHit: 10, chainWarn: 0.95, chainLen: 9.5, chainHit: 8, pull: 15, slamWarn: 0.9, reach: 2.7, slamHit: 16, rest: 1.4 };
+const bz = C(0x4f8a86), bzD = C(0x24413f), bzL = C(0x9ad0c0), rope = C(0x5a4630);
+let bellKit = null;
+function makeBell() {
+  const B = new Shape();   // the bell: a flared skirt, a round shoulder and a crown loop
+  B.grid(16, 24, (u, v) => { const a = v * PI * 2 + PI, w = u < 0.78 ? mix(0.95, 0.52, soft(u / 0.78) ** 0.8) + 0.1 * Math.max(0, 1 - u * 9) : 0.52 * Math.sqrt(Math.max(0, 1 - ((u - 0.78) / 0.22) ** 2)), band = (u > 0.1 && u < 0.14) || (u > 0.52 && u < 0.56);
+    return [Math.sin(a) * w, 0.35 + u * 1.5, Math.cos(a) * w, band ? bzL.clone() : lerp(bzD, bz, 0.25 + 0.75 * u).multiplyScalar(0.9 + 0.12 * Math.sin(a * 12))]; }, true);
+  B.grid(2, 24, (u, v) => { const a = v * PI * 2 + PI, w = mix(1.05, 0.8, u); return [Math.sin(a) * w, 0.35 + u * 0.02, Math.cos(a) * w, bzD.clone().multiplyScalar(0.6)]; });   // the dark inside of the rim
+  B.horn([[-0.16, 1.82, 0], [0, 2.2, 0], [0.16, 1.82, 0]], 0.07, () => bzL.clone(), 6);
+  const cl = new Shape(); cl.tube([0, 0, 0], [0, -0.75, 0], 0.04, 0.04, () => rope.clone(), 5, 2); cl.ball(0, -0.85, 0, 0.2, 0.2, 0.2, u => lerp(bzL, bzD, u), 7, 10);
+  const arm = new Shape(); arm.tube([0, 0, 0], [0, -0.55, 0.1], 0.11, 0.09, u => lerp(bz, bzD, u), 8, 3); arm.ball(0, -0.62, 0.12, 0.13, 0.13, 0.13, () => bzL.clone(), 6, 8);
+  return { body: B.done(), clapper: cl.done(), arm: arm.done() };
+}
+export class Bellwright extends Mob {
+  constructor(scene, calm) {
+    super(scene, calm, BELL, 2.9, 0.45); const k = bellKit = bellKit || makeBell(); this.boss = true; this.name = 'The Bellwright'; this.push = 0.03; this.glow = 0.04; this.m.metalness = 0.35;
+    this.part(k.body, this.bod); this.clap = this.part(k.clapper, this.bod, 0, 1.25, 0); this.arms = [1, -1].map(sd => this.part(k.arm, this.bod, sd * 0.72, 1.45, 0.1));
+    this.eyeM = new T.MeshBasicMaterial({ color: 0xbff6e6, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.2, 1.42, 0.6, this.eyeM).scale.set(0.07, 0.1, 0.04);
+    ringGeo = ringGeo || new T.RingGeometry(0.93, 1, 56);
+    this.rings = [0, 1, 2, 3].map(() => { const q = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: 0x9ff0dc, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: T.DoubleSide })); q.rotation.x = -PI / 2; q.renderOrder = 3; q.visible = false; scene.add(q); return { q, r: 0, on: false }; });
+    this.path = this.lane(0x8fe8d8); this.ring = this.disc(0x9ff0dc, 0xd8fff4);
+    this.chain = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1, 6), new T.MeshBasicMaterial({ color: 0xcfe9e2, toneMapped: false })); this.chain.visible = false; scene.add(this.chain);
+  }
+  quiet() { this.path.visible = this.ring.visible = this.chain.visible = false; for (const o of this.rings) { o.on = false; o.q.visible = false; } }
+  gone() { super.gone(); this.quiet(); }
+  fell() { this.quiet(); }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.turn = 0; this.called = false; this.left = 0; this.quiet(); }
+  step(dt, w) {
+    if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state, mad = this.hp < this.top * 0.4; let go = 0; this.lastP = P;
+    for (const o of this.rings) if (o.on) { o.r += BELL.ringGo * dt; const dr = Math.hypot(P.x - o.x, P.z - o.z); if (!o.hit && Math.abs(dr - o.r) < 0.32 && w.hurt(BELL.ringHit, o.x, o.z, 4)) o.hit = true; if (o.r > 14) o.on = false; }
+    if (s === 'die') { if (this.st <= 0) this.gone(); }
+    else if (s === 'rise') { if (this.st <= 0) this.set('walk', 0); }
+    else if (s === 'toll') { if (this.st <= 0) { const o = this.rings.find(q => !q.on); if (o) { o.on = true; o.r = 1; o.x = this.x; o.z = this.z; o.hit = false; } w.slam(this.x, this.z); if (--this.left > 0) this.set('toll', BELL.tollGap); else { this.set('walk', 0); this.cd = mad ? 1.2 : 2; } } }
+    else if (s === 'aim') { if (this.q() < 0.65) this.face += clamp(off, -3 * dt, 3 * dt); if (this.st <= 0) {   // the chain flies out along the line
+        const along = (P.x - this.x) * Math.sin(this.face) + (P.z - this.z) * Math.cos(this.face), side = Math.abs((P.x - this.x) * Math.cos(this.face) - (P.z - this.z) * Math.sin(this.face));
+        this.caught = along > 0 && along < BELL.chainLen && side < 0.6 && w.hurt(BELL.chainHit, this.x, this.z, -2); this.set('chain', 0.6); } }
+    else if (s === 'chain') { if (this.caught && !P.down && d > 2.1) { const k = Math.min(1, 14 * dt / d), nx = P.x + (this.x - P.x) * k, nz = P.z + (this.z - P.z) * k; if (!w.blocked(nx, nz, 0.34)) { P.x = nx; P.z = nz; P.vx = P.vz = 0; } }   // dragged in along the chain, never through a pillar
+      if (this.st <= 0) this.set('lift', BELL.slamWarn * (this.caught ? 1 : 0.8)); }
+    else if (s === 'lift') { if (this.st <= 0) { this.set('slam', 0.5); w.slam(this.x, this.z); w.cloud(this.x, this.z, BELL.reach, 0x9ff0dc); if (d < BELL.reach) w.hurt(BELL.slamHit, this.x, this.z, 9); } }
+    else if (s === 'slam') { if (this.st <= 0) this.set('rest', BELL.rest); }
+    else if (s === 'rest') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 0.6 : 1.2; } }
+    else {
+      this.face += clamp(off, -2.2 * dt, 2.2 * dt); if (d > 2.6 && this.reel <= 0 && !w.calmDown) go = BELL.walk;
+      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('tick', this.x + sd * 2.2, this.z + 1); w.tell('The Bellwright shakes loose its Fuse Ticks!'); }
+      if (!w.calmDown && this.cd <= 0 && w.inView(this)) { if (this.turn++ % 2 === 0) { this.left = BELL.tolls + (mad ? 1 : 0); this.set('toll', 0.7); } else this.set('aim', BELL.chainWarn); }
+    }
+    this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
+  }
+  pose(dt, cam) {
+    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm;
+    let y = 0.1 + (calm ? 0 : Math.sin(t * 1.6) * 0.04), tilt = calm ? 0 : Math.sin(t * 1.6) * 0.05, pitch = 0, swing = calm ? 0 : Math.sin(t * 3.2) * 0.25, sy = 1, arm = 0, eye = 1, rate = 10;
+    if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; }
+    if (s === 'toll') { tilt = Math.sin(q * PI) * 0.3 * (this.left % 2 ? 1 : -1); swing = -tilt * 3; eye = 1.6; rate = 26; }
+    if (s === 'aim') { arm = soft(q * 2); pitch = -0.1; eye = 1 + q; }
+    if (s === 'chain') { arm = 1; pitch = 0.2; }
+    if (s === 'lift') { y = 0.1 + 0.9 * soft(q); eye = 1.8; rate = 16; }
+    if (s === 'slam') { y = -0.05; sy = 0.86; rate = 50; }
+    if (s === 'rest') { tilt = 0.12; eye = 0.4; y = 0; }
+    if (s === 'die') { const a = soft((1.5 - this.st) / 0.6); tilt = 1.1 * a; eye = 1 - a; y = 0; }
+    this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.position.y = e('y', y, rate); this.bod.rotation.set(e('pitch', pitch, rate), 0, e('tilt', tilt, rate)); this.bod.scale.set(1, e('sy', sy, rate), 1);
+    this.clap.rotation.z = e('swing', swing, 14); const A = e('arm', arm, 14); this.arms.forEach((o, i) => { o.rotation.set(-A * 1.5, 0, (i ? -1 : 1) * 0.25); });
+    this.eyeM.color.setRGB(0.75, 0.96, 0.9).multiplyScalar(0.35 + 0.65 * e('eye', eye, 12));
+    for (const o of this.rings) { o.q.visible = o.on; if (o.on) { o.q.position.set(o.x, 0.05, o.z); o.q.scale.setScalar(o.r); o.q.material.opacity = clamp((14 - o.r) / 3, 0, 0.85); } }
+    this.showLane(this.path, s === 'aim', 1.2, BELL.chainLen, q);
+    const ch = s === 'chain'; this.chain.visible = ch; if (ch) { const P = this.lastP, len = this.caught && P ? Math.max(0.5, Math.hypot(P.x - this.x, P.z - this.z)) : BELL.chainLen * (1 - q); this.chain.scale.set(1, len, 1); this.chain.rotation.set(PI / 2, 0, 0); this.chain.rotation.order = 'YXZ'; this.chain.rotation.y = this.face; this.chain.position.set(this.x + Math.sin(this.face) * len / 2, 1.2, this.z + Math.cos(this.face) * len / 2); }
+    this.showDisc(this.ring, s === 'lift', this.x, this.z, BELL.reach, q);
+    this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.25);
   }
 }

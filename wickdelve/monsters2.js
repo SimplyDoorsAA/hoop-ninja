@@ -345,3 +345,68 @@ export class FuseTick extends Mob {
     this.end(dt, cam);
   }
 }
+
+
+/* ---------- three more from the deeper floors ---------- */
+/* Sootwing: a big dark moth. Same warned dive along a line, but it takes more beating and hits harder */
+export const SOOT = { r: 0.38, hp: 46, hit: 14 };
+export class Sootwing extends Moth {
+  constructor(scene, calm) { super(scene, calm); this.spec = SOOT; this.r = SOOT.r; this.m.color.set(0x5a5068); this.barY += 0.35; let dark = null; this.root.traverse(o => { if (o.isMesh && o.material.isMeshBasicMaterial && o.material.vertexColors) { dark = dark || o.material.clone(); dark.color.set(0x4a4660); o.material = dark; } }); }
+  step(dt, w) { if (!this.w2 || this.w0 !== w) { this.w0 = w; this.w2 = Object.create(w); this.w2.hurt = (d, x, z, p) => w.hurt(SOOT.hit, x, z, p); } this.w2.calmDown = w.calmDown; super.step(dt, this.w2); }
+  pose(dt, cam) { if (!this.on) return; super.pose(dt, cam); this.root.scale.multiplyScalar(1.45); }
+}
+/* Mudling Chanter: a small golden Mudling. Every few seconds it sings a shield onto another monster, which stops your next hit on it */
+export const CHANT = { r: 0.42, hp: 34, hit: 6, every: 4.5 };
+export class Chanter extends Mudling {
+  constructor(scene, calm) { super(scene, calm); this.spec = CHANT; this.r = CHANT.r; this.m.color.set(0xffe08a); this.glow = 0.2; this.barY = 1.55; }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.sing = 2.5 + wait; }
+  step(dt, w) {
+    if (!this.on) return; if (!this.w2 || this.w0 !== w) { this.w0 = w; this.w2 = Object.create(w); this.w2.hurt = (d, x, z, p) => w.hurt(CHANT.hit, x, z, p); } this.w2.calmDown = w.calmDown;
+    if (this.alive && this.state !== 'rise' && !w.calmDown && (this.sing -= dt) <= 0) { this.sing = CHANT.every; if (w.shield(this)) { this.flash = 0.6; w.cloud(this.x, this.z, 0.7, 0xffe9a0); } }
+    super.step(dt, this.w2);
+  }
+  pose(dt, cam) { if (!this.on) return; super.pose(dt, cam); this.root.scale.multiplyScalar(0.72); }
+}
+/* Ashdigger: walks at you for a moment, then digs under the floor. A circle shows where it will burst out: step off it, then hit it while it is dazed */
+export const DIG = { r: 0.5, hp: 46, walk: 1.9, above: 2.6, under: 1.7, lock: 0.75, reach: 1.5, hit: 16, daze: 1.9 };
+const ashA = C(0x9a6a3c), ashB = C(0x5a3a20), ashC = C(0xe8dcc0);
+let digKit = null;
+function makeDig() {
+  const B = new Shape();
+  B.ball(0, 0.42, -0.05, 0.42, 0.36, 0.5, (u, v) => lerp(ashA, ashB, u * 0.9).multiplyScalar(0.9 + hash(u * 8 | 0, v * 16 | 0) * 0.2), 10, 16);
+  B.ball(0, 0.38, 0.42, 0.2, 0.17, 0.24, u => lerp(ashA, ashC, 0.3 + u * 0.3), 7, 10); B.ball(0, 0.4, 0.66, 0.06, 0.05, 0.05, () => C(0x2a1a16), 5, 6);
+  for (const sd of [1, -1]) { B.ball(sd * 0.36, 0.2, 0.3, 0.16, 0.1, 0.2, () => ashB.clone(), 6, 8); for (const k of [-1, 0, 1]) B.horn([[sd * 0.36 + k * 0.08, 0.2, 0.44], [sd * 0.36 + k * 0.1, 0.22, 0.6], [sd * 0.36 + k * 0.1, 0.08, 0.7]], 0.03, () => ashC.clone(), 5); B.ball(sd * 0.25, 0.12, -0.35, 0.13, 0.1, 0.16, () => ashB.clone(), 5, 8); }
+  return { body: B.done() };
+}
+export class Ashdigger extends Mob {
+  constructor(scene, calm) {
+    super(scene, calm, DIG, 1.25); const k = digKit = digKit || makeDig(); this.push = 0.7; this.part(k.body, this.bod);
+    this.eyeM = new T.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.13, 0.52, 0.5, this.eyeM).scale.set(0.035, 0.04, 0.025);
+    this.ring = this.disc(0xe0843a, 0xffc890);
+  }
+  gone() { super.gone(); this.ring.visible = false; }
+  fell() { this.ring.visible = false; }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.dug = false; this.up = DIG.above; }
+  step(dt, w) {
+    if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state; let go = 0;
+    if (s === 'die') { if (this.st <= 0) this.gone(); }
+    else if (s === 'rise') {   // also its time under the floor, when nothing can touch it
+      if (this.dug) { if (this.st > DIG.lock) { const k = 1 - Math.exp(-5 * dt); this.x += (P.x - this.x) * k; this.z += (P.z - this.z) * k; w.keepIn(this); }
+        if (this.st <= 0) { this.dug = false; w.slam(this.x, this.z); w.cloud(this.x, this.z, DIG.reach, 0xe0843a); if (d < DIG.reach) w.hurt(DIG.hit, this.x, this.z, 8); this.face = Math.atan2(P.x - this.x, P.z - this.z); this.set('daze', DIG.daze); } }
+      else if (this.st <= 0) { this.set('walk', 0); this.up = DIG.above; } }
+    else if (s === 'daze') { if (this.st <= 0) { this.set('walk', 0); this.up = DIG.above; } }
+    else { this.face += clamp(off, -3 * dt, 3 * dt); if (d > this.r + 0.6 && this.reel <= 0 && !w.calmDown) go = DIG.walk; if (!w.calmDown && (this.up -= dt) <= 0 && w.inView(this)) { this.dug = true; this.set('rise', DIG.under); this.kx = this.kz = 0; } }
+    if (!this.dug) { this.v += (go - this.v) * (1 - Math.exp(-8 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v); } else this.v = 0;
+  }
+  pose(dt, cam) {
+    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, under = s === 'rise' && this.dug; this.walk += Math.max(0, this.v) * dt * 7;
+    let k = 1, y = Math.abs(Math.sin(this.walk)) * 0.04, tilt = 0;
+    if (s === 'rise' && !this.dug) k = 0.05 + 0.95 * soft(q * 1.15);
+    if (under) { k = q < 0.15 ? 1 - q / 0.15 : 0.001; y = -0.3; }
+    if (s === 'daze') { k = Math.min(1, 0.3 + q * 6); y = q < 0.12 ? 0.5 * Math.sin(q / 0.12 * PI) : 0; tilt = this.calm ? 0.2 : Math.sin(t * 9) * 0.18 * (1 - q); }
+    if (s === 'die') k = 1 - 0.5 * soft((1.5 - this.st) / 0.4);
+    this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.set(k, Math.max(0.001, k), k); this.bod.position.y = Math.max(y, under ? -0.3 : 0); this.bod.visible = !(under && q > 0.15); this.bod.rotation.z = tilt;
+    this.showDisc(this.ring, under, this.x, this.z, DIG.reach, q); if (under) { this.ring.q[0].material.opacity = 0.22 + (this.calm ? 0 : 0.1 * Math.sin(t * 12)); }
+    this.end(dt, cam); if (under) this.bar.visible = false;
+  }
+}
