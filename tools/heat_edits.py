@@ -7,7 +7,7 @@ def apply(html):
     once("window.HN_OFFLINE = 'unknown';",
          "window.HN_OFFLINE = 'unknown';\n"
          "window.HN_NO_SEED = true; /* a new icon starts empty: its ninjas come from a backup file, so a starter ninja can't be mistaken for them */\n"
-         "window.HN_HOME = '../'; window.HN_SW = '../sw.js'; window.HN_SW_SCOPE = '../'; /* Heat Games: one offline helper keeps every game; the house button goes to the main page */")
+         "window.HN_HOME = '../index.html'; window.HN_SW = '../sw.js'; window.HN_SW_SCOPE = '../'; /* Heat Games: one offline helper keeps every game; the house button goes to the main page */")
     # a house button beside the sound button on the title screen only, so it can't be hit during a run
     once("  drawMute(); drawStatsIcon();\n  if (!testCfg) drawGoalsPanel(); else goalsBtn = null;",
          "  drawMute(); drawStatsIcon(); if (window.HN_HOME && !testCfg) drawHome();\n  if (!testCfg) drawGoalsPanel(); else goalsBtn = null;")

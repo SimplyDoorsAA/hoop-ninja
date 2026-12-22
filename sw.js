@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.0.0', HASH = 'ad1a7d03eb';
+const RELEASE = '1.0.0', HASH = 'b171478f8c';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -12,16 +12,16 @@ const FILES = {
  "hoop-ninja/fonts/lilita-one-latin.woff2": "8d6cd0f29873",
  "hoop-ninja/icon-192.png": "38c84494aedb",
  "hoop-ninja/icon-512.png": "2f7a0e424650",
- "hoop-ninja/index.html": "c5f821799991",
+ "hoop-ninja/index.html": "205515d851b3",
  "hoop-ninja/manifest.webmanifest": "85f75f3cd822",
  "hoop-ninja/three.module.min.js": "08fd7545d13d",
  "icon-192.png": "d43a82639c3f",
  "icon-512.png": "f4a8556d2735",
- "index.html": "a79c1a01745a",
+ "index.html": "e754122ad9c6",
  "lanternfall/apple-touch-icon.png": "8d4a35454784",
  "lanternfall/icon-192.png": "7cf719fd6a21",
  "lanternfall/icon-512.png": "6718203b1c73",
- "lanternfall/index.html": "9aa2b9457f59",
+ "lanternfall/index.html": "c4ea1b973f50",
  "lanternfall/lanternfall.js": "9c441ddb960d",
  "lanternfall/manifest.webmanifest": "e22018fe7c02",
  "manifest.webmanifest": "717a382c1012"

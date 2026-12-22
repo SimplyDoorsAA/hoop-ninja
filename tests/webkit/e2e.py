@@ -59,7 +59,7 @@ try:
         d.get(ADDR + 'hoop-ninja/'); time.sleep(3); W = d.execute_script('return innerWidth'); pass
         for x in (92, 105, 118, 130, 143): 
             if 'hoop-ninja' in d.current_url: d.execute_script(TAP, W - x, 48); time.sleep(.8)
-        ok(d.current_url == ADDR, 'the house button goes back to Heat Games (' + d.current_url + ')')
+        ok(d.current_url == ADDR + 'index.html', 'the house button goes back to Heat Games (' + d.current_url + ')')
         tell('on'); BUMP = "const h=%s;h.profiles.ptest1.dojo.coins=arguments[0];h.profiles.ptest1.t=Date.now();localStorage['hoopninja-household']=JSON.stringify(h)" % HOUSE   # an old page never writes over newer ninjas
         d.get(ADDR + 'hoop-ninja/'); time.sleep(3); d.get(ADDR); time.sleep(1); d.get(ADDR + 'hoop-ninja/'); time.sleep(3); d.execute_script(BUMP, 9999); d.back(); time.sleep(2); d.back(); time.sleep(4)
         if 'hoop-ninja' in d.current_url: d.execute_script("window.dispatchEvent(new KeyboardEvent('keydown',{key:'h'}))"); time.sleep(2)

@@ -88,7 +88,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
     <li>Tap Load a backup file and pick the file. When it says it’s loaded, tap Close.</li>
     <li>Check that every ninja is there with their basketballs. Keep the old icon until they are.</li>
   </ol>
-  <a href="hoop-ninja/#check">Open Hoop Ninja’s backups</a>
+  <a href="hoop-ninja/index.html#check">Open Hoop Ninja’s backups</a>
   <h3>Bring over your Lanternfall hero</h3>
   <p>In the same browser as the leveling app, your hero is already here. Anywhere else, use a save code.</p>
   <ol>
@@ -96,7 +96,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
     <li>Under “Move your game to another device”, tap Copy it.</li>
     <li>Tap the link below, paste the code and tap Check the code. A button then brings your hero over.</li>
   </ol>
-  <a href="lanternfall/#move">Open Lanternfall’s save code</a>
+  <a href="lanternfall/index.html#move">Open Lanternfall’s save code</a>
   <p id="ver"></p>
 </dialog>
 
@@ -105,12 +105,12 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
   'use strict';
   /* To add a game: put it in its own folder, add one entry here and a picture in art/, then run tools/build_sw.py. */
   var GAMES = [
-    { name: 'Hoop Ninja', href: 'hoop-ninja/', art: 'art/hoop-ninja.jpg', what: 'Run, jump and shoot hoops across the rooftops.', me: function () {
+    { name: 'Hoop Ninja', href: 'hoop-ninja/index.html', art: 'art/hoop-ninja.jpg', what: 'Run, jump and shoot hoops across the rooftops.', me: function () {
       var h = JSON.parse(localStorage.getItem('hoopninja-household') || 'null'); if (!h || !h.profiles) return '';
       var names = (h.order || Object.keys(h.profiles)).map(function (id) { return h.profiles[id]; }).filter(function (p) { return p && !p.deleted && !(p.blank && !p.t); }).map(function (p) { return p.name || 'Ninja'; });
       return names.length ? (names.length > 1 ? 'Ninjas: ' : 'Ninja: ') + names.join(', ') : '';
     } },
-    { name: 'Lanternfall', href: 'lanternfall/', art: 'art/lanternfall.jpg', what: 'Go down floor by floor and light the dark halls again.', me: function () {
+    { name: 'Lanternfall', href: 'lanternfall/index.html', art: 'art/lanternfall.jpg', what: 'Go down floor by floor and light the dark halls again.', me: function () {
       var s = JSON.parse(localStorage.getItem('lanternfall_save_v1') || 'null'); if (!s || !s.hero || typeof s.hero.name !== 'string') return '';
       return s.hero.name + ', level ' + (s.level | 0) + (s.best ? ', deepest floor ' + (s.best | 0) : '');
     } }

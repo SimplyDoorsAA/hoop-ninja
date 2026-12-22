@@ -14,7 +14,7 @@ window.HN_THREE_LOCAL = 'three.module.min.js';
 window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; window.HN_NO_EDIT = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
 window.HN_NO_SEED = true; /* a new icon starts empty: its ninjas come from a backup file, so a starter ninja can't be mistaken for them */
-window.HN_HOME = '../'; window.HN_SW = '../sw.js'; window.HN_SW_SCOPE = '../'; /* Heat Games: one offline helper keeps every game; the house button goes to the main page */
+window.HN_HOME = '../index.html'; window.HN_SW = '../sw.js'; window.HN_SW_SCOPE = '../'; /* Heat Games: one offline helper keeps every game; the house button goes to the main page */
 (function () {
   var P = ""; /* '' = the real saves; 'hnpreview-' = the preview's own saves (it never writes the real ones) */
   function key(k) { k = String(k); if (!P) return k; return k.indexOf('hoopninja-') === 0 ? P + k.slice(10) : P + 'x-' + k; }
