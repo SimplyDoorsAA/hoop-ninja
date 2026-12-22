@@ -1,10 +1,11 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.0.0', HASH = 'b171478f8c';
+const RELEASE = '1.1.0', HASH = '93ebdfc749';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
  "art/lanternfall.jpg": "f4de624d4e46",
+ "art/wickdelve.jpg": "80cde1d58d6c",
  "fonts/lilita-one-latin-ext.woff2": "159522b82d65",
  "fonts/lilita-one-latin.woff2": "8d6cd0f29873",
  "hoop-ninja/apple-touch-icon.png": "ecd86d7abc58",
@@ -17,14 +18,26 @@ const FILES = {
  "hoop-ninja/three.module.min.js": "08fd7545d13d",
  "icon-192.png": "d43a82639c3f",
  "icon-512.png": "f4a8556d2735",
- "index.html": "e754122ad9c6",
+ "index.html": "87060c445f87",
  "lanternfall/apple-touch-icon.png": "8d4a35454784",
  "lanternfall/icon-192.png": "7cf719fd6a21",
  "lanternfall/icon-512.png": "6718203b1c73",
  "lanternfall/index.html": "c4ea1b973f50",
  "lanternfall/lanternfall.js": "9c441ddb960d",
  "lanternfall/manifest.webmanifest": "e22018fe7c02",
- "manifest.webmanifest": "717a382c1012"
+ "manifest.webmanifest": "717a382c1012",
+ "wickdelve/apple-touch-icon.png": "4358353ceb25",
+ "wickdelve/art.js": "09ae1b957887",
+ "wickdelve/bosses.js": "f37388d324ee",
+ "wickdelve/hero.js": "73398e5fbb80",
+ "wickdelve/icon-192.png": "885107db2811",
+ "wickdelve/icon-512.png": "94a6776d3aeb",
+ "wickdelve/index.html": "6fa380ef5eff",
+ "wickdelve/manifest.webmanifest": "5bae25ad6061",
+ "wickdelve/monster.js": "af526e28c3af",
+ "wickdelve/monsters2.js": "475871d4048d",
+ "wickdelve/run.js": "bb02d4ae9a1e",
+ "wickdelve/three.module.min.js": "08fd7545d13d"
 };
 const EXTRAS = {"hoop-ninja/intro.mp4": "7c66c4dc0a45"}; // nice to have: if Hoop Ninja's 6 MB movie can't download, everything else is still saved
 const SCOPE = new URL(self.registration.scope).pathname;
