@@ -15,23 +15,24 @@ export const BLESSINGS = [
   { id: 'thirst', name: 'Ember Thirst', text: '+3 Life for every monster you beat' },
   { id: 'glow', name: 'Wide Glow', text: '+25% experience' }
 ];
-const XP = { mud: 5, moth: 3, frog: 6, puff: 5, shell: 9, tick: 4, mire: 140, warden: 220 };
+const XP = { mud: 5, moth: 3, frog: 6, puff: 5, shell: 9, tick: 4, chant: 10, soot: 9, dig: 10, mire: 140, warden: 220, bell: 300 };
 const NAMES = { mud: 'Mudlings', moth: 'Lamp Moths', frog: 'Frog Archers', puff: 'Puffcaps', shell: 'Shellbacks', tick: 'Fuse Ticks' };
 const TIPS = { mud: 'Step out of the yellow ring before a Mudling slams.', moth: 'Lamp Moths dive along a pale line. Step off it.', frog: 'Frog Archers aim along a red line. Step off it, or dash through.', puff: 'Puffcaps puff spores in a purple ring, and once more when beaten.',
-  shell: 'A Shellback\u2019s front is armour. Hit its side or back.', tick: 'A Fuse Tick stops and bursts. Beat it first, or step out of its ring.' };
-const BOSS_TIPS = { mire: 'Mother Mire! She lobs mud at the yellow circles. Keep moving, and step back when she lifts her arms.', warden: 'The Wick Warden! Right next to it is safe from the fire spokes. Dash through its ember rings.' };
+  shell: 'A Shellback\u2019s front is armour. Hit its side or back.', tick: 'A Fuse Tick stops and bursts. Beat it first, or step out of its ring.',
+  chant: 'A golden Chanter sings shields onto other monsters. Beat it first.', soot: 'A Sootwing dives along a pale line, harder than a moth. Step off it.', dig: 'An Ashdigger digs under you. Step off the orange circle, then hit it while it is dazed.' };
+const BOSS_TIPS = { mire: 'Mother Mire! She lobs mud at the yellow circles. Keep moving, and step back when she lifts her arms.', warden: 'The Wick Warden! Right next to it is safe from the fire spokes. Dash through its ember rings.', bell: 'The Bellwright! Dash through its rings. Step off the pale line, or its chain drags you in for a slam.' };
 export const xpNeed = l => 40 + 26 * l;
-export const pool = f => { const p = ['mud', 'moth']; if (f >= 2) p.push('frog'); if (f >= 3) p.push('puff'); if (f >= 4) p.push('shell'); if (f >= 6) p.push('tick'); return p; };
+export const pool = f => { const p = ['mud', 'moth']; if (f >= 2) p.push('frog'); if (f >= 3) p.push('puff'); if (f >= 4) p.push('shell'); if (f >= 6) p.push('tick'); if (f >= 7) p.push('chant'); if (f >= 8) p.push('soot'); if (f >= 11) p.push('dig'); return p; };
 export const isBoss = f => f % 5 === 0;
-export const bossFor = f => (f / 5) % 2 === 1 ? 'mire' : 'warden';
+export const bossFor = f => ['mire', 'warden', 'bell'][(f / 5 - 1) % 3];
 
 const CSS = `
-.sheet{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(4,7,12,.82);overflow:auto;-webkit-user-select:none;user-select:none}
+.sheet{touch-action:pan-y;position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(4,7,12,.82);overflow:auto;-webkit-user-select:none;user-select:none}
 .card{width:min(560px,100%);display:grid;gap:14px;text-align:center}
 .card h2{margin:0;font-size:30px;line-height:1.15;color:#ffcf6b;text-shadow:0 2px 6px #000}
 .card p{margin:0;color:#d6e3e7;font-size:16px}
 .card .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.card button{min-height:52px;padding:8px 20px;border-radius:26px;font-size:17px;line-height:1.25}
+.card button{touch-action:manipulation;min-height:52px;padding:8px 20px;border-radius:26px;font-size:17px;line-height:1.25}
 .card button.main{border-color:#ffcf6b;background:#6b4f17;font-size:19px;min-height:58px}
 .card button small{display:block;font-weight:500;font-size:14px;color:#d6e3e7;margin-top:3px}
 .card button.pick{flex:1 1 150px;border-radius:18px;padding:14px 10px}
@@ -113,7 +114,7 @@ export function makeRun(g) {
   }
   function spawnWave() {
     const f = R.floor, far = SPOTS.map(q => [...q, Math.hypot(q[0] - P.x, q[1] - P.z)]).sort((a, b) => Math.abs(a[2] - 6) - Math.abs(b[2] - 6)), used = new Set(); R.wave++;
-    if (isBoss(f)) { const k = bossFor(f), b = mobs.find(m => m.kind === k), lap = Math.floor((f - 1) / 10); b.spawn(0, -2.2, 0, 0.6); b.hp = b.top = Math.round(b.spec.hp * DIFF[save.diff].hp * Math.pow(1.9, lap)); R.boss = b; say(R.tip); R.phase = 'fight'; paint(); return; }
+    if (isBoss(f)) { const k = bossFor(f), b = mobs.find(m => m.kind === k), lap = Math.floor((f - 1) / 15); b.spawn(0, -2.2, 0, 0.6); b.hp = b.top = Math.round(b.spec.hp * DIFF[save.diff].hp * Math.pow(2, lap)); R.boss = b; say(R.tip); R.phase = 'fight'; paint(); return; }
     const p = pool(f), n = Math.min(6, 2 + Math.ceil(f / 3) + (R.wave === R.waves ? 1 : 0)), list = []; let fresh = p.find(k => !R.met[k]);
     for (let i = 0; i < n; i++) { let k = i === 0 && fresh ? fresh : p[Math.random() * p.length | 0]; const m = mobs.find(o => o.kind === k && !o.on && !used.has(o)) || mobs.find(o => !o.boss && !o.on && !used.has(o) && p.includes(o.kind)); if (!m) break; used.add(m); list.push(m.kind); const [x, z] = far[i % far.length]; m.spawn(x, z, Math.atan2(P.x - x, P.z - z), i * 0.9); m.hp = m.top = Math.round(m.spec.hp * run.hpMul()); }
     const newKinds = [...new Set(list)].filter(k => !R.met[k]).slice(0, 2); for (const k of newKinds) R.met[k] = true;
