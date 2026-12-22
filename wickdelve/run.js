@@ -1,0 +1,153 @@
+/* The run: floors that go down, waves, guardians on every fifth floor, levels, blessings and the save.
+   The save is this game's own (key SAVE_KEY). It never reads or writes another game's saves. */
+const SAVE_KEY = 'wickdelve_save_v1';
+export const DIFF = { gentle: { hp: 0.8, dmg: 0.6, label: 'Gentle' }, normal: { hp: 1, dmg: 1, label: 'Normal' }, hard: { hp: 1.25, dmg: 1.35, label: 'Hard' } };
+export const MAX_LEVEL = 40;
+export const BLESSINGS = [
+  { id: 'coals', name: 'Hot Coals', text: '+15% damage' },
+  { id: 'tallow', name: 'Tallow Heart', text: '+25 Life' },
+  { id: 'wax', name: 'Thick Wax', text: '8% less damage taken' },
+  { id: 'wick', name: 'Swift Wick', text: 'Dashes come back 25% faster' },
+  { id: 'mend', name: 'Mending Light', text: '+1 Life every second' },
+  { id: 'flick', name: 'Quick Flame', text: 'Swings, chops and bashes are 10% faster' },
+  { id: 'keen', name: 'Keen Edge', text: '+8% chance of a double-strength hit' },
+  { id: 'breath', name: 'Deep Breath', text: 'Fills your Life right now' },
+  { id: 'thirst', name: 'Ember Thirst', text: '+3 Life for every monster you beat' },
+  { id: 'glow', name: 'Wide Glow', text: '+25% experience' }
+];
+const XP = { mud: 5, moth: 3, frog: 6, puff: 5, shell: 9, tick: 4, mire: 140, warden: 220 };
+const NAMES = { mud: 'Mudlings', moth: 'Lamp Moths', frog: 'Frog Archers', puff: 'Puffcaps', shell: 'Shellbacks', tick: 'Fuse Ticks' };
+const TIPS = { mud: 'Step out of the yellow ring before a Mudling slams.', moth: 'Lamp Moths dive along a pale line. Step off it.', frog: 'Frog Archers aim along a red line. Step off it, or dash through.', puff: 'Puffcaps puff spores in a purple ring, and once more when beaten.',
+  shell: 'A Shellback\u2019s front is armour. Hit its side or back.', tick: 'A Fuse Tick stops and bursts. Beat it first, or step out of its ring.' };
+const BOSS_TIPS = { mire: 'Mother Mire! She lobs mud at the yellow circles. Keep moving, and step back when she lifts her arms.', warden: 'The Wick Warden! Right next to it is safe from the fire spokes. Dash through its ember rings.' };
+export const xpNeed = l => 40 + 26 * l;
+export const pool = f => { const p = ['mud', 'moth']; if (f >= 2) p.push('frog'); if (f >= 3) p.push('puff'); if (f >= 4) p.push('shell'); if (f >= 6) p.push('tick'); return p; };
+export const isBoss = f => f % 5 === 0;
+export const bossFor = f => (f / 5) % 2 === 1 ? 'mire' : 'warden';
+
+const CSS = `
+.sheet{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(4,7,12,.82);overflow:auto;-webkit-user-select:none;user-select:none}
+.card{width:min(560px,100%);display:grid;gap:14px;text-align:center}
+.card h2{margin:0;font-size:30px;line-height:1.15;color:#ffcf6b;text-shadow:0 2px 6px #000}
+.card p{margin:0;color:#d6e3e7;font-size:16px}
+.card .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.card button{min-height:52px;padding:8px 20px;border-radius:26px;font-size:17px;line-height:1.25}
+.card button.main{border-color:#ffcf6b;background:#6b4f17;font-size:19px;min-height:58px}
+.card button small{display:block;font-weight:500;font-size:14px;color:#d6e3e7;margin-top:3px}
+.card button.pick{flex:1 1 150px;border-radius:18px;padding:14px 10px}
+.card button:disabled{color:#8fa0a6;border-color:#4a5c62;background:#141d22}.card button:disabled small{color:#8fa0a6}.card button[aria-pressed=true]{border-color:#ffcf6b;border-width:3px}
+.card a.homelink{display:inline-block;min-height:44px;padding:11px 18px;color:#9fd8e0;font-weight:700;font-size:16px}
+#runhud{margin-top:6px;font-size:14px;color:#e6eff2;font-weight:600}
+#xpbar{width:170px;height:6px;margin-top:5px;border-radius:3px;background:rgba(10,15,20,.8);overflow:hidden}#xpbar i{display:block;height:100%;background:#8fd6ff;transform-origin:0 0}
+#bossbar{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);width:min(38vw,420px);text-align:center;pointer-events:none;text-shadow:0 1px 3px #000;font-weight:700;font-size:15px}
+#bossbar div{height:14px;margin-top:4px;border-radius:7px;background:rgba(10,15,20,.85);border:1px solid #b98a4a;overflow:hidden}#bossbar i{display:block;height:100%;background:#e2603c;transform-origin:0 0}
+#pause{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));height:44px;padding:0 16px;border-radius:22px;font-size:15px}
+@media(min-width:601px){#top>div:first-child{max-width:28vw}}
+@media(max-width:600px){#top>div:first-child{max-width:calc(100% - 104px)}#bossbar{position:static;transform:none;width:170px;text-align:left;margin-top:6px}}
+@media(max-height:480px){.card{gap:8px}.card h2{font-size:22px}.card button{min-height:46px}#bossbar{width:34vw}}`;
+
+export function makeRun(g) {
+  const { T, scene, P, mobs, world, say, pop, spark, SPOTS } = g, $ = id => document.getElementById(id), el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
+  document.head.append(el('style', { textContent: CSS }));
+  /* ----- the save ----- */
+  const fresh = () => ({ v: 1, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0 });
+  let save = fresh(), canSave = true;
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1) save = Object.assign(fresh(), o); } } catch (e) { canSave = false; }
+  { const num = (v, lo, hi) => { v = Math.floor(Number(v)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };   // a save that was damaged or edited must still load
+    if (!Object.prototype.hasOwnProperty.call(DIFF, save.diff)) save.diff = 'normal'; save.level = num(save.level, 1, MAX_LEVEL); save.xp = num(save.xp, 0, xpNeed(save.level) - 1); save.best = num(save.best, 0, 9999); save.gate = num(save.gate, 1, 9999); save.gate = Math.min(save.gate, Math.floor(save.best / 5) * 5 + 1); save.glints = num(save.glints, 0, 9999999); save.rank = num(save.rank, 0, 200); save.kills = num(save.kills, 0, 1e9);
+    const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; }
+  const keep = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); canSave = true; } catch (e) { canSave = false; } };
+  /* ----- what the hero has this run ----- */
+  const R = { floor: 1, wave: 0, waves: 2, phase: 'menu', t: 0, bless: {}, boss: null, queue: [], paused: true, mendT: 0, met: {} };
+  const has = id => R.bless[id] || 0, rankCost = () => 30 + save.rank * 25;
+  const run = {
+    R, get save() { return save; }, get paused() { return R.paused; },
+    maxLife: () => 100 + (save.level - 1) * 5 + has('tallow') * 25,
+    power: () => (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15),
+    crit: () => Math.random() < has('keen') * 0.08,
+    haste: () => 1 / (1 + has('flick') * 0.1),
+    dashK: () => 1 / (1 + has('wick') * 0.25),
+    taken: dmg => Math.max(1, Math.round(dmg * DIFF[save.diff].dmg * Math.pow(1.08, R.floor - 1) * Math.pow(0.92, has('wax')))),
+    hpMul: (f = R.floor) => Math.pow(1.12, f - 1) * DIFF[save.diff].hp
+  };
+  /* ----- things on the floor: the stairs down, and healing embers ----- */
+  const glowTex = g.puffTex, stairs = new T.Group(); scene.add(stairs); stairs.visible = false;
+  { const slab = new T.Mesh(new T.BoxGeometry(1.7, 0.06, 1.7), new T.MeshStandardMaterial({ color: 0x12161c, roughness: 0.9 })); slab.position.y = 0.03; stairs.add(slab);
+    for (let i = 0; i < 4; i++) { const s = new T.Mesh(new T.BoxGeometry(1.4, 0.05, 0.3), new T.MeshBasicMaterial({ color: new T.Color(0xffcf6b).multiplyScalar(1 - i * 0.2), toneMapped: false })); s.position.set(0, 0.07, 0.5 - i * 0.34); stairs.add(s); }
+    const beam = new T.Mesh(new T.CylinderGeometry(0.75, 0.9, 3.2, 20, 1, true), new T.MeshBasicMaterial({ color: 0xffcf6b, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.AdditiveBlending })); beam.position.y = 1.6; stairs.add(beam); stairs.beam = beam; stairs.position.set(0, 0, -0.2); }
+  const embers = [0, 1, 2, 3].map(() => { const o = new T.Mesh(new T.SphereGeometry(0.17, 10, 8), new T.MeshBasicMaterial({ color: 0x8ee59a, toneMapped: false })); o.visible = false; scene.add(o); return { o, on: false, x: 0, z: 0, t: 0 }; });
+  const dropEmber = (x, z) => { const e = embers.find(q => !q.on); if (e) { e.on = true; e.x = x; e.z = z; e.t = 0; } };
+  /* ----- the screen furniture ----- */
+  const hud = el('div', { id: 'runhud' }), xpbar = el('div', { id: 'xpbar' }, [el('i')]); $('life').after(hud, xpbar);
+  const bossbar = el('div', { id: 'bossbar', hidden: true }, [el('span'), el('div', {}, [el('i')])]); bossbar.setAttribute('role', 'img'); xpbar.after(bossbar);
+  const pause = el('button', { id: 'pause', type: 'button', textContent: 'Pause' }); document.body.append(pause);
+  const sheet = el('div', { className: 'sheet', hidden: true }); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'sheetTitle'); document.body.append(sheet);
+  const btn = (label, small, fn, cls = '') => { const b = el('button', { type: 'button', className: cls }, [label]); if (small) b.append(el('small', { textContent: small })); b.addEventListener('click', e => { if (e.detail === 0 && (stale.size || (performance.now() - shownAt < 500 && performance.now() - keyAt < 500))) return; fn(e); }); return b; };   // a key held for the fight must not press a button the moment a screen opens
+  function show(title, lines, rows) { sheet.replaceChildren(el('div', { className: 'card' }, [el('h2', { id: 'sheetTitle', textContent: title }), ...lines.map(t => el('p', { textContent: t })), ...rows.map(r => el('div', { className: 'row' }, r))])); sheet.hidden = false; R.paused = true; shownAt = performance.now(); stale = new Set(downKeys); g.freeze(); const b = sheet.querySelector('button.main') || sheet.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+  function hide() { sheet.hidden = true; R.paused = false; R.pausedBy = false; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
+  let shownAt = 0, keyAt = -1e9, stale = new Set(); const downKeys = new Set(); addEventListener('keydown', e => { keyAt = performance.now(); downKeys.add(e.code); }, true); addEventListener('keyup', e => { downKeys.delete(e.code); stale.delete(e.code); }, true); addEventListener('blur', () => { downKeys.clear(); stale.clear(); });
+  document.addEventListener('focusin', e => { if (!sheet.hidden && !sheet.contains(e.target)) { const b = sheet.querySelector('button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); } });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && !sheet.contains(b) && e.detail) b.blur(); });   // a tapped button must not keep the keyboard, or Space would press it again
+  sheet.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const b = [...sheet.querySelectorAll('button:not(:disabled)')]; if (!b.length) return; const i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); });
+  function paint() {
+    hud.textContent = `Floor ${R.floor} \u00b7 Level ${save.level}${save.level >= MAX_LEVEL ? ' (top)' : ''}`; xpbar.firstChild.style.transform = `scaleX(${save.level >= MAX_LEVEL ? 1 : save.xp / xpNeed(save.level)})`;
+    const b = R.boss && R.boss.alive ? R.boss : null; bossbar.hidden = !b; if (b) { bossbar.firstChild.textContent = b.name; bossbar.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, b.hp / b.top)})`; bossbar.setAttribute('aria-label', `${b.name}: ${Math.max(0, Math.round(b.hp / b.top * 100))}% life`); }
+  }
+  /* ----- screens ----- */
+  function menu() {
+    keep(); R.phase = 'menu'; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
+    const d = btnDiff(), lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`, 'Fight down through the halls. A guardian waits on every fifth floor.'];
+    if (!canSave) lines.push('This browser is not keeping saves, so progress lasts only until you close the page.');
+    const rows = [[btn(save.gate > 1 ? `Start at floor ${save.gate}` : 'Start', save.gate > 1 ? 'past the last guardian you beat' : 'floor 1', () => begin(save.gate), 'main')]];
+    if (save.gate > 1) rows[0].push(btn('Start at floor 1', 'from the top', () => begin(1)));
+    rows.push(d, [btn(`Sharpen weapons (rank ${save.rank})`, `+5% damage for ${rankCost()} Glints`, () => { if (save.glints >= rankCost()) { save.glints -= rankCost(); save.rank++; keep(); menu(); const q = sheet.querySelector('[data-sharpen]:not(:disabled)') || sheet.querySelector('button.main'); q.focus(); } })]); rows[rows.length - 1][0].dataset.sharpen = '1';
+    show('Wickdelve', lines, rows); const sharpen = sheet.querySelector('[data-sharpen]'); sharpen.disabled = save.glints < rankCost();
+    if (g.home) sheet.querySelector('.card').append(el('div', { className: 'row' }, [el('a', { href: g.home, textContent: 'All games', className: 'homelink' })]));
+  }
+  function btnDiff() { return Object.keys(DIFF).map(k => { const b = btn(DIFF[k].label, k === 'gentle' ? 'softer monsters' : k === 'hard' ? 'tougher monsters' : 'as designed', () => { save.diff = k; keep(); menu(); sheet.querySelector(`[data-d=${k}]`).focus(); }); b.dataset.d = k; b.setAttribute('aria-pressed', String(save.diff === k)); if (save.diff === k) b.prepend('\u2713 '); return b; }); }
+  function begin(f) { R.bless = {}; R.met = {}; g.resetHero(); P.hp = run.maxLife(); hide(); startFloor(f); }
+  function startFloor(f) {
+    R.floor = f; R.wave = 0; R.waves = isBoss(f) ? 1 : f < 3 ? 2 : 3; R.phase = 'in'; R.t = 1.4; R.boss = null; stairs.visible = false; g.homeHero();
+    if (isBoss(f)) { const k = bossFor(f); say(`Floor ${f}. A guardian is waking\u2026`); R.tip = BOSS_TIPS[k]; } else say(`Floor ${f}. Something is under the floor\u2026`);
+    paint();
+  }
+  function spawnWave() {
+    const f = R.floor, far = SPOTS.map(q => [...q, Math.hypot(q[0] - P.x, q[1] - P.z)]).sort((a, b) => Math.abs(a[2] - 6) - Math.abs(b[2] - 6)), used = new Set(); R.wave++;
+    if (isBoss(f)) { const k = bossFor(f), b = mobs.find(m => m.kind === k), lap = Math.floor((f - 1) / 10); b.spawn(0, -2.2, 0, 0.6); b.hp = b.top = Math.round(b.spec.hp * DIFF[save.diff].hp * Math.pow(1.9, lap)); R.boss = b; say(R.tip); R.phase = 'fight'; paint(); return; }
+    const p = pool(f), n = Math.min(6, 2 + Math.ceil(f / 3) + (R.wave === R.waves ? 1 : 0)), list = []; let fresh = p.find(k => !R.met[k]);
+    for (let i = 0; i < n; i++) { let k = i === 0 && fresh ? fresh : p[Math.random() * p.length | 0]; const m = mobs.find(o => o.kind === k && !o.on && !used.has(o)) || mobs.find(o => !o.boss && !o.on && !used.has(o) && p.includes(o.kind)); if (!m) break; used.add(m); list.push(m.kind); const [x, z] = far[i % far.length]; m.spawn(x, z, Math.atan2(P.x - x, P.z - z), i * 0.9); m.hp = m.top = Math.round(m.spec.hp * run.hpMul()); }
+    const newKinds = [...new Set(list)].filter(k => !R.met[k]).slice(0, 2); for (const k of newKinds) R.met[k] = true;
+    say(`Floor ${f}, wave ${R.wave} of ${R.waves}. ${newKinds.map(k => TIPS[k]).join(' ')}`); R.phase = 'fight';
+  }
+  function cleared() {
+    const f = R.floor, boss = isBoss(f), pay = boss ? 40 + f * 2 : 6 + f * 2; save.glints += pay; if (f > save.best) save.best = f; if (boss) save.gate = Math.max(save.gate, f + 1); keep();
+    P.hp = Math.min(run.maxLife(), P.hp + Math.round(run.maxLife() * 0.15)); R.phase = 'clear'; stairs.visible = true; R.boss = null; paint();
+    say(`${boss ? 'The guardian is beaten!' : 'Floor cleared.'} +${pay} Glints. Step onto the glowing stairs in the middle of the hall.`);
+  }
+  function choose() {
+    const bag = BLESSINGS.filter(b => !(b.id === 'breath' && P.hp >= run.maxLife())), three = []; while (three.length < 3) three.push(bag.splice(Math.random() * bag.length | 0, 1)[0]);
+    R.phase = 'pick'; show(`Floor ${R.floor} cleared`, ['Pick a blessing. It lasts until you fall.'], [three.map(b => btn(b.name, b.text + (has(b.id) ? ` (you have ${has(b.id)})` : ''), () => { R.bless[b.id] = has(b.id) + 1; if (b.id === 'tallow') P.hp = Math.min(run.maxLife(), P.hp + 25); if (b.id === 'breath') { P.hp = run.maxLife(); R.bless.breath = 0; } hide(); startFloor(R.floor + 1); }, 'pick'))]);
+  }
+  function fallen() { R.phase = 'dead'; keep(); show('You fell', [`You reached floor ${R.floor}. Your level and Glints are kept.`], [[btn('Back to the start', '', menu, 'main')]]); }
+  pause.addEventListener('click', () => { if (R.paused || P.down) return; const prev = R.phase; show('Paused', [`Floor ${R.floor} \u00b7 Level ${save.level}`, Object.keys(R.bless).filter(has).map(id => BLESSINGS.find(b => b.id === id).name + (has(id) > 1 ? ' x' + has(id) : '')).join(', ') || 'No blessings yet.'], [[btn('Keep playing', '', hide, 'main'), btn('Give up this run', 'back to the start', menu)]]); R.phase = prev; R.pausedBy = true; });
+  addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); if (R.pausedBy && (k === 'p' || k === 'escape')) { e.preventDefault(); hide(); } else if (k === 'p') pause.click(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !R.paused && !P.down) pause.click(); });
+  /* ----- called by the game ----- */
+  run.gain = (m) => {   // a monster was beaten
+    save.kills++; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; if (has('thirst') && !P.down) P.hp = Math.min(run.maxLife(), P.hp + 3 * has('thirst'));
+    if (!m.boss && Math.random() < 0.14) dropEmber(m.x, m.z);
+    if (save.level < MAX_LEVEL) { save.xp += Math.round((XP[m.kind] || 4) * (1 + 0.1 * (R.floor - 1)) * (1 + has('glow') * 0.25)); while (save.level < MAX_LEVEL && save.xp >= xpNeed(save.level)) { save.xp -= xpNeed(save.level); save.level++; P.hp = Math.min(run.maxLife(), P.hp + 5); pop(P.x, 2.3, P.z, 'Level ' + save.level + '!', '#8fd6ff', true); spark(P.x, 1.2, P.z, 0, 0, 18, 0x8fd6ff); } if (save.level >= MAX_LEVEL) save.xp = 0; }
+    paint(); keep();
+  };
+  run.tick = dt => {
+    if (R.phase === 'in') { if ((R.t -= dt) <= 0) spawnWave(); }
+    else if (R.phase === 'fight') { if (!mobs.some(m => m.alive)) { if (R.wave < R.waves) { R.phase = 'in'; R.t = 1.6; say('More are coming\u2026'); } else cleared(); } else if (R.boss) paint(); }
+    else if (R.phase === 'clear') { if (!P.down && Math.hypot(P.x - stairs.position.x, P.z - stairs.position.z) < 1) choose(); }
+    if (has('mend') && !P.down && P.hp < run.maxLife() && (R.mendT += dt * has('mend')) >= 1) { R.mendT = 0; P.hp++; }
+    for (const e of embers) if (e.on) { e.t += dt; if (!P.down && Math.hypot(P.x - e.x, P.z - e.z) < 0.9) { e.on = false; const h = Math.min(run.maxLife() - P.hp, 20); P.hp += h; pop(P.x, 2, P.z, '+' + h + ' Life', '#8ee59a', true); spark(e.x, 0.7, e.z, 0, 0, 10, 0x8ee59a); } else if (e.t > 25) e.on = false; }
+  };
+  run.pose = t => { if (stairs.visible) { stairs.beam.material.opacity = 0.13 + 0.06 * Math.sin(t * 3); if (g.calm) stairs.beam.material.opacity = 0.16; else stairs.beam.rotation.y = t * 0.4; } for (const e of embers) { e.o.visible = e.on; if (e.on) e.o.position.set(e.x, 0.55 + Math.sin(e.t * 3) * 0.12, e.z); } };
+  run.down = fallen; run.menu = menu; run.begin = begin; run.startFloor = startFloor; run.stairs = stairs; run.keep = keep; run.choose = choose;
+  run.reset = () => { save = fresh(); };
+  return run;
+}
