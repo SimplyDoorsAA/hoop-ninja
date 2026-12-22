@@ -283,14 +283,15 @@ function loadSave() {
   }
   return save;
 }
+var frozen = false;   // an old page that is about to start again must not write over a newer save
 function writeSave() {
   clearTimeout(saveTimer); saveTimer = 0;
-  if (!save) return false;
+  if (!save || frozen) return false;
   try { localStorage.setItem(KEY, JSON.stringify(save)); if (save.feats && Object.keys(save.feats).length) localStorage.setItem(KEY_FEATS, JSON.stringify(save.feats)); saveFailed = false; return true; }
   catch (e) { saveFailed = true; saveNote = 'The game couldn’t save (the browser’s storage may be full).'; if (ui.refresh) ui.refresh(); return false; }
 }
 function saveSoon() { if (!saveTimer) saveTimer = setTimeout(writeSave, 600); }
-function deleteSave() { ui.eqNote = ''; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_DAMAGED); localStorage.removeItem(KEY_BACKUP); localStorage.removeItem(KEY_V1); localStorage.removeItem(KEY_FEATS); } catch (e) {} save = newSave(); saveNote = ''; ui.codeUndo = false; }
+function deleteSave() { ui.eqNote = ''; try { localStorage.removeItem(KEY); localStorage.removeItem(KEY_DAMAGED); localStorage.removeItem(KEY_BACKUP); localStorage.removeItem(KEY_V1); localStorage.removeItem(KEY_FEATS); } catch (e) {} save = newSave(); saveNote = ''; }
 
 /* ---------- items ---------- */
 function newId() { return save.nextId++; }
@@ -2457,7 +2458,9 @@ function mount(el, host) {
   window.addEventListener('pagehide', function () { pauseRun('hidden'); writeSave(); });
   window.addEventListener('blur', function () { pauseRun('blur'); });
   window.addEventListener('storage', function (e) {   // another window changed the game save: reload it when we're in camp
-    if (e.key !== KEY || R) return; loadSave(); renderCamp();
+    if (e.key !== KEY || frozen) return;
+    loadSave();   // the newer save wins: whatever this window was doing, it never writes its older hero over it
+    if (runShown()) { saveNote = 'Lanternfall was played in another window, so the run open here was closed. The newest save is kept.'; leaveRunScreen(true); } else renderCamp();
   });
   window.addEventListener('gamepadconnected', function () { menuPadStart(); if (!R) renderCamp(); });
   window.addEventListener('gamepaddisconnected', function () { pauseRun('pad'); });
@@ -2781,15 +2784,17 @@ function readCode(text) {   // returns { save } or { error }
   return { save: c };
 }
 function loadFromCode(c) {
-  var raw; try { raw = localStorage.getItem(KEY); localStorage.setItem(KEY_BACKUP, raw || JSON.stringify(newSave())); } catch (e) { saveNote = 'Couldn’t keep a copy of your current game save, so nothing was changed.'; return false; }
+  var raw; try { raw = localStorage.getItem(KEY); if (raw && save && save.hero) localStorage.setItem(KEY_BACKUP, raw); else localStorage.removeItem(KEY_BACKUP); /* only a hero that was replaced can be swapped back */ } catch (e) { saveNote = 'Couldn’t keep a copy of your current game save, so nothing was changed.'; return false; }
   ui.eqNote = ''; save = c; save.nextId = Math.max(save.nextId, 1); if (!writeSave()) return false;
-  saveNote = ''; ui.codeUndo = true; return true;
+  saveNote = ''; return true;
 }
 function undoLoad() {
   var raw; try { raw = localStorage.getItem(KEY_BACKUP); } catch (e) {} if (!raw) return false;
   var c = null; try { c = cleanSave(JSON.parse(raw)); } catch (e) {} if (!c) return false;
-  save = c; writeSave(); try { localStorage.removeItem(KEY_BACKUP); } catch (e) {} ui.codeUndo = false; return true;
+  if (!c.hero) return false;
+  var now = JSON.stringify(save); save = c; if (!writeSave()) return false; try { localStorage.setItem(KEY_BACKUP, now); } catch (e) {} return true;   // swaps, so the hero you leave is kept too
 }
+function toTop() { try { window.scrollTo(0, 0); } catch (e) {} var b = ui.root && (ui.root.querySelector('[data-k=notedone]') || ui.root.querySelector('[data-k=descend]')); if (b) b.focus({ preventScroll: true }); }
 function codeCard(loadOnly) {   // loadOnly: the first screen, before there is a hero to copy
   var box = h('div', { class: 'lf-card', id: 'lfMove' }, [h('h3', { style: 'margin-top:0', text: loadOnly ? 'Already have a hero?' : 'Move your game to another device' }),
     h('p', { class: 'lf-dim', text: loadOnly ? 'Bring your hero here with a save code. Where you played before (the leveling app’s Game tab, or another device), open Settings, press “Show my save code” and copy it. Then paste it below.' : 'A save code holds your hero, gear and talents as text. Copy it here, then load it on your other phone, iPad or computer.' })]);
@@ -2804,12 +2809,15 @@ function codeCard(loadOnly) {   // loadOnly: the first screen, before there is a
   box.appendChild(h('div', { class: 'lf-row' }, [h('button', { class: 'lf-sm', 'data-k': 'checkcode', text: 'Check the code', onclick: function () {
     act.innerHTML = ''; var r = readCode(inp.value);
     if (r.error) { msg.textContent = r.error; return; }
-    var c = r.save; msg.textContent = 'This code holds ' + c.hero.name + ', level ' + c.level + ', deepest floor ' + (c.best || 0) + ', ' + c.bag.length + ' items in the bag. Loading it replaces the game save on this device.';
-    act.appendChild(armBtn({ class: 'lf-sm', 'data-k': 'loadcode' }, 'Replace this device’s game save', 'Press again to replace it', function () { if (loadFromCode(c)) { ui.section = 'hero'; renderCamp(); say('Save code loaded. You can undo this in Settings.'); } else renderCamp(); }));
+    var c = r.save; msg.textContent = 'This code holds ' + c.hero.name + ', level ' + c.level + ', deepest floor ' + (c.best || 0) + ', ' + c.bag.length + ' items in the bag.' + (loadOnly ? '' : ' Loading it replaces the game save on this device.');
+    function bring() { var had = save && save.hero; if (loadFromCode(c)) { ui.section = 'hero'; saveNote = c.hero.name + ' is here, level ' + c.level + '.' + (had ? ' You can swap back in Settings.' : ''); } renderCamp(); toTop(); }
+    var go = loadOnly ? h('button', { class: 'lf-go', 'data-k': 'loadcode', text: 'Bring ' + c.hero.name + ' here', onclick: bring }) : armBtn({ class: 'lf-sm', 'data-k': 'loadcode' }, 'Replace this device’s game save', 'Press again to replace it', bring);
+    act.appendChild(go); if (go.scrollIntoView) go.scrollIntoView({ block: 'nearest' }); go.focus({ preventScroll: true });
   } })]));
   box.appendChild(msg); box.appendChild(act);
-  var hasCopy = false; try { hasCopy = !!localStorage.getItem(KEY_BACKUP); } catch (e) {}
-  if (ui.codeUndo || hasCopy) box.appendChild(h('p', null, [h('button', { class: 'lf-sm', 'data-k': 'undocode', text: 'Undo the last loaded code', onclick: function () { if (undoLoad()) { renderCamp(); say('Your earlier game save is back.'); } } })]));
+  var kept = null; try { kept = JSON.parse(localStorage.getItem(KEY_BACKUP) || 'null'); } catch (e) {}
+  if (!loadOnly && isObj(kept) && isObj(kept.hero)) { var who = String(kept.hero.name || 'Your other hero').slice(0, 20) + ', level ' + (kept.level | 0);
+    box.appendChild(h('p', null, [armBtn({ class: 'lf-sm', 'data-k': 'undocode' }, 'Go back to the hero from before the code: ' + who, 'Press again to swap to ' + who, function () { if (undoLoad()) { saveNote = who + ' is back. The hero you had is kept: you can swap again in Settings.'; ui.section = 'hero'; renderCamp(); toTop(); } })])); }
   return box;
 }
 function settingsSection() {
@@ -2835,7 +2843,7 @@ function settingsSection() {
   wrap.appendChild(toggle('hc', 'High contrast', 'lighter dark and white outlines'));
   var outer = h('div'); outer.appendChild(wrap); outer.appendChild(codeCard());
   wrap.appendChild(h('h3', { text: 'Game save' }));
-  wrap.appendChild(h('p', { class: 'lf-dim', text: 'Lanternfall keeps its own save on this device, apart from the other Heat Games. A Home Screen app and the browser each have their own; use a save code to move between them.' }));
+  wrap.appendChild(h('p', { class: 'lf-dim', text: 'Lanternfall keeps its own save on this device, apart from the other Heat Games. A Home Screen icon and the browser each have their own; use a save code to move between them. In the same browser, the leveling app’s Game tab uses this same save, so deleting it deletes it there too.' }));
   var del = armBtn({ class: 'lf-sm', 'data-k': 'delsave', style: 'border-color:#e0685a;color:#ffb4a8' }, 'Delete game save', 'Press again to delete your hero and items', function () { deleteSave(); ui.section = 'hero'; renderCamp(); say('Game save deleted.'); });
   wrap.appendChild(del);
   return outer;
@@ -3133,6 +3141,7 @@ window.Lanternfall = {
   mount: mount,
   // For a page that shows something over the game.
   pause: function () { pauseRun('host'); },
+  freeze: function () { frozen = true; },
   openMove: function () { if (runShown()) return; if (save && save.hero) ui.section = 'settings'; renderCamp(); var m = document.getElementById('lfMove'); if (m) { m.scrollIntoView({ block: 'start' }); var b = m.querySelector('button,textarea:not([hidden])'); if (b) b.focus({ preventScroll: true }); } },
   isRunning: function () { return !!(R && loop.on); },
   inRun: function () { return runShown(); },

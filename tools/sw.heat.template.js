@@ -36,12 +36,18 @@ async function fetchOrCopy(p, hash, have) {
 }
 self.addEventListener('install', e => { // all or nothing: every file is ready before any is saved, so an update cut short changes nothing
   e.waitUntil((async () => {
-    const have = await older();
+    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE && !(await (await caches.open(k)).match(at(MARK)))) await caches.delete(k); // left by a download that was cut short
+    const have = await older(), again = !!(await (await caches.open(CACHE)).match(at(MARK)));
     const got = await Promise.all(Object.keys(FILES).map(async p => [p, await fetchOrCopy(p, FILES[p], have)]));
-    const c = await caches.open(CACHE);
-    for (const p in EXTRAS) if (have[p] && have[p].hash === EXTRAS[p]) { const r = await have[p].c.match(at(p)); if (r) await c.put(at(p), r); }
-    await Promise.all(got.map(([p, r]) => c.put(at(p), r)));
-    await c.put(at(MARK), new Response(JSON.stringify(Object.assign({}, FILES, EXTRAS)), { headers: { 'Content-Type': 'application/json' } }));
+    try {
+      const c = await caches.open(CACHE);
+      await Promise.all(got.map(([p, r]) => c.put(at(p), r)));
+      await c.put(at(MARK), new Response(JSON.stringify(Object.assign({}, FILES, EXTRAS)), { headers: { 'Content-Type': 'application/json' } }));
+    } catch (err) { if (!again) await caches.delete(CACHE); throw err; } // no room: leave nothing half-saved, the version before keeps working
+    try { // the movie last: if there's no room for it, the games are still saved
+      const c = await caches.open(CACHE);
+      for (const p in EXTRAS) if (have[p] && have[p].hash === EXTRAS[p]) { const r = await have[p].c.match(at(p)); if (r) await c.put(at(p), r); }
+    } catch (err) {}
     await self.skipWaiting();
   })());
 });
@@ -89,7 +95,7 @@ self.addEventListener('fetch', e => {
   if (req.headers.has('range')) e.respondWith(saved(p).then(hit => hit ? piece(req, hit) : fetch(req))); // iPad Safari asks for a movie in pieces
   else e.respondWith(saved(p).then(hit => hit || fetch(req)));
 });
-const saved = p => p ? caches.open(CACHE).then(c => c.match(at(p))) : Promise.resolve(undefined);
+const saved = p => p ? caches.open(CACHE).then(c => c.match(at(p))).catch(() => undefined) : Promise.resolve(undefined);
 
 async function piece(req, res) { // a 206 'partial content' answer for a Range request, cut from the saved file
   const blob = await res.blob(), size = blob.size, m = /^bytes=(\d*)-(\d*)$/.exec((req.headers.get('range') || '').trim());

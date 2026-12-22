@@ -43,6 +43,8 @@ header{max-width:980px;margin:0 auto 10px;display:flex;align-items:center;justif
     if (location.hash === '#move') L.openMove();
     window.addEventListener('hashchange', function () { if (location.hash === '#move') L.openMove(); });
   }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { if (L && L.freeze) L.freeze(); location.reload(); } }); // back to an old page: start again from the newest save
+  document.querySelector('.home').addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); location.replace(this.href); }); // so Back never returns to an old page
   /* one offline helper for all of Heat Games (sw.js in the main folder) */
   if (!('serviceWorker' in navigator)) return;
   var off = document.getElementById('off'), had = !!navigator.serviceWorker.controller;

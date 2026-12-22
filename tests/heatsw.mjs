@@ -88,6 +88,13 @@ for (const addr of ['/heat-games/', '/hoop-ninja/']) { // the same files must wo
   ok(await body(await sw.offline('three.module.min.js')) === read('hoop-ninja/three.module.min.js'), 'same address: a Hoop Ninja still open from before finds its 3D engine');
   w = world('/hoop-ninja/'); c = await seed(w, '/hoop-ninja/'); w.breakOn = 'lanternfall/index.html'; await w.load().start(); ok(c.m.size === 3, 'same address, download cut short: the old copy stays');
 }
+{ // no room left on the device
+  const next = fs.mkdtempSync(os.tmpdir() + '/room-'); fs.cpSync(REPO, next, { recursive: true, filter: f => !/\/(\.git|node_modules|api)(\/|$)/.test(f) }); fs.writeFileSync(next + '/VERSION', '9.9.8\n'); execFileSync('python3', [next + '/tools/build_sw.py']);
+  const w = world('/heat-games/'), one = w.load(); await one.start(); w.site = next; const real = Cache.prototype.put; let full = 'lanternfall/lanternfall.js';
+  Cache.prototype.put = async function (r, res) { if (full && this.k(r).endsWith(full)) throw new Error('QuotaExceededError'); return real.call(this, r, res); };
+  ok(!(await w.load().start()) && Object.keys(w.stores).length === 1 && (await one.ask('status')).have > 15, 'no room for an update: nothing half-saved, the old version stays whole');
+  full = 'intro.mp4'; const two = w.load(); ok(await two.start(), 'no room for the movie only: the update still installs'); const s = await two.ask('status'); ok(s.version === '9.9.8' && s.have === s.total && s.extrasMissing.length === 1, 'and the games are complete'); Cache.prototype.put = real;
+  w.caches.open = async () => { throw new Error('storage broken'); }; ok((await two.get('', nav)).status === 200, 'storage broken but online: the page comes from the internet'); fs.rmSync(next, { recursive: true }); }
 { const w = world('/heat-games/'), sw = w.load(); await sw.start(); w.stores = {}; const r = await sw.offline('', nav); ok(r.status === 503 && /Wi-Fi/.test(await r.text()), 'nothing saved and no internet: a friendly page'); }
 { const w = world('/heat-games/'), sw = w.load(); await sw.start(); w.gone = true; ok(await body(await sw.get('hoop-ninja/', nav)) === read('hoop-ninja/index.html'), 'the site disappears: the saved games still open'); }
 console.log(bad ? bad + ' FAILED' : 'All ' + n + ' offline checks passed'); process.exit(bad ? 1 : 0);

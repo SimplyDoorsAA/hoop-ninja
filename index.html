@@ -42,11 +42,13 @@ footer{width:100%;max-width:1060px;margin:24px auto 0;display:flex;flex-wrap:wra
 #off.ok{color:#8df0a8}
 button{font:inherit;font-weight:700;color:#fff6ea;background:#4a2238;border:2px solid #8a4a63;border-radius:14px;min-height:48px;padding:10px 20px;cursor:pointer}
 button:hover{border-color:#FFD23F}
-button.main{background:#FF8A1F;border-color:#FF8A1F;color:#1c0f1d}
 button[aria-disabled=true]{opacity:.65}
 dialog{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:3px solid #FF8A1F;border-radius:22px;background:#2a1524;color:inherit;padding:20px 24px;-webkit-user-select:text;user-select:text}
 dialog::backdrop{background:rgba(12,5,12,.8)}
-dialog h2{color:#FFD23F;font-size:1.75rem}
+dialog .top{position:sticky;top:-20px;margin:-20px -24px 0;padding:14px 24px 10px;background:#2a1524;display:flex;align-items:center;justify-content:space-between;gap:12px;z-index:1}
+dialog h2{color:#FFD23F;font-size:1.75rem;outline:none}
+dialog .warn{background:#5a2a10;border:2px solid #FF8A1F;border-radius:12px;padding:10px 14px}
+#ver{color:#d8b0a0}
 dialog h3{font-size:1.25rem;color:#FFB36B;margin:20px 0 4px}
 dialog p,dialog ol{margin:6px 0}
 dialog ol{padding-left:24px}
@@ -69,25 +71,33 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 </footer>
 
 <dialog id="dlg" aria-labelledby="dlgT">
-  <h2 id="dlgT">For grown-ups</h2>
+  <div class="top"><h2 id="dlgT" tabindex="-1">For grown-ups</h2><button type="button" id="close">Close</button></div>
   <h3>Playing with no internet</h3>
-  <p id="offMore">Checking…</p>
-  <div class="row"><button type="button" id="again">Download again</button></div>
+  <p id="offMore" role="status">Checking…</p>
+  <div class="row"><button type="button" id="again">Check and download again</button></div>
   <h3>Put Heat Games on the Home Screen</h3>
-  <p>On an iPad or iPhone, open this page in Safari, tap Share, then Add to Home Screen. All the games open from that one icon.</p>
+  <p>On an iPad or iPhone, open this page in Safari. Tap Share, then Add to Home Screen. All the games open from that one icon.</p>
   <h3>Bring over your Hoop Ninja ninjas</h3>
-  <p>Each Home Screen icon keeps its own ninjas, so a new icon needs a backup file from the old one.</p>
+  <p>Every Home Screen icon keeps its own ninjas, so a new icon starts with none. A backup file brings them over.</p>
+  <p class="warn" id="notIcon" hidden>You’re in the browser now, not in the Home Screen icon. Do steps 4 to 6 from the new Heat Games icon, or the ninjas will land here instead.</p>
   <ol>
-    <li>In the old Hoop Ninja icon, tap the three small bars at the bottom right of the title screen. Then tap the green SAVED HERE line.</li>
-    <li>Tap Save a backup file and choose Save to Files.</li>
-    <li>Back in this icon, open the link below and tap Load a backup file.</li>
+    <li>Open the old Hoop Ninja icon. At the bottom right of its first screen, tap the three faint little bars. (Not the GROWN-UPS button.)</li>
+    <li>A screen called PARENT STATS opens. On it, tap the line that starts with SAVED. Ignore the big yellow code.</li>
+    <li>Tap Save a backup file, then Save to Files.</li>
+    <li>Open the new Heat Games icon, come back to this page and tap the link below.</li>
+    <li>Tap Load a backup file and pick the file. When it says it’s loaded, tap Close.</li>
+    <li>Check that every ninja is there with their basketballs. Keep the old icon until they are.</li>
   </ol>
   <a href="hoop-ninja/#check">Open Hoop Ninja’s backups</a>
   <h3>Bring over your Lanternfall hero</h3>
-  <p>In the leveling app, open the Game tab, then Settings, and copy your save code. Then paste it here. If you play in the same browser, your hero is already here.</p>
+  <p>In the same browser as the leveling app, your hero is already here. Anywhere else, use a save code.</p>
+  <ol>
+    <li>In the leveling app, open the Game tab, then Settings.</li>
+    <li>Under “Move your game to another device”, tap Copy it.</li>
+    <li>Tap the link below, paste the code and tap Check the code. A button then brings your hero over.</li>
+  </ol>
   <a href="lanternfall/#move">Open Lanternfall’s save code</a>
-  <p id="ver" style="color:#d8b0a0"></p>
-  <div class="row"><button type="button" class="main" id="close">Close</button></div>
+  <p id="ver"></p>
 </dialog>
 
 <script>
@@ -123,8 +133,8 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
   window.addEventListener('pageshow', function (e) { if (e.persisted) { draw(); check('status'); } }); // back from a game
 
   /* ---- grown-ups panel ---- */
-  var dlg = $('dlg');
-  $('gu').onclick = function () { dlg.showModal(); dlg.scrollTop = 0; check('status'); };
+  var dlg = $('dlg'), inIcon = !!navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  $('gu').onclick = function () { $('notIcon').hidden = inIcon; dlg.showModal(); dlg.scrollTop = 0; $('dlgT').focus({ preventScroll: true }); check('status'); };
   $('close').onclick = function () { dlg.close(); };
   dlg.addEventListener('click', function (e) { if (e.target === dlg) { var r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close(); } });
 
@@ -140,18 +150,18 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
     });
   }
   function check(type) {
-    return ask(type).then(function (s) {
+    return ask(type).then(function (s) { return s || type !== 'heal' ? s : ask('status'); }).then(function (s) { // a slow movie download: ask again how things stand
       if (!s || s.error || !s.total) { if (!updated) show(navigator.onLine === false ? 'No internet right now.' : 'Not saved for offline yet.', 'Heat Games couldn’t check what is saved on this device. Close it and open it again on Wi-Fi.'); return s; }
       $('ver').textContent = 'Heat Games version ' + s.version;
       if (s.have === s.total) show(updated ? 'Updated. Reopen Heat Games to use the new version.' : 'All games are saved. They play with no internet.',
         'Everything is saved on this device (' + s.have + ' of ' + s.total + ' files).' + (s.extrasMissing.length ? ' Hoop Ninja’s intro movie is still to come; the game skips it until then.' : ' Hoop Ninja’s intro movie is saved too.'), true);
-      else show('Not ready for offline yet.', s.have + ' of ' + s.total + ' files are saved. Connect to Wi-Fi and tap Download again.');
+      else show('Not ready for offline yet.', s.have + ' of ' + s.total + ' files are saved. Connect to Wi-Fi and tap “Check and download again”.');
       return s;
     });
   }
   $('again').onclick = function () {
-    if (busy) return; var b = this; busy = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Downloading…';
-    (reg ? reg.update().catch(function () {}) : Promise.resolve()).then(function () { return check('heal'); }).then(function () { busy = false; b.removeAttribute('aria-disabled'); b.textContent = 'Download again'; });
+    if (busy) return; var b = this; busy = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Checking…'; $('offMore').textContent = 'Checking every file…';
+    (reg ? reg.update().catch(function () {}) : Promise.resolve()).then(function () { return check('heal'); }).then(function (s) { setTimeout(function () { busy = false; b.removeAttribute('aria-disabled'); b.textContent = 'Check and download again'; if (s && s.total && s.have === s.total) $('offMore').textContent += ' Checked just now.'; }, 500); });
   };
   if (!swOk) show('This browser can’t save the games for offline.', 'This browser can’t save the games for offline play. They still work with internet.');
   else {
@@ -179,7 +189,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
     var L = Array.prototype.slice.call(document.querySelectorAll('.game')), i = L.indexOf(document.activeElement);
     if (now.l && !was.l) L[Math.max(0, i - 1)].focus();
     if (now.r && !was.r) L[Math.min(L.length - 1, i + 1)].focus();
-    if (now.a && was.a === false && i >= 0) L[i].click();
+    if (now.a && was.a === false) { if (i >= 0) L[i].click(); else L[0].focus(); }
   }
   function startPad() { if (!polling) { polling = true; prev = {}; requestAnimationFrame(pad); } }
   window.addEventListener('gamepadconnected', startPad); if (navigator.getGamepads) startPad();

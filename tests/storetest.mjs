@@ -9,8 +9,8 @@ let bad = 0; const ok = (c, n) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if
 const kidHouse = { v: 2, order: ['pkid'], profiles: { pkid: { id: 'pkid', name: 'TANER', t: 9e12, dojo: { coins: 1234, chapter: 3 } } } };
 const live = { 'hoopninja-household': JSON.stringify(kidHouse), 'hoopninja-current': '"pkid"', 'hoopninja-seeded': '1', 'hoopninja-calm': '{"pkid":true}', 'other-app-key': 'x' };
 // ROOT: same keys as v1, same behaviour
-let a = run(R, {}); let h = JSON.parse(a.m.get('hoopninja-household'));
-ok(a.w.HN_TARGET === 'root' && Object.values(h.profiles).some(p => p.name === 'ADEM' && p.dojo.coins === 540), 'root: fresh device gets the ADEM ninja');
+let a = run(R, {}), h;
+ok(a.w.HN_TARGET === 'root' && a.writes.length === 0, 'root: a new icon starts empty (no starter ninja that looks like a real one)');
 ok(a.writes.every(k => k.startsWith('hoopninja-')), 'root: only hoopninja-* keys written');
 a = run(R, live); ok(a.writes.length === 0 && a.m.get('hoopninja-household') === live['hoopninja-household'], 'root: a device with saves (already seeded) is not touched at all');
 a.w.HNLS.setItem('hoopninja-test', 1); ok(a.m.get('hoopninja-test') === '1', 'root: HNLS writes the real key (identity)');

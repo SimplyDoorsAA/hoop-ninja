@@ -13,7 +13,7 @@ srv = subprocess.Popen([sys.executable, HERE + '/serve.py', PORT, '/hoop-ninja/=
 disp = ':' + PORT[-3:].lstrip('0'); xv = subprocess.Popen(['Xvfb', disp, '-screen', '0', '1300x1000x24'], stderr=subprocess.DEVNULL); os.environ['DISPLAY'] = disp; time.sleep(1.5)
 def tell(t): urllib.request.build_opener(urllib.request.ProxyHandler({})).open(urllib.request.Request(O + '/__map', data=t.encode(), method='POST'))
 def browser():
-    o = Options(); o.binary_location = '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser'; o.add_argument('--automation')
+    o = Options(); o.binary_location = '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser'; o.add_argument('--automation'); o.add_argument('--enable-page-cache=true')   # like Safari, so Back brings old pages back
     d = webdriver.WebKitGTK(options=o, service=Service('/usr/bin/WebKitWebDriver')); d.set_window_size(1180, 858); d.set_script_timeout(60); return d
 bad = 0
 def ok(c, t):
@@ -59,7 +59,15 @@ try:
         d.get(ADDR + 'hoop-ninja/'); time.sleep(3); W = d.execute_script('return innerWidth'); pass
         for x in (92, 105, 118, 130, 143): 
             if 'hoop-ninja' in d.current_url: d.execute_script(TAP, W - x, 48); time.sleep(.8)
-        ok(d.current_url == ADDR, 'the house button goes back to Heat Games (' + d.current_url + ')'); d.quit()
+        ok(d.current_url == ADDR, 'the house button goes back to Heat Games (' + d.current_url + ')')
+        tell('on'); BUMP = "const h=%s;h.profiles.ptest1.dojo.coins=arguments[0];h.profiles.ptest1.t=Date.now();localStorage['hoopninja-household']=JSON.stringify(h)" % HOUSE   # an old page never writes over newer ninjas
+        d.get(ADDR + 'hoop-ninja/'); time.sleep(3); d.get(ADDR); time.sleep(1); d.get(ADDR + 'hoop-ninja/'); time.sleep(3); d.execute_script(BUMP, 9999); d.back(); time.sleep(2); d.back(); time.sleep(4)
+        if 'hoop-ninja' in d.current_url: d.execute_script("window.dispatchEvent(new KeyboardEvent('keydown',{key:'h'}))"); time.sleep(2)
+        ok(d.execute_script('return %s.profiles.ptest1.dojo.coins' % HOUSE) == 9999, 'Back to an older Hoop Ninja page keeps the newer basketballs')
+        d.get(ADDR + 'lanternfall/'); time.sleep(1.5); d.get(ADDR); time.sleep(1); d.get(ADDR + 'lanternfall/'); time.sleep(1.5); d.execute_script("Lanternfall._t.save.level=30;Lanternfall._t.writeSave()"); d.back(); time.sleep(1.5); d.back(); time.sleep(2.5); d.get(ADDR); time.sleep(1)
+        ok(d.execute_script("return JSON.parse(localStorage.lanternfall_save_v1).level") == 30, 'Back to an older Lanternfall page keeps the newer hero')
+        d.get(ADDR + 'hoop-ninja/'); time.sleep(3); a = d.current_window_handle; d.switch_to.new_window('tab'); d.get(ADDR + 'hoop-ninja/'); time.sleep(3); d.execute_script(BUMP, 20000); d.switch_to.window(a); time.sleep(1); d.execute_script("HN_backupHousehold()"); time.sleep(1)
+        ok(d.execute_script('return %s.profiles.ptest1.dojo.coins' % HOUSE) == 20000, 'two windows: the newer basketballs are kept'); d.quit()
     if PART == 'part2':   # the same files at the OLD address: the old icon turns into Heat Games by itself
         ADDR = O + '/hoop-ninja/'; d = browser(); d.get(ADDR); until(d, "window.HN_OFFLINE==='ready'"); d.execute_script(KIDS); d.get(ADDR); until(d, "window.HN_OFFLINE==='ready'"); time.sleep(1)
         tell('/hoop-ninja/=' + REPO); d.get(ADDR); ok(until(d, "document.title") == 'Hoop Ninja', 'same address: the first open is still the saved Hoop Ninja'); time.sleep(6)
@@ -78,7 +86,7 @@ try:
         ok(before == after, 'the leveling app\'s own saves are unchanged'); d.get(app); time.sleep(3); d.execute_script("showTab('game')"); ok(until(d, 'window.Lanternfall && Lanternfall._t.save && Lanternfall._t.save.glints') == 150, 'and its game tab still opens the same hero')
         ks = d.execute_async_script("const cb=arguments[0];caches.keys().then(cb)"); ok(any(k.startswith('poe2-companion-') for k in ks) and any(k.startswith('heat-games') for k in ks), 'both saved copies live side by side'); d.quit()
         d = browser(); d.get(ADDR + 'lanternfall/#move'); until(d, "document.getElementById('lfCodeIn')")   # another device
-        d.execute_script("document.getElementById('lfCodeIn').value=arguments[0];document.querySelector('[data-k=checkcode]').click();document.querySelector('[data-k=loadcode]').click();document.querySelector('[data-k=loadcode]').click()", code)
+        d.execute_script("document.getElementById('lfCodeIn').value=arguments[0];document.querySelector('[data-k=checkcode]').click();document.querySelector('[data-k=loadcode]').click()", code)
         ok(until(d, 'Lanternfall._t.save.hero && Lanternfall._t.save.level') == 17, 'another device: the save code brings the hero'); d.get(ADDR + 'lanternfall/'); ok(until(d, 'window.Lanternfall && Lanternfall._t.save.hero && Lanternfall._t.save.hero.name') == 'Ember', 'and it stays after reopening'); d.quit()
 finally: srv.kill(); xv.kill()
 print(PART + (': %d FAILED' % bad if bad else ': all passed')); sys.exit(1 if bad else 0)

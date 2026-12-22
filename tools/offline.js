@@ -220,7 +220,7 @@
       var r = window.HN_parseBackup(text);
       if (r.error) { note(r.error, '#FFB36B'); return; }
       var plan = window.HN_planRestore(window.HN_backupHousehold(), r.household, window.HN_mergeHouseholds);
-      if (plan.tooMany) { note('That backup would make ' + plan.count + ' ninjas on this device, and the most is 6. Delete a ninja first (PLAYER menu, then EDIT), then load it again.', '#FFB36B'); return; }
+      if (plan.tooMany) { note('That backup would make ' + plan.count + ' ninjas on this device, and the most is 6. Nothing was changed. Load it on a device or a Home Screen icon with fewer ninjas.', '#FFB36B'); return; }
       window.HN_adoptHousehold(plan.merged);
       restored = true;
       note('\u2713 Loaded the backup' + (r.made ? ' from ' + new Date(r.made).toLocaleDateString() : '') + ':', '#7CF29A');

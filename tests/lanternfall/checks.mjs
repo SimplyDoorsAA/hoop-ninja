@@ -269,7 +269,7 @@ export async function gameChecks({ check, ok, eq, boot, ROOT, fixture, onboarded
     a.run(`${T}.deleteSave(); ${T}.startHero('Other', 'rod'); ${T}.writeSave()`);
     ok(a.run(`${T}.loadFromCode(${T}.readCode(${JSON.stringify(code)}).save)`), 'loaded');
     eq(a.run(`${T}.save.hero.name`), 'Mira ✨ Ünï'); ok(/Other/.test(a.w.localStorage.getItem('lanternfall_save_v1_before_load')), 'old save kept for undo');
-    ok(a.run(`${T}.undoLoad()`), 'undo'); eq(a.run(`${T}.save.hero.name`), 'Other'); ok(!a.w.localStorage.getItem('lanternfall_save_v1_before_load'), 'undo copy cleared');
+    ok(a.run(`${T}.undoLoad()`), 'undo'); eq(a.run(`${T}.save.hero.name`), 'Other'); ok(/Mira/.test(a.w.localStorage.getItem('lanternfall_save_v1_before_load')), 'the hero you left is kept, to swap back');
     a.run(`${T}.ui.section = 'settings'; ${T}.renderCamp()`); ok(/Move your game to another device/.test(a.$('game').textContent), 'shown in Settings');
     a.run(`${T}.deleteSave()`); ['lanternfall_save_v1', 'lanternfall_save_v1_before_load', 'lanternfall_save_v1_before_2', 'lanternfall_save_v1_damaged'].forEach(k => ok(!a.w.localStorage.getItem(k), k + ' removed by Delete'));
     sameKeys(before, companionKeys(a), 'save code'); eq(a.errors.length, 0, a.errors.join(' / ')); a.close();

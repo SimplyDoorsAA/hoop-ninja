@@ -13,6 +13,7 @@ window.HN_TARGET = "root"; window.HN_VERSION = "v6";
 window.HN_THREE_LOCAL = 'three.module.min.js';
 window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; window.HN_NO_EDIT = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
+window.HN_NO_SEED = true; /* a new icon starts empty: its ninjas come from a backup file, so a starter ninja can't be mistaken for them */
 window.HN_HOME = '../'; window.HN_SW = '../sw.js'; window.HN_SW_SCOPE = '../'; /* Heat Games: one offline helper keeps every game; the house button goes to the main page */
 (function () {
   var P = ""; /* '' = the real saves; 'hnpreview-' = the preview's own saves (it never writes the real ones) */
@@ -39,6 +40,7 @@ window.HN_HOME = '../'; window.HN_SW = '../sw.js'; window.HN_SW_SCOPE = '../'; /
   /* one time: start with the progress copied from the claude.ai version (newer progress on this device always wins) */
   var SEED = {"v":2,"order":["pmunf5s2q9auh"],"profiles":{"pmunf5s2q9auh":{"best":4886,"blank":false,"color":"#FF8A1F","control":"auto","dojo":{"buddy":1,"c2seen":false,"chapter":2,"char":"boy","coins":540,"goals":{"bonus":false,"day":"2026-12-16","list":[{"done":false,"id":"zip","n":5,"p":4},{"done":false,"id":"jump","n":50,"p":23},{"done":false,"id":"combo","n":12,"p":6}]},"gun":{"pistol":1,"shotgun":1,"sniper":1},"look":"classic","owned":["classic"],"rescue":{"paid":[1]},"skill":{"boots":0,"heart":0,"shield":0,"slam":0},"stage":1,"stars":{"1":1,"2":0,"3":0,"4":0,"5":0},"start":"pistol","tro":{"buddy":0,"calm":0,"castle":0,"clean":0,"combo":0,"dash":0,"golden":0,"got":["king"],"kick":0,"nohit":0,"pad":0,"pop":0,"seen":1,"teach":0,"teachS":0,"train":0,"zip":0}},"id":"pmunf5s2q9auh","name":"ADEM","runLog":[{"boss":false,"bossesBeaten":0,"d":1790731381794,"dur":39.7,"level":3,"monsterHits":4,"name":"ADEM","obstacleHits":1,"powers":["multi","seek"],"score":1962},{"boss":true,"bossesBeaten":1,"d":1790731477759,"dur":113.9,"level":5,"monsterHits":4,"name":"ADEM","obstacleHits":2,"powers":["giant","evo"],"score":4886},{"boss":false,"bossesBeaten":0,"d":1790731528492,"dur":30.9,"level":2,"monsterHits":0,"name":"ADEM","obstacleHits":5,"powers":["buddy"],"score":1444},{"boss":false,"bossesBeaten":0,"d":1797427388976,"dur":28.3,"level":2,"monsterHits":2,"name":"ADEM","obstacleHits":3,"powers":["kick"],"score":1257},{"boss":false,"bossesBeaten":0,"d":1797427404342,"dur":10.5,"level":1,"monsterHits":4,"name":"ADEM","obstacleHits":1,"powers":[],"score":305}],"t":1797684358258}}}, CUR = "pmunf5s2q9auh", S = window.HNLS;
   try {
+    if (window.HN_NO_SEED) return; /* Heat Games */
     if (S.getItem('hoopninja-seeded') === '1') return;
     var h = null; try { h = JSON.parse(S.getItem('hoopninja-household') || 'null'); } catch (e) { h = null; }
     if (!h || !h.profiles || !Object.keys(h.profiles).length) {
@@ -749,7 +751,7 @@ function snapshotProfile() { // copy what's being played back into the household
   const p = household.profiles[curId]; if (!p) return;
   household.profiles[curId] = Object.assign({}, p, { name: heroName || p.name || '', dojo: JSON.parse(JSON.stringify(dojo)), best, control: controlMode, runLog: runLog.slice(-25), t: Date.now(), blank: false });
 }
-function persistLocal() { try { HNLS.setItem('hoopninja-household', JSON.stringify(household)); } catch (e) {} }
+function persistLocal() { if (window.HN_stale) { try { household = mergeHousehold(household, JSON.parse(HNLS.getItem('hoopninja-household'))); } catch (e) {} } try { HNLS.setItem('hoopninja-household', JSON.stringify(household)); } catch (e) {} }
 persistLocal();
 function createProfile(name) {
   if (liveProfiles().length >= MAX_PROFILES) return null;
@@ -7088,10 +7090,10 @@ function drawHome() { /* Heat Games: back to all games */
   const x = W - 92, y = 34; ctx.fillStyle = 'rgba(30,42,68,0.55)'; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, y - 13); ctx.lineTo(x + 14, y - 1); ctx.lineTo(x + 10, y - 1); ctx.lineTo(x + 10, y + 11); ctx.lineTo(x + 3, y + 11); ctx.lineTo(x + 3, y + 3); ctx.lineTo(x - 3, y + 3); ctx.lineTo(x - 3, y + 11); ctx.lineTo(x - 10, y + 11); ctx.lineTo(x - 10, y - 1); ctx.lineTo(x - 14, y - 1); ctx.closePath(); ctx.fill();
 }
-function goHome() { try { window.HN_backupHousehold(); } catch (e) {} location.href = window.HN_HOME; }
+function goHome() { location.replace(window.HN_HOME); } /* nothing to save here: the game saves as you play. replace(): Back never returns to an old page */
 function drawStatsIcon() {
   const x = W - 34, y = H - 34;
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.9; /* Heat Games: was 0.35, too faint to find */
   ctx.fillStyle = 'rgba(30,42,68,0.6)'; ctx.beginPath(); ctx.arc(x, y, 20, 0, 7); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x - 8, y + 7); ctx.lineTo(x - 8, y - 2); ctx.moveTo(x, y + 7); ctx.lineTo(x, y - 7); ctx.moveTo(x + 8, y + 7); ctx.lineTo(x + 8, y - 4); ctx.stroke();
@@ -7900,7 +7902,7 @@ window.addEventListener('keydown', e => {
   if (mode === 'trophies') { trophiesKey(k); return; } /* v77 */
   if (mode === 'title' && k === 't' && trophyBtn) { openTrophies(); return; }
   if (mode === 'title' && k === 'c' && slimeBtn) { openChapters(); return; }
-  if (mode === 'title' && k === 'h' && window.HN_HOME && !testCfg) { goHome(); return; } /* Heat Games */
+  if (mode === 'title' && k === 'h' && !e.metaKey && !e.ctrlKey && !e.altKey && window.HN_HOME && !testCfg) { goHome(); return; } /* Heat Games */
   if (mode === 'title') { if (k === ' ' || k === 'enter') playPressed(); else if (k === 'd') openDojo('title'); return; }
   if (mode === 'stats') { if (k === 'c') { calmByKey(); return; } if (k === 'escape' || k === ' ' || k === 'enter') { mode = 'title'; modeT = 0; } return; }
   if (mode === 'over') { if (modeT > 1 && (k === ' ' || k === 'enter')) overPlay(); return; }
@@ -7921,6 +7923,10 @@ window.addEventListener('keydown', e => {
   if (k === 'f') { btnPress.fire = 0.14; fireHeldPid = 'kbd'; fireLaser(); }
 });
 window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); if ((k === 'f' || k === ' ' || k === 'enter') && fireHeldPid === 'kbd') fireHeldPid = null; if (k === 'a' || k === 'arrowleft') moveKeys.l = false; if (k === 'd' || k === 'arrowright') moveKeys.r = false; if ((k === ' ' || k === 'arrowup' || k === 'w') && jumpPid === null) jumpHeld = false; });
+window.addEventListener('storage', e => { if (e.key === 'hoopninja-household' && e.newValue) window.HN_stale = true; }); /* Heat Games: another window saved */
+const hnFreshStart = () => { window.HNLS.setItem = () => {}; location.reload(); };
+window.addEventListener('pageshow', e => { if (e.persisted) hnFreshStart(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && window.HN_stale && mode !== 'play' && !document.getElementById('hnCheck')) hnFreshStart(); });
 window.HN_pause = () => { try { if (mode === 'play' && !paused) doPause(); } catch (e) {} }; /* offline copy: the offline check panel pauses a run */
 /* offline copy: backup file of every ninja (tools/backup.js). Only saves the ninja being played if it really changed, so an
    untouched ninja keeps its date and 'the newer copy wins' stays fair between devices. */
@@ -9878,7 +9884,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { c3K
       var r = window.HN_parseBackup(text);
       if (r.error) { note(r.error, '#FFB36B'); return; }
       var plan = window.HN_planRestore(window.HN_backupHousehold(), r.household, window.HN_mergeHouseholds);
-      if (plan.tooMany) { note('That backup would make ' + plan.count + ' ninjas on this device, and the most is 6. Delete a ninja first (PLAYER menu, then EDIT), then load it again.', '#FFB36B'); return; }
+      if (plan.tooMany) { note('That backup would make ' + plan.count + ' ninjas on this device, and the most is 6. Nothing was changed. Load it on a device or a Home Screen icon with fewer ninjas.', '#FFB36B'); return; }
       window.HN_adoptHousehold(plan.merged);
       restored = true;
       note('\u2713 Loaded the backup' + (r.made ? ' from ' + new Date(r.made).toLocaleDateString() : '') + ':', '#7CF29A');

@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.0.0', HASH = '974eb1e020';
+const RELEASE = '1.0.0', HASH = 'ad1a7d03eb';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -12,17 +12,17 @@ const FILES = {
  "hoop-ninja/fonts/lilita-one-latin.woff2": "8d6cd0f29873",
  "hoop-ninja/icon-192.png": "38c84494aedb",
  "hoop-ninja/icon-512.png": "2f7a0e424650",
- "hoop-ninja/index.html": "cea4b510cb1e",
+ "hoop-ninja/index.html": "c5f821799991",
  "hoop-ninja/manifest.webmanifest": "85f75f3cd822",
  "hoop-ninja/three.module.min.js": "08fd7545d13d",
  "icon-192.png": "d43a82639c3f",
  "icon-512.png": "f4a8556d2735",
- "index.html": "7aca6949cd1d",
+ "index.html": "a79c1a01745a",
  "lanternfall/apple-touch-icon.png": "8d4a35454784",
  "lanternfall/icon-192.png": "7cf719fd6a21",
  "lanternfall/icon-512.png": "6718203b1c73",
- "lanternfall/index.html": "9412d53a20c7",
- "lanternfall/lanternfall.js": "bf21d13585a0",
+ "lanternfall/index.html": "9aa2b9457f59",
+ "lanternfall/lanternfall.js": "9c441ddb960d",
  "lanternfall/manifest.webmanifest": "e22018fe7c02",
  "manifest.webmanifest": "717a382c1012"
 };
@@ -60,12 +60,18 @@ async function fetchOrCopy(p, hash, have) {
 }
 self.addEventListener('install', e => { // all or nothing: every file is ready before any is saved, so an update cut short changes nothing
   e.waitUntil((async () => {
-    const have = await older();
+    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE && !(await (await caches.open(k)).match(at(MARK)))) await caches.delete(k); // left by a download that was cut short
+    const have = await older(), again = !!(await (await caches.open(CACHE)).match(at(MARK)));
     const got = await Promise.all(Object.keys(FILES).map(async p => [p, await fetchOrCopy(p, FILES[p], have)]));
-    const c = await caches.open(CACHE);
-    for (const p in EXTRAS) if (have[p] && have[p].hash === EXTRAS[p]) { const r = await have[p].c.match(at(p)); if (r) await c.put(at(p), r); }
-    await Promise.all(got.map(([p, r]) => c.put(at(p), r)));
-    await c.put(at(MARK), new Response(JSON.stringify(Object.assign({}, FILES, EXTRAS)), { headers: { 'Content-Type': 'application/json' } }));
+    try {
+      const c = await caches.open(CACHE);
+      await Promise.all(got.map(([p, r]) => c.put(at(p), r)));
+      await c.put(at(MARK), new Response(JSON.stringify(Object.assign({}, FILES, EXTRAS)), { headers: { 'Content-Type': 'application/json' } }));
+    } catch (err) { if (!again) await caches.delete(CACHE); throw err; } // no room: leave nothing half-saved, the version before keeps working
+    try { // the movie last: if there's no room for it, the games are still saved
+      const c = await caches.open(CACHE);
+      for (const p in EXTRAS) if (have[p] && have[p].hash === EXTRAS[p]) { const r = await have[p].c.match(at(p)); if (r) await c.put(at(p), r); }
+    } catch (err) {}
     await self.skipWaiting();
   })());
 });
@@ -113,7 +119,7 @@ self.addEventListener('fetch', e => {
   if (req.headers.has('range')) e.respondWith(saved(p).then(hit => hit ? piece(req, hit) : fetch(req))); // iPad Safari asks for a movie in pieces
   else e.respondWith(saved(p).then(hit => hit || fetch(req)));
 });
-const saved = p => p ? caches.open(CACHE).then(c => c.match(at(p))) : Promise.resolve(undefined);
+const saved = p => p ? caches.open(CACHE).then(c => c.match(at(p))).catch(() => undefined) : Promise.resolve(undefined);
 
 async function piece(req, res) { // a 206 'partial content' answer for a Range request, cut from the saved file
   const blob = await res.blob(), size = blob.size, m = /^bytes=(\d*)-(\d*)$/.exec((req.headers.get('range') || '').trim());

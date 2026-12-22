@@ -1,7 +1,7 @@
 # How the offline Hoop Ninja is built
 
 - Source: the claude.ai artifact's `index.html` (slug 6446e5c1-4f88-4c01-a4d3-e553e04acf7e). v83 = sha256 63b75967...
-- `tools/seed.json`: the progress a brand-new device starts with (the ADEM ninja, Dec 19 2026).
+- `tools/seed.json`: the progress the preview starts with (the ADEM ninja, Dec 19 2026). Heat Games starts a new device empty (`HN_NO_SEED`).
 - `tools/build.py SRC tools/seed.json OUT --target root|preview --version vN`
   - root: writes `hoop-ninja/index.html` (the live game).
   - preview: writes a full copy into `api/preview/` (own saves `hnpreview-*`, own offline cache, PREVIEW icon).
