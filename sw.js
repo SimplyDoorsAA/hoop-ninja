@@ -1,51 +1,125 @@
-/* Hoop Ninja offline copy: keeps every file on the device so the game plays with no internet.
-   Built by tools/build.py from tools/sw.template.js. A new VERSION makes devices pick up the new copy the next time they're online. */
-const VERSION = 'v5';
-const PREFIX = 'hoop-ninja-offline-';
-const CACHE = PREFIX + VERSION;
-const FILES = ['./', 'index.html', 'three.module.min.js', 'fonts/lilita-one-latin.woff2', 'fonts/lilita-one-latin-ext.woff2',
-               'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
-const EXTRAS = ['intro.mp4']; // nice to have: if the 6 MB movie can't download, the game still saves and the story cards play instead
-const SCOPE_PATH = () => new URL(self.registration.scope).pathname;
+/* Heat Games: keeps every game on the device so they all play with no internet.
+   Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
+const RELEASE = '1.0.0', HASH = 'b171478f8c';
+const FILES = {
+ "apple-touch-icon.png": "f3f043dde26a",
+ "art/hoop-ninja.jpg": "11ca3efbc840",
+ "art/lanternfall.jpg": "f4de624d4e46",
+ "fonts/lilita-one-latin-ext.woff2": "159522b82d65",
+ "fonts/lilita-one-latin.woff2": "8d6cd0f29873",
+ "hoop-ninja/apple-touch-icon.png": "ecd86d7abc58",
+ "hoop-ninja/fonts/lilita-one-latin-ext.woff2": "159522b82d65",
+ "hoop-ninja/fonts/lilita-one-latin.woff2": "8d6cd0f29873",
+ "hoop-ninja/icon-192.png": "38c84494aedb",
+ "hoop-ninja/icon-512.png": "2f7a0e424650",
+ "hoop-ninja/index.html": "205515d851b3",
+ "hoop-ninja/manifest.webmanifest": "85f75f3cd822",
+ "hoop-ninja/three.module.min.js": "08fd7545d13d",
+ "icon-192.png": "d43a82639c3f",
+ "icon-512.png": "f4a8556d2735",
+ "index.html": "e754122ad9c6",
+ "lanternfall/apple-touch-icon.png": "8d4a35454784",
+ "lanternfall/icon-192.png": "7cf719fd6a21",
+ "lanternfall/icon-512.png": "6718203b1c73",
+ "lanternfall/index.html": "c4ea1b973f50",
+ "lanternfall/lanternfall.js": "9c441ddb960d",
+ "lanternfall/manifest.webmanifest": "e22018fe7c02",
+ "manifest.webmanifest": "717a382c1012"
+};
+const EXTRAS = {"hoop-ninja/intro.mp4": "7c66c4dc0a45"}; // nice to have: if Hoop Ninja's 6 MB movie can't download, everything else is still saved
+const SCOPE = new URL(self.registration.scope).pathname;
+const PREFIX = 'heat-games' + SCOPE + '@', CACHE = PREFIX + HASH; // the folder is in the name, so a copy at another address is never touched
+const MARK = '__files.json'; // each saved copy lists its files, so an update only downloads what changed
+const at = p => new URL(p, self.registration.scope).href;
+const LEGACY = 'hoop-ninja-offline-'; // the saved copy from before Heat Games, when Hoop Ninja was the whole site
 
-// a file only counts if it came straight from this site: no redirect (a hotel or airport Wi-Fi sign-in page) and no error
-const get = f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (!r || !r.ok || r.redirected) throw new Error('bad download: ' + f); return r; });
-self.addEventListener('install', e => { // all or nothing: every file downloads before any is saved, and the page (6.9 MB) downloads once
-  const all = Promise.all(FILES.filter(f => f !== './').map(f => get(f).then(r => [f, r])));
-  e.waitUntil(all.then(got => caches.open(CACHE).then(c => Promise.all(got.flatMap(([f, r]) =>
-    f === 'index.html' ? [c.put('index.html', r.clone()), c.put('./', r)] : [c.put(f, r)]))))
-    .then(() => self.skipWaiting()));
+// a file only counts if it came straight from this site (no Wi-Fi sign-in page) and is exactly the file this version was built with
+async function get(p, hash) {
+  const r = await fetch(new Request(at(p) + '?h=' + hash, { cache: 'reload' }));
+  if (!r || !r.ok || r.redirected) throw new Error('bad download: ' + p);
+  if (self.crypto && crypto.subtle) {
+    const d = new Uint8Array(await crypto.subtle.digest('SHA-256', await r.clone().arrayBuffer()));
+    const got = Array.from(d.slice(0, 6), b => b.toString(16).padStart(2, '0')).join('');
+    if (got !== hash) throw new Error('not this version yet: ' + p);
+  }
+  return r;
+}
+async function older() { // what earlier saved copies of this same site already hold
+  const have = {};
+  for (const k of await caches.keys()) {
+    if (!k.startsWith(PREFIX) || k === CACHE) continue;
+    const c = await caches.open(k), m = await c.match(at(MARK)); if (!m) continue;
+    let list = {}; try { list = await m.json(); } catch (e) {}
+    for (const p in list) have[p] = { hash: list[p], c };
+  }
+  return have;
+}
+async function fetchOrCopy(p, hash, have) {
+  if (have[p] && have[p].hash === hash) { const r = await have[p].c.match(at(p)); if (r) return r; }
+  return get(p, hash);
+}
+self.addEventListener('install', e => { // all or nothing: every file is ready before any is saved, so an update cut short changes nothing
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE && !(await (await caches.open(k)).match(at(MARK)))) await caches.delete(k); // left by a download that was cut short
+    const have = await older(), again = !!(await (await caches.open(CACHE)).match(at(MARK)));
+    const got = await Promise.all(Object.keys(FILES).map(async p => [p, await fetchOrCopy(p, FILES[p], have)]));
+    try {
+      const c = await caches.open(CACHE);
+      await Promise.all(got.map(([p, r]) => c.put(at(p), r)));
+      await c.put(at(MARK), new Response(JSON.stringify(Object.assign({}, FILES, EXTRAS)), { headers: { 'Content-Type': 'application/json' } }));
+    } catch (err) { if (!again) await caches.delete(CACHE); throw err; } // no room: leave nothing half-saved, the version before keeps working
+    try { // the movie last: if there's no room for it, the games are still saved
+      const c = await caches.open(CACHE);
+      for (const p in EXTRAS) if (have[p] && have[p].hash === EXTRAS[p]) { const r = await have[p].c.match(at(p)); if (r) await c.put(at(p), r); }
+    } catch (err) {}
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) {
+      if (k.startsWith(PREFIX) && k !== CACHE) await caches.delete(k);
+      else if (k.startsWith(LEGACY)) { // only clears files saved from this same address; a Hoop Ninja saved from another address keeps working
+        const c = await caches.open(k); let left = 0;
+        for (const r of await c.keys()) { if (new URL(r.url).pathname.startsWith(SCOPE)) await c.delete(r); else left++; }
+        if (!left) await caches.delete(k);
+      }
+    }
+    await self.clients.claim();
+    extras(); // the movie downloads after the games are ready, without holding them up
+  })());
 });
 
-self.addEventListener('activate', e => { // only ever clears this copy's own older caches
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()).then(() => { extras(); })); // the movie downloads after the game is ready, without holding it up
-});
+const OFFLINE_PAGE = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<title>Heat Games</title><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1c0f1d;color:#fff;font:20px system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box">' +
+  '<main><h1 style="font-size:28px">Heat Games isn\'t saved on this device yet</h1><p>Connect to Wi-Fi and open it again. After that the games play with no internet.</p></main></html>';
 
-const OFFLINE_PAGE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>Hoop Ninja</title><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1E2A44;color:#fff;font:20px system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box">' +
-  '<main><h1 style="font-size:28px">Hoop Ninja isn\'t saved on this device yet</h1><p>Connect to Wi-Fi and open it again. After that it plays with no internet.</p></main>';
-
+function fileFor(rel, navigate) { // the saved file an address means, or null
+  if (navigate && (rel === '' || rel.endsWith('/'))) rel += 'index.html';
+  if (rel in FILES || rel in EXTRAS) return rel;
+  if (!navigate && 'hoop-ninja/' + rel in Object.assign({}, FILES, EXTRAS)) return 'hoop-ninja/' + rel; // a Hoop Ninja left open from before Heat Games still finds its files
+  return null;
+}
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url), scope = SCOPE_PATH();
-  if (url.origin !== location.origin || !url.pathname.startsWith(scope)) return;
-  if (url.pathname.slice(scope.length).startsWith('api/')) return; // the home-server save API isn't part of this copy
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE)) return;
+  const rel = url.pathname.slice(SCOPE.length);
+  if (rel.startsWith('api/') || rel.includes('/api/')) return; // test copies and a home server's save API aren't part of this
   if (req.mode === 'navigate') {
-    e.respondWith(caches.open(CACHE).then(c => c.match('index.html')).then(r => r || fetch(req))
+    if (rel + '/index.html' in FILES) { e.respondWith(Response.redirect(at(rel + '/') + url.search, 302)); return; } // "/lanternfall" -> "/lanternfall/"
+    const p = fileFor(rel, true);
+    e.respondWith(saved(p).then(r => r || fetch(req))
       .catch(() => new Response(OFFLINE_PAGE, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
     return;
   }
-  if (req.headers.has('range')) { // the intro movie: iPad Safari asks for it in pieces, so answer each piece from the saved copy
-    e.respondWith(caches.open(CACHE).then(c => c.match(req.url, { ignoreSearch: true })).then(hit => hit ? piece(req, hit) : fetch(req)));
-    return;
-  }
-  e.respondWith(caches.open(CACHE).then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
-    if (res && res.ok && res.type === 'basic' && !req.headers.has('range')) c.put(req, res.clone());
-    return res;
-  }))));
+  const p = fileFor(rel, false);
+  if (!p) return;
+  if (req.headers.has('range')) e.respondWith(saved(p).then(hit => hit ? piece(req, hit) : fetch(req))); // iPad Safari asks for a movie in pieces
+  else e.respondWith(saved(p).then(hit => hit || fetch(req)));
 });
+const saved = p => p ? caches.open(CACHE).then(c => c.match(at(p))).catch(() => undefined) : Promise.resolve(undefined);
 
 async function piece(req, res) { // a 206 'partial content' answer for a Range request, cut from the saved file
   const blob = await res.blob(), size = blob.size, m = /^bytes=(\d*)-(\d*)$/.exec((req.headers.get('range') || '').trim());
@@ -56,23 +130,22 @@ async function piece(req, res) { // a 206 'partial content' answer for a Range r
   return new Response(blob.slice(start, end + 1), { status: 206, statusText: 'Partial Content', headers: { 'Content-Type': res.headers.get('Content-Type') || 'video/mp4',
     'Content-Range': 'bytes ' + start + '-' + end + '/' + size, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
 }
-// the intro movie, after the game itself is saved; a failed download is fine (heal tries again later)
 let extrasP = null; // one movie download at a time
-const extras = () => extrasP || (extrasP = caches.open(CACHE).then(c => Promise.all(EXTRAS.map(f => c.match(new Request(f))
-  .then(hit => hit || get(f).then(r => c.put(f, r)).catch(() => {}))))).catch(() => {}).then(() => { extrasP = null; }));
+const extras = () => extrasP || (extrasP = caches.open(CACHE).then(c => Promise.all(Object.keys(EXTRAS).map(p => c.match(at(p))
+  .then(hit => hit || get(p, EXTRAS[p]).then(r => c.put(at(p), r)).catch(() => {}))))).catch(() => {}).then(() => { extrasP = null; }));
 async function status() {
-  const c = await caches.open(CACHE), missing = [], extrasMissing = [];
-  for (const f of FILES) if (!(await c.match(new Request(f)))) missing.push(f);
-  for (const f of EXTRAS) if (!(await c.match(new Request(f)))) extrasMissing.push(f);
-  return { version: VERSION, total: FILES.length, have: FILES.length - missing.length, missing, extrasMissing };
+  const c = await caches.open(CACHE), missing = [], extrasMissing = [], all = Object.keys(FILES);
+  for (const p of all) if (!(await c.match(at(p)))) missing.push(p);
+  for (const p in EXTRAS) if (!(await c.match(at(p)))) extrasMissing.push(p);
+  return { version: RELEASE, total: all.length, have: all.length - missing.length, missing, extrasMissing };
 }
 async function heal() {
   const c = await caches.open(CACHE);
-  for (const f of (await status()).missing) { try { const r = await get(f === './' ? 'index.html' : f); await c.put(f, r); } catch (err) {} }
+  for (const p of (await status()).missing) { try { await c.put(at(p), await get(p, FILES[p])); } catch (err) {} }
   await extras();
   return status();
 }
-self.addEventListener('message', e => { // the page asks: is everything saved? / download what's missing
+self.addEventListener('message', e => { // a page asks: is everything saved? / download what's missing
   const port = e.ports && e.ports[0], type = e.data && e.data.type;
   if (!port || (type !== 'status' && type !== 'heal')) return;
   e.waitUntil((type === 'heal' ? heal() : status()).then(s => port.postMessage(s), err => port.postMessage({ error: String(err) })));

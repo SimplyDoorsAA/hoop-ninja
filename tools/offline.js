@@ -37,7 +37,7 @@
 
   /* ---- offline setup ---- */
   var reg = null, swOk = 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
-  var myUrl = ''; try { myUrl = new URL('sw.js', location.href).href; } catch (e) {}
+  var myUrl = ''; try { myUrl = new URL(window.HN_SW || 'sw.js', location.href).href; } catch (e) {}
   var hadMine = swOk && navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL === myUrl;
   var lastStatus = null;
   function ask(type) { // talk to this copy's own offline helper (never another copy's)
@@ -64,7 +64,7 @@
     return healP;
   };
   if (swOk) {
-    navigator.serviceWorker.register('sw.js').then(function (r) {
+    navigator.serviceWorker.register(window.HN_SW || 'sw.js', window.HN_SW ? { scope: window.HN_SW_SCOPE } : undefined).then(function (r) {
       reg = r;
       try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
       return navigator.serviceWorker.ready;
@@ -79,7 +79,7 @@
     }).catch(function () {});
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       var c = navigator.serviceWorker.controller;
-      if (hadMine && c && c.scriptURL === myUrl) toast('Hoop Ninja updated \u2713 Reopen it to play the new version.', 10000);
+      if (hadMine && c && c.scriptURL === myUrl) toast((window.HN_SW ? 'Heat Games' : 'Hoop Ninja') + ' updated \u2713 Reopen it to play the new version.', 10000);
       hadMine = !!(c && c.scriptURL === myUrl);
     });
   } else window.HN_OFFLINE = 'none';
@@ -220,7 +220,7 @@
       var r = window.HN_parseBackup(text);
       if (r.error) { note(r.error, '#FFB36B'); return; }
       var plan = window.HN_planRestore(window.HN_backupHousehold(), r.household, window.HN_mergeHouseholds);
-      if (plan.tooMany) { note('That backup would make ' + plan.count + ' ninjas on this device, and the most is 6. Delete a ninja first (PLAYER menu, then EDIT), then load it again.', '#FFB36B'); return; }
+      if (plan.tooMany) { note('That backup would make ' + plan.count + ' ninjas on this device, and the most is 6. Nothing was changed. Load it on a device or a Home Screen icon with fewer ninjas.', '#FFB36B'); return; }
       window.HN_adoptHousehold(plan.merged);
       restored = true;
       note('\u2713 Loaded the backup' + (r.made ? ' from ' + new Date(r.made).toLocaleDateString() : '') + ':', '#7CF29A');
