@@ -2,7 +2,7 @@
 
     python3 tools/build.py ARTIFACT_INDEX_HTML tools/seed.json OUTDIR --target root|preview --version v2
 
-root    -> writes index.html, sw.js, manifest.webmanifest into OUTDIR (the repo root; the other files are already there).
+root    -> writes index.html into OUTDIR (hoop-ninja/; the other files are already there). Then run tools/build_sw.py: Heat Games has one sw.js for every game.
 preview -> writes a complete, self-contained copy into OUTDIR (api/preview/): its own saves ('hnpreview-*' keys),
            its own offline cache ('hoop-ninja-preview-*'), its own home-screen name and icon.
 Why 'api/preview': the live sw.js (v1) skips every address with '/api/' in it, so it never touches the preview.
@@ -10,7 +10,7 @@ Why 'api/preview': the live sw.js (v1) skips every address with '/api/' in it, s
 import argparse, json, os, re, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(HERE)
+REPO = os.path.join(os.path.dirname(HERE), 'hoop-ninja')  # Hoop Ninja's folder inside Heat Games
 STATIC = ['three.module.min.js', 'fonts/lilita-one-latin.woff2', 'fonts/lilita-one-latin-ext.woff2']
 ICONS = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
 
@@ -206,6 +206,11 @@ i = html.find('</head>')  # the claude.ai wrapper closes <head> on line 1: put t
 assert 0 < i < 2000 and html.find('<script') > i
 html = html[:i] + head + html[i:]
 
+if not PREVIEW:
+    sys.path.insert(0, HERE)
+    import heat_edits
+    html = heat_edits.apply(html)  # house button, one offline helper for all of Heat Games
+
 # ---- 4. end of page: offline setup, status, update notice, offline check panel ----
 foot = open(os.path.join(HERE, 'backup.js'), encoding='utf-8').read() + open(os.path.join(HERE, 'offline.js'), encoding='utf-8').read()
 end = '</body></html>'
@@ -221,10 +226,11 @@ assert hashlib.sha256(open(a.intro, 'rb').read()).hexdigest().startswith('7c66c4
 if os.path.abspath(a.intro) != os.path.abspath(os.path.join(a.out, 'intro.mp4')): shutil.copyfile(a.intro, os.path.join(a.out, 'intro.mp4'))
 open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8').write(html)
 
-# ---- 5. sw.js and manifest ----
-sw = open(os.path.join(HERE, 'sw.template.js'), encoding='utf-8').read()
-sw = sw.replace('__VERSION__', a.version).replace('__PREFIX__', 'hoop-ninja-preview-' if PREVIEW else 'hoop-ninja-offline-')
-open(os.path.join(a.out, 'sw.js'), 'w', encoding='utf-8').write(sw)
+# ---- 5. sw.js and manifest (preview only; the live copy uses Heat Games' own sw.js) ----
+if PREVIEW:
+  sw = open(os.path.join(HERE, 'sw.template.js'), encoding='utf-8').read()
+  sw = sw.replace('__VERSION__', a.version).replace('__PREFIX__', 'hoop-ninja-preview-')
+  open(os.path.join(a.out, 'sw.js'), 'w', encoding='utf-8').write(sw)
 man = {
     "id": "./" if not PREVIEW else "./?app=hoop-ninja-preview",
     "name": title, "short_name": 'HN Preview' if PREVIEW else 'Hoop Ninja',

@@ -1,13 +1,29 @@
-# Hoop Ninja (offline copy)
+# Heat Games
 
-A copy of the Hoop Ninja game (claude.ai artifact, v83 build) that installs on an iPad or iPhone home screen and plays with no internet.
+One main page where you pick a game. Everything is saved on the device, so it all plays with no internet.
 
-- `sw.js` keeps every file on the device. It is built by `tools/build.py`; every release gets a new `VERSION`.
-- `three.module.min.js` is three.js 0.170.0 (from npm), used instead of the cdnjs copy.
-- `fonts/` holds the Lilita One font (from Google Fonts), used instead of the Google Fonts link.
-- The intro movie (intro.mp4) is saved after the game files; if it can't download, the game still works and skips it.
-- On a device's first launch it starts with the progress copied from the claude.ai version's saves; newer progress on the device always wins. Saves stay on the device only (no cloud sync in this copy).
-- v2: the save badge reads "✓ SAVED HERE · PLAYS OFFLINE" once everything is on the device; tap it on the GROWN-UPS screen (or open the link with `#check`) for the Offline check. A missing file is downloaded again automatically when online.
-- v3: every chapter can be picked on CHAPTERS; Offline check has "Backup of all ninjas" (save or load a backup file).
-- v4: the intro movie is back and plays offline.
-- `api/preview/` is a test copy with its own saves. How it's built and tested: `tools/README.md`.
+- `index.html` the main page. The list of games is near the top of its script (`GAMES`).
+- `hoop-ninja/` Hoop Ninja (the offline copy of the claude.ai game, v83). How it is built: `tools/README.md`.
+- `lanternfall/` Lanternfall, which began as a tab in the PoE 2 leveling companion. Design notes: `docs/LANTERNFALL_DESIGN.md`.
+- `sw.js` the one offline helper for every game. **Never edit it by hand**: run `python3 tools/build_sw.py` after any change.
+- `VERSION` the number shown under "For grown-ups". Raise it for each release.
+- `api/preview/` the older Hoop Ninja test copy, with its own saves.
+
+## Add a game
+1. Put it in its own folder with its own `index.html`. Use only addresses inside the folder, and save keys that start with the game's name.
+2. In its page, register the shared helper: `navigator.serviceWorker.register('../sw.js', { scope: '../' })`.
+3. Add one entry to `GAMES` in `index.html` and a picture in `art/`, add the folder to `PARTS` in `tools/build_sw.py`, then run it.
+
+## Saves
+Saves stay on the device, in the browser's storage: `hoopninja-*` and `lanternfall_*`. All pages on this site share it, so the games also see saves made at the old
+Hoop Ninja address or in the leveling app, but only inside the same browser or the same Home Screen icon. Each Home Screen icon has its own storage.
+Hoop Ninja moves by backup file (`hoop-ninja/#check`), Lanternfall by save code (`lanternfall/#move`).
+
+## Tests
+`sh tests/run-all.sh`. The browser tests (`tests/webkit/e2e.py`) use WebKitGTK, the same engine family as iPad Safari.
+
+## Release and undo
+- Merge to `main`; GitHub Pages publishes it. Devices update the next time they open Heat Games online.
+- Undo: revert the merge, raise `VERSION`, run `tools/build_sw.py`, push.
+- The site before Heat Games was commit `89aa543` (Hoop Ninja v5 in the main folder). It works at the same address or a renamed one. To go all the way back, put those files
+  back with a new `VERSION` in that `sw.js`, so devices notice.

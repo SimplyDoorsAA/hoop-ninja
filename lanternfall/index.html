@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lanternfall</title>
+<meta name="description" content="A small action game of light, loot and lanterns. Plays with no internet.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lanternfall">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b121c">
+<style>
+*{box-sizing:border-box}
+html{background:#070c14;color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:#e6eef5;font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1100px 420px at 50% -120px,rgba(255,181,71,.16),transparent 70%),#070c14;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+header{max-width:980px;margin:0 auto 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 16px 8px 10px;color:#e6eef5;text-decoration:none;font-weight:700;border:1px solid #2b4560;border-radius:12px;background:#152131}
+.home:hover{border-color:#4fd1b5}
+.home:focus-visible{outline:3px solid #ffb547;outline-offset:2px}
+#off{margin:0;color:#a9bccd;font-size:.875rem;text-align:right}
+#msg{max-width:980px;margin:24px auto;color:#a9bccd}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="../"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-5h4v5h5v-8h3z" fill="#ffb547"/></svg>Heat Games</a>
+  <p id="off" role="status"></p>
+</header>
+<main id="game"><p id="msg">Opening Lanternfall…</p></main>
+<script src="lanternfall.js"></script>
+<script>
+(function () {
+  var L = window.Lanternfall;
+  if (!L || !L.mounted) { document.getElementById('msg').textContent = 'The game didn’t load. Check your internet, then open this page again.'; }
+  else {
+    L.mount(document.getElementById('game'), { version: L.VERSION });
+    if (location.hash === '#move') L.openMove();
+    window.addEventListener('hashchange', function () { if (location.hash === '#move') L.openMove(); });
+  }
+  /* one offline helper for all of Heat Games (sw.js in the main folder) */
+  if (!('serviceWorker' in navigator)) return;
+  var off = document.getElementById('off'), had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('../sw.js', { scope: '../' }).then(function () {
+    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+    return navigator.serviceWorker.ready;
+  }).then(function (r) {
+    var ch = new MessageChannel();
+    ch.port1.onmessage = function (e) { var s = e.data; if (s && s.total && s.have === s.total) off.textContent = 'Saved here. Plays offline.'; };
+    if (r.active) r.active.postMessage({ type: 'status' }, [ch.port2]);
+  }).catch(function () {});
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (had) off.textContent = 'Heat Games updated. Reopen it to play the new version.'; had = true; });
+})();
+</script>
+</body>
+</html>
