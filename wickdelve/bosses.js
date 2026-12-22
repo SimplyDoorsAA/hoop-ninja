@@ -191,3 +191,64 @@ export class Bellwright extends Mob {
     this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.25);
   }
 }
+
+/* ---------- the Silt Eel: it lives under four drain grates. A grate rattles and a circle fills, then it bursts up there.
+   While it is up you can hit it. It sprays brine along a warned line and leaves slick silt that slows you, then dives for another grate ---------- */
+export const EEL = { r: 0.8, hp: 1900, under: 1.5, reach: 1.7, burst: 14, up: 4.4, sprayWarn: 0.75, sprayLen: 8, sprayWide: 1.5, spray: 10, siltR: 1.4, siltFor: 6, slow: 0.25 };
+const eelA = C(0x3f7f8a), eelB = C(0x1c3a44), eelC = C(0xbfe6d8);
+let eelKit = null;
+function makeEel() {
+  const B = new Shape();   // a thick neck rising from the grate, bending forward to a wedge head
+  const mid = u => [0, u * 2.1, 0.55 * Math.sin(u * 1.9) * u];
+  B.grid(22, 14, (u, v) => { const [x, y, z] = mid(u), a = v * PI * 2 + PI, w = mix(0.5, 0.34, u) * (1 + 0.05 * Math.sin(u * 30)), belly = Math.cos(a) > 0.5; return [x + Math.sin(a) * w, y, z + Math.cos(a) * w * 0.9, belly ? lerp(eelC, eelA, 0.35) : lerp(eelB, eelA, 0.3 + 0.7 * u).multiplyScalar(0.9 + 0.15 * Math.sin(u * 40))]; }, true);
+  const [hx, hy, hz] = mid(1); B.ball(hx, hy + 0.1, hz + 0.25, 0.4, 0.3, 0.58, (u, v) => lerp(eelA, eelB, u * 0.7), 9, 14);
+  B.ball(hx, hy - 0.08, hz + 0.45, 0.3, 0.12, 0.42, () => eelC.clone().multiplyScalar(0.8), 6, 12);   // the pale jaw
+  for (let i = 0; i < 6; i++) { const u = 0.25 + i * 0.12, [x, y, z] = mid(u); B.horn([[x, y, z - 0.38], [x, y + 0.1, z - 0.62], [x, y + 0.3, z - 0.7]], 0.07, () => eelC.clone().lerp(eelA, 0.5), 5); }   // a row of back fins
+  return { body: B.done(), head: [hx, hy, hz], grate: new T.BoxGeometry(1.5, 0.05, 1.5), bar: new T.BoxGeometry(1.5, 0.07, 0.09) };
+}
+export class SiltEel extends Mob {
+  constructor(scene, calm) {
+    super(scene, calm, EEL, 3.1, 0.35); const k = eelKit = eelKit || makeEel(); this.boss = true; this.name = 'The Silt Eel'; this.push = 0; this.glow = 0.05;
+    this.part(k.body, this.bod); this.eyeM = new T.MeshBasicMaterial({ color: 0xfff0a0, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, k.head[0] + x * 0.26, k.head[1] + 0.2, k.head[2] + 0.5, this.eyeM).scale.set(0.07, 0.08, 0.06);
+    const dark = new T.MeshStandardMaterial({ color: 0x0c1014, roughness: 0.9 }), iron = new T.MeshStandardMaterial({ color: 0x4a4f58, roughness: 0.5, metalness: 0.6 });
+    this.grates = [[-6.5, -0.8], [6, -3.6], [-5.5, 4.2], [4.8, 5], [1.2, -4.4], [1.6, 2.2]].map(([x, z]) => { const g = new T.Group(); g.add(new T.Mesh(k.grate, dark)); for (let i = -2; i <= 2; i++) { const q = new T.Mesh(k.bar, iron); q.position.set(0, 0.03, i * 0.3); g.add(q); } g.position.set(x, 0.02, z); g.visible = false; scene.add(g); return { g, x, z }; });
+    this.ring = this.disc(0x8fe0d0, 0xd0fff4); this.path = this.lane(0x8fe0d0);
+    this.silt = [0, 1, 2, 3].map(() => { const d = this.disc(0x6fd0b8, 0x2f6a64); d.q[1].material.opacity = 0.42; return { d, t: 0, x: 0, z: 0 }; });
+  }
+  quiet() { this.ring.visible = this.path.visible = false; for (const s of this.silt) { s.t = 0; s.d.visible = false; } }
+  gone() { super.gone(); this.quiet(); for (const g of this.grates) g.g.visible = false; }
+  fell() { this.quiet(); }
+  dive(w, first) {   // go under and choose the next grate: one near the hero, never the same one twice
+    const P = w.P, ok = this.grates.filter(g => g !== this.at && !w.blocked(g.x, g.z, 0.9)).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); this.at = ok[Math.min(ok.length - 1, (first ? 1 : 0) + (Math.random() * 2 | 0))] || this.grates[0];
+    this.x = this.at.x; this.z = this.at.z; this.dug = true; this.set('rise', EEL.under + (first ? 0.8 : 0)); this.kx = this.kz = 0;
+  }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.called = false; this.at = null; this.quiet(); for (const g of this.grates) g.g.visible = true; this.first = true; this.dug = true; }
+  step(dt, w) {
+    if (!this.on) return; if (this.first) { this.first = false; this.dive(w, true); }
+    const { P, d, off } = this.tick(dt, w), s = this.state, mad = this.hp < this.top * 0.4; this.kx = this.kz = 0;
+    for (const o of this.silt) if (o.t > 0) { o.t -= dt; if (!P.down && Math.hypot(P.x - o.x, P.z - o.z) < EEL.siltR) w.slowFor(EEL.slow); }
+    if (s === 'die') { if (this.st <= 0) this.gone(); }
+    else if (s === 'rise') { if (this.st <= 0) { this.dug = false; w.slam(this.x, this.z); w.cloud(this.x, this.z, EEL.reach, 0x8fe0d0); if (d < EEL.reach) w.hurt(EEL.burst, this.x, this.z, 9); this.face = Math.atan2(P.x - this.x, P.z - this.z); this.set('up', EEL.up * (mad ? 0.8 : 1)); this.cd = 0.7; this.sprays = mad ? 3 : 2; } }
+    else if (s === 'up') {
+      this.face += clamp(off, -2.5 * dt, 2.5 * dt);
+      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('soot', this.x + sd * 2, this.z); w.tell('The Silt Eel calls its Sootwings!'); }
+      if (this.st <= 0) this.dive(w); else if (!w.calmDown && this.cd <= 0 && this.sprays > 0 && w.inView(this)) { this.sprays--; this.keep = this.st; this.set('aim', EEL.sprayWarn); }
+    }
+    else if (s === 'aim') { if (this.q() < 0.33) this.face += clamp(off, -3 * dt, 3 * dt); if (this.st <= 0) {
+        const fx = Math.sin(this.face), fz = Math.cos(this.face), along = (P.x - this.x) * fx + (P.z - this.z) * fz, side = Math.abs((P.x - this.x) * fz - (P.z - this.z) * fx); if (along > 0 && along < EEL.sprayLen && side < EEL.sprayWide / 2) w.hurt(EEL.spray, this.x, this.z, 5);
+        const o = this.silt.find(q => q.t <= 0) || this.silt[0], far = clamp(along, 2, EEL.sprayLen - 1); o.x = clamp(this.x + fx * far, -9.5, 9.5); o.z = clamp(this.z + fz * far, -6.5, 6.5); o.t = EEL.siltFor; w.cloud(o.x, o.z, EEL.siltR, 0x8fe0d0);
+        this.set('spray', 0.35); } }
+    else if (s === 'spray') { if (this.st <= 0) { this.set('up', Math.max(0.6, this.keep - EEL.sprayWarn - 0.35)); this.cd = 0.9; } }
+  }
+  pose(dt, cam) {
+    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm, under = s === 'rise';
+    let up = under ? 0 : 1, lean = 0.15 + (calm ? 0 : Math.sin(t * 2.2) * 0.07), sway = calm ? 0 : Math.sin(t * 1.7) * 0.1, eye = 1, rate = 12;
+    if (s === 'aim') { lean = -0.25 * soft(q); eye = 1 + q; } if (s === 'spray') { lean = 0.55; rate = 40; } if (s === 'die') { up = 1 - soft((1.5 - this.st) / 0.9); lean = 0.5; eye = 0.2; }
+    this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; const U = e('up', up, under ? 30 : 9); this.bod.visible = U > 0.03; this.bod.scale.set(1, Math.max(0.02, U), 1); this.bod.rotation.set(e('lean', lean, rate), 0, e('sway', sway, 8));
+    this.eyeM.color.setRGB(1, 0.94, 0.63).multiplyScalar(0.35 + 0.65 * e('eye', eye, 12));
+    this.showDisc(this.ring, under && this.at, this.x, this.z, EEL.reach, q); if (under && this.at) this.at.g.position.y = 0.02 + (calm ? 0 : Math.abs(Math.sin(t * 38)) * 0.035 * q); for (const g of this.grates) if (g !== this.at || !under) g.g.position.y = 0.02;
+    this.showLane(this.path, s === 'aim', EEL.sprayWide, EEL.sprayLen, q);
+    for (const o of this.silt) this.showDisc(o.d, o.t > 0, o.x, o.z, EEL.siltR, 1);
+    this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.3);
+  }
+}
