@@ -62,15 +62,18 @@ export function makeRun(g) {
   const sfx = g.sfx || (() => {}), sound = () => btn(save.mute ? 'Sound: off' : 'Sound: on', 'tap to change', e => { save.mute = !save.mute; keep(); if (g.setMuted) g.setMuted(save.mute); const b = e.currentTarget; b.firstChild.textContent = save.mute ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!save.mute)); sfx('pick'); }); if (g.setMuted) g.setMuted(save.mute);
   /* ----- what the hero has this run ----- */
   const R = { floor: 1, wave: 0, waves: 2, phase: 'menu', t: 0, bless: {}, boss: null, queue: [], paused: true, mendT: 0, met: {} };
+  /* Fabled finds: each guardian drops one the first time you beat it, and it stays for good. Owning one is simply having beaten that guardian, so the save needs nothing new */
+  const FINDS = { mire: ['Mire Heart', '+20 life'], warden: ['Warden’s Wick', '+10% damage'], bell: ['Hushed Bell', '8% less damage taken'], eel: ['Eelskin Boots', 'dashes come back 20% faster'], dim: ['Snuffer’s Hood', '+1 life each second'], bellows: ['Bellows Lung', 'attacks 8% faster'], wright: ['Spindle Ring', '+6% chance of a double hit'], astro: ['Star Lens', '+20% experience'], pilgrim: ['Glass Flame', '+2 life for each monster beaten'], tide: ['Tide Pearl', '+30 life'] };
+  const own = k => (save.beaten[k] > 0 ? 1 : 0);
   const has = id => R.bless[id] || 0, rankCost = () => 30 + save.rank * 25;
   const run = {
     R, get save() { return save; }, get paused() { return R.paused; },
-    maxLife: () => 100 + (save.level - 1) * 5 + has('tallow') * 25,
-    power: () => (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15),
-    crit: () => Math.random() < has('keen') * 0.08,
-    haste: () => 1 / (1 + has('flick') * 0.1),
-    dashK: () => 1 / (1 + has('wick') * 0.25),
-    taken: dmg => Math.max(1, Math.round(dmg * DIFF[save.diff].dmg * Math.pow(1.08, Math.min(R.floor, 20) - 1) * Math.pow(1.03, Math.max(0, R.floor - 20)) * Math.pow(0.92, has('wax')))),
+    maxLife: () => 100 + (save.level - 1) * 5 + has('tallow') * 25 + own('mire') * 20 + own('tide') * 30,
+    power: () => (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15) * (1 + own('warden') * 0.1),
+    crit: () => Math.random() < has('keen') * 0.08 + own('wright') * 0.06,
+    haste: () => 1 / (1 + has('flick') * 0.1 + own('bellows') * 0.08),
+    dashK: () => 1 / (1 + has('wick') * 0.25 + own('eel') * 0.2),
+    taken: dmg => Math.max(1, Math.round(dmg * DIFF[save.diff].dmg * Math.pow(1.08, Math.min(R.floor, 20) - 1) * Math.pow(1.03, Math.max(0, R.floor - 20)) * Math.pow(0.92, has('wax') + own('bell')))),
     hpMul: (f = R.floor) => Math.pow(1.12, Math.min(f, 20) - 1) * Math.pow(1.04, Math.max(0, f - 20)) * DIFF[save.diff].hp   // past floor 20 life and damage grow more slowly, so deep floors stay playable
   };
   /* ----- things on the floor: the stairs down, and healing embers ----- */
@@ -98,8 +101,9 @@ export function makeRun(g) {
   }
   /* ----- screens ----- */
   function menu() {
-    keep(); world.tint(0); R.phase = 'menu'; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
+    keep(); world.tint(0); R.found = null; R.phase = 'menu'; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
     const d = btnDiff(), lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`, 'Fight down through the halls. A guardian waits on every fifth floor.'];
+    { const got = Object.keys(FINDS).filter(own); lines.push(got.length && innerHeight < 500 ? `Fabled finds: ${got.length} of 10` : got.length ? `Fabled finds (${got.length} of 10): ` + got.map(k => `${FINDS[k][0]}, ${FINDS[k][1]}`).join(' \u00b7 ') : 'Each guardian drops a Fabled find the first time you beat it.'); }
     if (!canSave) lines.push('This browser is not keeping saves, so progress lasts only until you close the page.');
     const rows = [[btn(save.gate > 1 ? `Start at floor ${save.gate}` : 'Start', save.gate > 1 ? 'past the last guardian you beat' : 'floor 1', () => begin(save.gate), 'main')]];
     if (save.gate > 1) rows[0].push(btn('Start at floor 1', 'from the top', () => begin(1)));
@@ -125,7 +129,8 @@ export function makeRun(g) {
   function cleared() {
     const f = R.floor, boss = isBoss(f), pay = boss ? 40 + f * 2 : 6 + f * 2; save.glints += pay; if (f > save.best) save.best = f; if (boss) save.gate = Math.max(save.gate, f + 1); keep();
     P.hp = Math.min(run.maxLife(), P.hp + Math.round(run.maxLife() * 0.15)); sfx('clear'); R.phase = 'clear'; stairs.visible = true; R.boss = null; paint();
-    say(`${boss ? 'The guardian is beaten!' : 'Floor cleared.'} +${pay} Glints. Step onto the glowing stairs in the middle of the hall.`);
+    const found = R.found ? ` You found the ${R.found[0]}: ${R.found[1]}. It is yours to keep.` : ''; R.found = null;
+    say(`${boss ? 'The guardian is beaten!' : 'Floor cleared.'}${found} +${pay} Glints. Step onto the glowing stairs in the middle of the hall.`);
   }
   function choose() {
     const bag = BLESSINGS.filter(b => !(b.id === 'breath' && P.hp >= run.maxLife())), three = []; while (three.length < 3) three.push(bag.splice(Math.random() * bag.length | 0, 1)[0]);
@@ -137,16 +142,17 @@ export function makeRun(g) {
   document.addEventListener('visibilitychange', () => { if (document.hidden && !R.paused && !P.down) pause.click(); });
   /* ----- called by the game ----- */
   run.gain = (m) => {   // a monster was beaten
-    save.kills++; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; if (has('thirst') && !P.down) P.hp = Math.min(run.maxLife(), P.hp + 3 * has('thirst'));
+    save.kills++; const first = !save.beaten[m.kind]; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; if (first && FINDS[m.kind]) { R.found = FINDS[m.kind]; pop(m.x, 2.6, m.z, FINDS[m.kind][0] + '!', '#ffd27a'); sfx('level'); }
+    const sip = 3 * has('thirst') + 2 * own('pilgrim'); if (sip && !P.down) P.hp = Math.min(run.maxLife(), P.hp + sip);
     if (!m.boss && Math.random() < 0.14) dropEmber(m.x, m.z);
-    if (save.level < MAX_LEVEL) { save.xp += Math.round((XP[m.kind] || 4) * (1 + 0.1 * (R.floor - 1)) * (1 + has('glow') * 0.25)); while (save.level < MAX_LEVEL && save.xp >= xpNeed(save.level)) { save.xp -= xpNeed(save.level); save.level++; P.hp = Math.min(run.maxLife(), P.hp + 5); sfx('level'); pop(P.x, 2.3, P.z, 'Level ' + save.level + '!', '#8fd6ff', true); spark(P.x, 1.2, P.z, 0, 0, 18, 0x8fd6ff); } if (save.level >= MAX_LEVEL) save.xp = 0; }
+    if (save.level < MAX_LEVEL) { save.xp += Math.round((XP[m.kind] || 4) * (1 + 0.1 * (R.floor - 1)) * (1 + has('glow') * 0.25) * (1 + own('astro') * 0.2)); while (save.level < MAX_LEVEL && save.xp >= xpNeed(save.level)) { save.xp -= xpNeed(save.level); save.level++; P.hp = Math.min(run.maxLife(), P.hp + 5); sfx('level'); pop(P.x, 2.3, P.z, 'Level ' + save.level + '!', '#8fd6ff', true); spark(P.x, 1.2, P.z, 0, 0, 18, 0x8fd6ff); } if (save.level >= MAX_LEVEL) save.xp = 0; }
     paint(); keep();
   };
   run.tick = dt => {
     if (R.phase === 'in') { if ((R.t -= dt) <= 0) spawnWave(); }
     else if (R.phase === 'fight') { if (!mobs.some(m => m.alive)) { if (R.wave < R.waves) { R.phase = 'in'; R.t = 1.6; say('More are coming\u2026'); } else cleared(); } else if (R.boss) paint(); }
     else if (R.phase === 'clear') { if (!P.down && Math.hypot(P.x - stairs.position.x, P.z - stairs.position.z) < 1) choose(); }
-    if (has('mend') && !P.down && P.hp < run.maxLife() && (R.mendT += dt * has('mend')) >= 1) { R.mendT = 0; P.hp++; }
+    if ((has('mend') || own('dim')) && !P.down && P.hp < run.maxLife() && (R.mendT += dt * (has('mend') + own('dim'))) >= 1) { R.mendT = 0; P.hp++; }
     for (const e of embers) if (e.on) { e.t += dt; if (!P.down && Math.hypot(P.x - e.x, P.z - e.z) < 0.9) { e.on = false; const h = Math.min(run.maxLife() - P.hp, 20); P.hp += h; sfx('heal'); pop(P.x, 2, P.z, '+' + h + ' Life', '#8ee59a', true); spark(e.x, 0.7, e.z, 0, 0, 10, 0x8ee59a); } else if (e.t > 25) e.on = false; }
   };
   run.pose = t => { if (stairs.visible) { stairs.beam.material.opacity = 0.13 + 0.06 * Math.sin(t * 3); if (g.calm) stairs.beam.material.opacity = 0.16; else stairs.beam.rotation.y = t * 0.4; } for (const e of embers) { e.o.visible = e.on; if (e.on) e.o.position.set(e.x, 0.55 + Math.sin(e.t * 3) * 0.12, e.z); } };
