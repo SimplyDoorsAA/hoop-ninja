@@ -83,7 +83,7 @@ $('stage').appendChild(renderer.domElement);
 
 const scene = new T.Scene(); scene.background = new T.Color(0x05080d); scene.fog = new T.Fog(0x05080d, 24, 46);
 const cam = new T.PerspectiveCamera(34, 1, 0.1, 80);
-const ambient = new T.HemisphereLight(0x7fa6c0, 0x1a1410, 0.66); scene.add(ambient);
+const ambient = new T.HemisphereLight(0x7fa6c0, 0x1a1410, 0.42); scene.add(ambient);
 const moon = new T.DirectionalLight(0x86b4d6, 0.52); moon.position.set(-5, 12, 4); scene.add(moon);
 
 const mat = (c, rough = 0.85, metal = 0, extra = {}) => new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...extra });
@@ -227,11 +227,11 @@ const ROUNDS = [['mud', 'mud', 'moth'], ['shell', 'moth', 'moth'], ['frog', 'fro
 let hold = 0, shake = 0; const TINTS = [[0x7fa6c0, 0x86b4d6], [0x8fbf9a, 0x9ad0a8], [0xc0a27f, 0xd6b486], [0x9a8fc8, 0xa89ae0], [0xc08a8a, 0xd69a9a], [0x7fc0c0, 0x86d6d0], [0xc0b87f, 0xd6cc86], [0xb08fc0, 0xc89ad6]];
 const say = t => { if ($('goal').textContent !== t) $('goal').textContent = t; };
 const solids = [...pillars, ...braziers], blocked = (x, z, r) => Math.abs(x) > ROOM.w - r || z < -ROOM.d + r + 0.1 || z > ROOM.d - r || solids.some(o => Math.hypot(x - o.x, z - o.z) < o.r + r - 0.06);
-const pops = Array.from({ length: 8 }, () => { const o = document.createElement('div'); o.className = 'pop'; o.setAttribute('aria-hidden', 'true'); document.body.append(o); return { o, t: 0, p: new T.Vector3() }; }); let popAt = 0;
+const pops = Array.from({ length: 14 }, () => { const o = document.createElement('div'); o.className = 'pop'; o.setAttribute('aria-hidden', 'true'); document.body.append(o); return { o, t: 0, p: new T.Vector3() }; }); let popAt = 0;
 const bubbles = [0, 1, 2, 3, 4, 5].map(() => { const b = new T.Mesh(new T.SphereGeometry(1, 16, 10), new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false })); b.visible = false; scene.add(b); return b; });   // the Chanter's shields
 function pop(x, y, z, text, col, big) { const q = pops[popAt++ % pops.length]; q.t = 0.8; q.p.set(x, y, z); q.o.textContent = text; q.o.style.color = col; q.o.style.fontSize = big ? '26px' : '20px'; }
 /* hit sparks: one cloud of points, so any number costs one draw */
-const SPK = 72, spk = { p: new Float32Array(SPK * 3).fill(-50), c: new Float32Array(SPK * 3), v: Array.from({ length: SPK }, () => [0, 0, 0, 0, 1, 1, 1]), at: 0 };
+const SPK = 180, spk = { p: new Float32Array(SPK * 3).fill(-50), c: new Float32Array(SPK * 3), v: Array.from({ length: SPK }, () => [0, 0, 0, 0, 1, 1, 1]), at: 0 };
 { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(spk.p, 3)); g.setAttribute('color', new T.BufferAttribute(spk.c, 3)); spk.o = new T.Points(g, new T.PointsMaterial({ size: 0.13, map: puffTex, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); spk.o.frustumCulled = false; scene.add(spk.o); }
 function spark(x, y, z, dx, dz, n, col) { const c = new T.Color(col); for (let i = 0; i < n; i++) { const k = spk.at++ % SPK, v = spk.v[k]; spk.p.set([x, y, z], k * 3); v[0] = dx * 3 + (Math.random() - 0.5) * 6; v[1] = 1 + Math.random() * 4; v[2] = dz * 3 + (Math.random() - 0.5) * 6; v[3] = 0.25 + Math.random() * 0.3; v[4] = c.r * 1.6; v[5] = c.g * 1.6; v[6] = c.b * 1.6; } }
 const trailC = new T.Color(); const fx = makeFx(T, scene, puffTex); fx.calm = calm;
@@ -253,7 +253,7 @@ const world = {
   cloud(x, z, rad, col) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; spark(x + Math.sin(a) * rad * 0.8, 0.4, z + Math.cos(a) * rad * 0.8, Math.sin(a) * 0.4, Math.cos(a) * 0.4, 2, col); } puff(x, z, 0, 0, 6); fx.ring(x, z, rad, col, 0.45); fx.flash(x, 0.6, z, col, rad * 1.5, 0.22); fx.kick(x, 1.2, z, col, 12); },
   summon(kind, x, z) { const m = mobs.find(o => o.kind === kind && !o.on); if (!m) return; x = clamp(x, -ROOM.w + 1, ROOM.w - 1); z = clamp(z, -ROOM.d + 1.2, ROOM.d - 1); m.spawn(x, z, Math.atan2(P.x - x, P.z - z), 0.2); m.hp = m.top = Math.round(m.spec.hp * delve.hpMul()); },
   tell(t) { say(t); },
-  trail(x, y, z, col) { const k = spk.at++ % SPK, v = spk.v[k], c = trailC.set(col); spk.p.set([x, y, z], k * 3); v[0] = v[2] = 0; v[1] = 0.4; v[3] = 0.28; v[4] = c.r * 1.6; v[5] = c.g * 1.6; v[6] = c.b * 1.6; },
+  trail(x, y, z, col) { const k = spk.at++ % SPK, v = spk.v[k], c = trailC.set(col); for (let i = 0; i < 2; i++) { const k2 = i ? spk.at++ % SPK : k, w = spk.v[k2]; spk.p.set([x + (Math.random() - 0.5) * 0.12, y + (Math.random() - 0.5) * 0.12, z + (Math.random() - 0.5) * 0.12], k2 * 3); w[0] = w[2] = 0; w[1] = 2.2; w[3] = 0.34; w[4] = c.r * 3; w[5] = c.g * 3; w[6] = c.b * 3; } void v; },   /* two bright dots that hang in the air along the flight line */
   litCount: () => lit, unlight() { for (const b of braziers) { b.lit = false; b.t = 0; b.f.visible = false; } lit = 0; }, snuff(b) { if (b.lit) { b.lit = false; b.t = 0; b.f.visible = false; lit--; } },
   farBrazier() { let best = null, bd = -1; for (const b of braziers) if (b.lit) { const d = Math.hypot(b.x - P.x, b.z - P.z); if (d > bd) { bd = d; best = b; } } return best; },
   tint(band) { const [a, m] = TINTS[band % TINTS.length]; ambient.color.setHex(a); moon.color.setHex(m); scenery.tint(m); },   // each band of five floors has its own light
@@ -341,7 +341,7 @@ function loose(c) {   // c is how far the bow was drawn, 0 to 1. A full draw goe
 }
 function fly(dt) {
   for (const o of arrows) if (o.on) {
-    const s = ARROW.speed * dt, nx = o.x + o.dx * s, nz = o.z + o.dz * s; if (blocked(nx, nz, 0.08) || (o.trav += s) > ARROW.range) { spark(o.x, 1, o.z, -o.dx, -o.dz, 5, 0xdfe8ff); o.on = false; continue; } o.x = nx; o.z = nz;
+    const s = ARROW.speed * dt, nx = o.x + o.dx * s, nz = o.z + o.dz * s; if (blocked(nx, nz, 0.08) || (o.trav += s) > ARROW.range) { spark(o.x, 1, o.z, -o.dx, -o.dz, 5, 0xdfe8ff); o.on = false; continue; } o.x = nx; o.z = nz; if ((o.tr = (o.tr || 0) + dt) > 0.028) { o.tr = 0; world.trail(o.x, 1, o.z, o.bolt ? MAGIC[o.magic] || 0x9fd8ff : o.pierce ? 0xffe08a : 0xdfe8ff); }   /* every shot leaves a glowing trail */
     for (const m of mobs) { if (!m.alive || m.state === 'rise' || o.hit.has(m) || Math.hypot(m.x - o.x, m.z - o.z) > m.r + 0.18) continue;
       o.hit.add(m); const r = m.hit(o.dmg, o.x - o.dx, o.z - o.dz, o.pierce ? 4 : 2); hold = r.dead ? 0.1 : o.pierce ? 0.06 : 0.03; if (!calm) shake = Math.max(shake, r.dead ? 0.2 : 0.07);
       pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(o.x, 0.9, o.z, -o.dx, -o.dz, r.front ? 7 : 11, r.front ? 0xbfd0ff : 0xffb050); fx.flash(o.x, 0.9, o.z, o.bolt ? MAGIC[o.magic] || 0x9fd8ff : 0xffd9a0, o.pierce ? 1.7 : 1.1); if (o.bolt) fx.ring(o.x, o.z, o.magic === 'storm' ? 1.5 : 1, MAGIC[o.magic] || 0x9fd8ff, 0.28, 0.5);
@@ -359,13 +359,13 @@ function rodLook(rod) {   // the staff takes the bow's place in the hand
   K.bowParts.visible = !rod; K.rodG.visible = rod;
 }
 /* Each hero fights with one kind of weapon. Only the spell-rod hero has a choice: which magic */
-let lookNow = null, heroM = null, capeM = null, tail = null;
+let lookNow = null, heroM = null, capeM = null, tail = null; const tailV = { x: 0, z: 0 };
 const nextWeapon = () => { const mg = lookNow && lookNow.magic; if (!mg) return; setWeapon('bow', true, true, mg[(mg.indexOf(P.magic) + 1) % mg.length]); };
 function setLook(L) {
   if (!heroM) K.rig.traverse(o => { if (o.isMesh && o.material.map === skinTex) heroM = o.material; }); if (!capeM) scene.traverse(o => { if (o.isMesh && o.material.map === capeTex) capeM = o.material; });
   const a = new T.Color(L.tint), c = new T.Color(L.cape); const plain = L.cape === 0xffffff, mix = a.clone().multiply(new T.Color(0xffffff).lerp(c, plain ? 0 : 0.7));
   if (heroM) { const tx = L.hero === 1 ? girlTex : skinTex; if (heroM.map !== tx) { heroM.map = heroM.emissiveMap = tx; heroM.needsUpdate = true; } heroM.color.copy(mix); heroM.emissive.copy(mix); } if (capeM) { capeM.color.copy(c).multiplyScalar(plain ? 1 : 3.5); capeM.emissive.copy(c); capeM.emissiveIntensity = plain ? 0.1 : 0.9; } const girl = L.hero === 1; hero.scale.set(L.size[0], L.size[1], girl ? 0.88 : L.size[0]);
-  K.head.scale.set(girl ? 0.84 : 1, girl ? 0.88 : 1, girl ? 0.9 : 1); K.capelet.scale.set(girl ? 0.9 : 1, girl ? 0.82 : 1, girl ? 0.9 : 1); for (const l of K.lids) { l.scale.x = l.scale.z = girl ? 0.72 : 1; l.children[0].material.color.setHex(girl ? 0xc9a089 : 0x8f5a40); } for (const o of cape.cloth) o.visible = !girl || L.cape !== 0xffffff;   /* the girl has a slimmer head with no hood, a ponytail, and wears a cape only with an outfit */
+  K.head.scale.set(girl ? 0.9 : 1, girl ? 0.76 : 1, girl ? 0.94 : 1); K.chest.scale.set(girl ? 0.9 : 1, 1, girl ? 0.9 : 1);   /* narrower shoulders, so she is not the boy's outline */ K.capelet.scale.set(girl ? 0.9 : 1, girl ? 0.82 : 1, girl ? 0.9 : 1); for (const l of K.lids) { l.scale.x = l.scale.z = girl ? 0.72 : 1; l.children[0].material.color.setHex(girl ? 0xc9a089 : 0x8f5a40); } for (const o of cape.cloth) o.visible = !girl || L.cape !== 0xffffff;   /* the girl has a slimmer head with no hood, a ponytail, and wears a cape only with an outfit */
   if (girl && !tail) { tail = new T.Group(); const hair = new T.MeshStandardMaterial({ color: 0xb8432a, roughness: 0.7 }), gold = new T.MeshStandardMaterial({ color: 0xd9a93a, roughness: 0.4, metalness: 0.5 }); const curve = new T.CatmullRomCurve3([[0, 0, 0.04], [0, 0.05, -0.05], [0, -0.03, -0.12], [0, -0.26, -0.15], [0, -0.5, -0.13], [0, -0.64, -0.11]].map(p => new T.Vector3(...p))), g2 = new T.TubeGeometry(curve, 24, 0.055, 9), pp = g2.attributes.position; for (let n = 0; n < pp.count; n++) { const ring = Math.floor(n / 10), k = ring >= 24 ? 0.02 : 1 - 0.8 * Math.max(0, ring / 24 - 0.3) / 0.7, c = curve.getPoint(ring / 24); pp.setXYZ(n, c.x + (pp.getX(n) - c.x) * k * 1.25, c.y + (pp.getY(n) - c.y) * k, c.z + (pp.getZ(n) - c.z) * k); } g2.computeVertexNormals(); const down = new T.Mesh(g2, hair), ring = new T.Mesh(new T.TorusGeometry(0.066, 0.024, 8, 14), gold); ring.position.set(0, 0.035, -0.035); ring.rotation.x = 0.9; const knot = new T.Mesh(new T.SphereGeometry(0.075, 10, 8), hair); knot.position.set(0, 0.0, 0.03); for (const o of [ring, down, knot]) o.castShadow = true; tail.add(ring, down, knot); tail.position.set(0, 0.2, -0.06); tail.scale.set(1 / 0.84, 1 / 0.88, 1 / 0.9); K.head.add(tail); }
   if (tail) tail.visible = girl;
   lookNow = L; const rod = L.weapon === 'rod', mg = L.magic ? (P.rod && L.magic.includes(P.magic) ? P.magic : L.magic[0]) : 'bolt'; setWeapon(rod ? 'bow' : L.weapon, false, rod, mg, true); $('wpn').hidden = !L.magic;
@@ -533,6 +533,7 @@ let lifeWas = 100, glowWas = '0.00', btnWas = '', artWas = '', pipsWas = -1;
 function pose(dt) {
   fx.tick(dt, P.x, 1.1, P.z);
   const sp = Math.hypot(P.vx, P.vz), run = clamp(sp / 4.3, 0, 1), dash = P.dash > 0, swing = P.swing > 0, q = swing ? 1 - P.swing / P.dur : -1; P.walk += Math.min(sp, 5) * dt * mix(3.5, 2.45, clamp((sp - 1.5) / 2.5, 0, 1));
+  if (tail && tail.visible) { const k = 1 - Math.exp(-9 * dt), back = clamp(sp * 0.1 + (dash ? 0.55 : 0) + (swing ? 0.25 : 0), 0, 1.05), side = Math.sin(P.walk * 1.0) * 0.22 * run + (swing ? Math.sin(q * 6.3) * 0.35 : 0); tailV.x += (back - tail.rotation.x) * 60 * dt - tailV.x * 7 * dt; tailV.z += (side - tail.rotation.z) * 60 * dt - tailV.z * 7 * dt; tail.rotation.x = clamp(tail.rotation.x + tailV.x * dt, -0.3, 1.3); tail.rotation.z = clamp(tail.rotation.z + tailV.z * dt, -0.7, 0.7); void k; }   /* the ponytail swings behind her on a spring: back when she runs or dashes, side to side with her steps */
   const t = { ...REST }; let rate = 16;
   if (P.emote) { DO[P.emote](t, P.et); rate = 17; } else if (sp < 0.35) { ANIM.still(t); rate = 9; } else ANIM.move(t, sp);
   t.lift = 0; let floor = 0; if (P.cool > 0.13 && !swing && !P.emote) { floor = ANIM.dash(t, run > 0.55 && !dash ? 1 : 0); rate = mix(rate, dash ? 48 : 30, floor); }
@@ -579,7 +580,7 @@ function pose(dt) {
   spk.o.geometry.attributes.position.needsUpdate = spk.o.geometry.attributes.color.needsUpdate = true;
   for (const q of pops) if (q.t > 0) { q.t -= dt; q.p.y += dt * 0.9; Va.copy(q.p).project(cam); q.o.style.transform = `translate(${((Va.x + 1) * innerWidth / 2).toFixed(1)}px,${((1 - Va.y) * innerHeight / 2).toFixed(1)}px) translate(-50%,-50%)`; q.o.style.opacity = q.t > 0 ? Math.min(1, q.t * 3).toFixed(2) : 0; }
   if (lifeWas !== P.hp) { lifeWas = P.hp; $('life').firstChild.style.transform = `scaleX(${P.hp / delve.maxLife()})`; $('life').lastChild.textContent = P.hp; $('life').setAttribute('aria-label', `Life ${P.hp} of ${delve.maxLife()}`); }
-  const glow = (P.ouch / 0.36 * 0.6).toFixed(2); if (glow !== glowWas) $('hurt').style.opacity = glowWas = glow;
+  const lowLife = !P.down && !delve.paused && P.hp > 0 && P.hp < delve.maxLife() * 0.25 ? (fx.calm ? 0.35 : 0.38 + 0.17 * Math.sin(performance.now() / 160)) : 0, glow = Math.max(P.ouch / 0.36 * 0.6, lowLife).toFixed(2);   /* the edge of the screen pulses red when life is low */ if (glow !== glowWas) $('hurt').style.opacity = glowWas = glow;
   const fl = calm ? 1 : 1 + Math.sin(P.t * 11) * 0.03 + Math.sin(P.t * 17.3) * 0.025;
   K.flame.scale.set(1, fl * fl, 1); lamp.intensity = 17 * fl + Math.min(14, fx.glow * 0.4); lamp.position.set(P.x + Math.sin(P.face + 0.75) * 0.7, 2.5, P.z + Math.cos(P.face + 0.75) * 0.7);
   const skin = K.head.children[0].material, red = P.down ? 0 : P.ouch / 0.36; skin.emissive.setRGB(1, 1 - red * 0.7, 1 - red * 0.8); skin.emissiveIntensity = 0.1 + red * 0.9; hero.visible = !(P.safe > 0 && !P.ouch && !P.down && !calm && P.hp < 100 && Math.sin(P.t * 40) > 0.55);
@@ -605,6 +606,7 @@ function frame(now) {
   if (raw > 250) { frames = since = 0; return; }   // back from another app: don't count the gap
   frames++; since += raw; if (since > 1000) { $('fps').textContent = Math.round(frames * 1000 / since) + ' frames a second' + (sharp < 1 ? ', ' + Math.round(sharp * 100) + '% sharp' : ''); if (now > 2500) keepSmooth(frames * 1000 / since); frames = since = 0; }
 }
+for (const m of mobs) m.w = world;   /* so even a monster's first arrival can flash */
 const delve = makeRun({ setLook, T, scene, P, mobs, world, say, pop, spark, SPOTS, puffTex, calm, sfx, setMuted, home: document.documentElement.dataset.home || '', resetHero, homeHero, freeze: dropAll });
 layout = delve.pad; padS = layout.stick; layout.onChange = restKnob; layout.apply();
 P.weapon = ''; setWeapon('sword'); delve.menu();
