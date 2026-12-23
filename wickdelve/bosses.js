@@ -252,3 +252,65 @@ export class SiltEel extends Mob {
     this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.3);
   }
 }
+
+/* ---------- the Dimkeeper: it puts the corner braziers out, and in the dark your hits barely mark it.
+   Walk up to a brazier to light it. With two or more lit it takes full damage. It sends drifting smoke and rows of flaring lines ---------- */
+export const DIM = { r: 0.8, hp: 2100, walk: 1.2, dark: 0.25, need: 2, snuffEvery: 9, snuffWarn: 1.6, smoke: 3, smokeGo: 2.1, smokeFor: 5.5, smokeR: 0.85, smokeHit: 10, lines: 3, lineGap: 2.7, lineWarn: 0.95, lineWide: 1.1, lineHit: 12 };
+const cloak = C(0x3a3348), cloakD = C(0x15121c), bone = C(0xc9c2b0);
+let dimKit = null;
+function makeDim() {
+  const B = new Shape();   // a tall ragged cloak with a deep hood
+  B.grid(16, 20, (u, v) => { const a = v * PI * 2 + PI, w = (u < 0.75 ? mix(0.7, 0.36, soft(u / 0.75)) : 0.36 * Math.sqrt(Math.max(0, 1 - ((u - 0.75) / 0.25) ** 2)) + 0.02) * (1 + 0.1 * Math.sin(a * 5) * (1 - u) ** 2); return [Math.sin(a) * w, 0.05 + u * 2.3 - 0.1 * Math.abs(Math.sin(a * 5)) * (u < 0.05 ? 1 : 0), Math.cos(a) * w * 0.9, lerp(cloakD, cloak, u).multiplyScalar(0.85 + 0.2 * Math.abs(Math.sin(a * 5)))]; }, true);
+  B.ball(0, 1.95, 0.2, 0.2, 0.24, 0.12, () => cloakD.clone().multiplyScalar(0.3), 6, 10);   // the dark of the hood
+  const arm = new Shape(); arm.tube([0, 0, 0], [0, -0.6, 0.15], 0.1, 0.07, u => lerp(cloak, cloakD, u), 8, 3); arm.ball(0, -0.66, 0.17, 0.07, 0.07, 0.07, () => bone.clone(), 5, 8);
+  const sn = new Shape(); sn.tube([0, -1, 0], [0, 1.2, 0], 0.03, 0.03, () => C(0x3a2c20), 6, 2); sn.grid(6, 12, (u, v) => { const a = v * PI * 2, w = 0.04 + 0.2 * u; return [Math.sin(a) * w, 1.5 - u * 0.36, Math.cos(a) * w, lerp(C(0x8a7a50), C(0x4a4028), u)]; });   // a candle snuffer on a pole
+  return { body: B.done(), arm: arm.done(), snuffer: sn.done() };
+}
+export class Dimkeeper extends Mob {
+  constructor(scene, calm) {
+    super(scene, calm, DIM, 3, 0.9); const k = dimKit = dimKit || makeDim(); this.boss = true; this.name = 'The Dimkeeper'; this.push = 0.03;
+    this.part(k.body, this.bod); this.arms = [1, -1].map(sd => this.part(k.arm, this.bod, sd * 0.42, 1.6, 0.05)); this.part(k.snuffer, this.arms[0], 0, -0.66, 0.2);
+    this.eyeM = new T.MeshBasicMaterial({ color: 0xb9a8ff, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.08, 1.97, 0.3, this.eyeM).scale.set(0.035, 0.02, 0.02);
+    this.ring = this.disc(0xb9a8ff, 0xddd4ff);
+    const sm = new T.MeshBasicMaterial({ color: 0x8a7fb0, transparent: true, opacity: 0.55, depthWrite: false });
+    this.puffs = [0, 1, 2].map(() => { const o = new T.Mesh(this.kit.eye, sm); o.visible = false; scene.add(o); return { o, d: this.disc(0x8a7fb0, 0x8a7fb0), t: 0, x: 0, z: 0 }; });
+    this.rows = [0, 1, 2].map(() => this.lane(0xb9a8ff));
+  }
+  quiet() { this.ring.visible = false; this.snuffAt = null; for (const p of this.puffs) { p.t = 0; p.o.visible = p.d.visible = false; } for (const L of this.rows) L.visible = false; this.rowT = 0; }
+  gone() { super.gone(); this.quiet(); }
+  fell() { this.quiet(); }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.turn = 0; this.snuffT = DIM.snuffEvery; this.w = null; this.told = false; this.quiet(); }
+  hit(dmg, hx, hz, kb) { const dark = this.w && this.w.litCount() < DIM.need; return super.hit(dark ? Math.max(1, Math.round(dmg * DIM.dark)) : dmg, hx, hz, kb); }
+  step(dt, w) {
+    if (!this.on) return; this.w = w; const { P, d, off } = this.tick(dt, w), s = this.state, mad = this.hp < this.top * 0.4; let go = 0;
+    if (w.calmDown) this.quiet();
+    for (const p of this.puffs) if (p.t > 0) { p.t -= dt; const dx = P.x - p.x, dz = P.z - p.z, l = Math.hypot(dx, dz) || 1; if (p.t < DIM.smokeFor - 0.8) { p.x += dx / l * DIM.smokeGo * dt; p.z += dz / l * DIM.smokeGo * dt; } if (p.t < DIM.smokeFor - 0.8 && l < DIM.smokeR && w.hurt(DIM.smokeHit, p.x, p.z, 4)) p.t = 0; }
+    if (this.rowT > 0 && (this.rowT -= dt) <= 0) { w.slam(P.x, P.z); for (let i = 0; i < DIM.lines; i++) { const c = this.rowC + (i - 1) * DIM.lineGap, off2 = Math.abs((this.rowV ? P.x : P.z) - c); if (off2 < DIM.lineWide / 2) { w.hurt(DIM.lineHit, this.rowV ? c : P.x, this.rowV ? P.z : c, 5); break; } } }
+    if (s === 'die') { if (this.st <= 0) this.gone(); }
+    else if (s === 'rise') { if (this.st <= 0) this.set('walk', 0); }
+    else if (s === 'snuff') { if (this.st <= 0) { if (this.snuffAt) { w.snuff(this.snuffAt); w.cloud(this.snuffAt.x, this.snuffAt.z, 1.2, 0xb9a8ff); } this.snuffAt = null; this.set('walk', 0); this.cd = 1; } }
+    else if (s === 'cast') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 1.4 : 2.4; } }
+    else {
+      this.face += clamp(off, -2 * dt, 2 * dt); if (d > 3.2 && this.reel <= 0 && !w.calmDown) go = DIM.walk;
+      if (!this.told && w.litCount() < DIM.need && this.seen) { this.told = true; w.tell('It barely feels your hits in the dark. Walk up to two corner braziers to light them!'); }
+      if (!w.calmDown && (this.snuffT -= dt) <= 0 && w.litCount() > DIM.need) { this.snuffT = DIM.snuffEvery; this.snuffAt = w.farBrazier(); if (this.snuffAt) { this.set('snuff', DIM.snuffWarn); w.tell('The Dimkeeper reaches for a brazier. It will go out!'); } }
+      else if (!w.calmDown && this.cd <= 0 && w.inView(this)) {
+        if (this.turn++ % 2 === 0) { this.puffs.forEach((p, i) => { if (i < (mad ? 3 : 2)) { const a = this.face + (i - 1) * 0.9; p.x = this.x + Math.sin(a) * 1.2; p.z = this.z + Math.cos(a) * 1.2; p.t = DIM.smokeFor; } }); }
+        else { this.rowV = Math.random() < 0.5; this.rowC = this.rowV ? P.x : P.z; this.rowT = DIM.lineWarn; }
+        this.set('cast', 0.8); }
+    }
+    this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
+  }
+  pose(dt, cam) {
+    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm, dark = this.w && this.w.litCount() < DIM.need;
+    let y = 0.06 + (calm ? 0 : Math.sin(t * 1.4) * 0.05), lift = 0, sy = 1, eye = dark ? 1.4 : 0.7, rate = 10;
+    if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'snuff' || s === 'cast') { lift = Math.sin(q * PI); eye = 2; } if (s === 'die') { sy = 1 - 0.75 * soft((1.5 - this.st) / 0.7); eye = 0; }
+    this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.position.y = e('y', y, rate); this.bod.scale.set(1, e('sy', sy, rate), 1);
+    const L = e('lift', lift, 12); this.arms.forEach((o, i) => o.rotation.set(-0.3 - L * (i ? 0.6 : 2), 0, (i ? -1 : 1) * 0.2));
+    this.eyeM.color.setRGB(0.72, 0.66, 1).multiplyScalar(0.3 + 0.7 * e('eye', eye, 10) / 2); this.glow = dark ? 0 : 0.1;
+    const B = this.snuffAt; this.showDisc(this.ring, s === 'snuff' && !!B, B ? B.x : 0, B ? B.z : 0, 1.3, q);
+    for (const p of this.puffs) { const on = p.t > 0; p.o.visible = on; this.showDisc(p.d, on, p.x, p.z, DIM.smokeR, 1); if (on) { p.d.q[1].scale.setScalar(DIM.smokeR * Math.min(1, (DIM.smokeFor - p.t) / 0.8)); p.o.position.set(p.x, 0.8 + (calm ? 0 : Math.sin(t * 3 + p.x) * 0.1), p.z); p.o.scale.setScalar(0.5 * Math.min(1, p.t * 2) * Math.min(1, 0.3 + (DIM.smokeFor - p.t) / 0.8)); } }
+    this.rows.forEach((L2, i) => { const on = this.rowT > 0; L2.visible = on; if (on) { const c = this.rowC + (i - 1) * DIM.lineGap, f = 1 - this.rowT / DIM.lineWarn; L2.position.set(this.rowV ? c : -11, 0, this.rowV ? -8 : c); L2.rotation.y = this.rowV ? 0 : PI / 2; L2.q.forEach((o, k) => { const l = (this.rowV ? 16 : 22) * (k ? f : 1); o.scale.set(DIM.lineWide, Math.max(0.05, l), 1); o.position.z = l / 2; }); } });
+    this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.2);
+  }
+}

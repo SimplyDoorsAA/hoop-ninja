@@ -410,3 +410,30 @@ export class Ashdigger extends Mob {
     this.end(dt, cam); if (under) this.bar.visible = false;
   }
 }
+
+/* Twinwick: a glowing knot that walks at you while two sparks circle it, with a crackling line from each spark toward the knot. Keep off the lines (a dash is safe) and beat the knot */
+export const TWIN = { r: 0.38, hp: 34, walk: 1.2, turn: 0.75, in: 0.75, out: 2, wide: 0.28, hit: 12 };
+export class Twinwick extends Mob {
+  constructor(scene, calm) {
+    super(scene, calm, TWIN, 1.5); this.push = 0.9; this.fire = new T.MeshBasicMaterial({ color: 0xb9c8ff, toneMapped: false }); this.core = this.part(this.kit.eye, this.bod, 0, 0.7, 0, this.fire); this.core.scale.setScalar(0.26);
+    const lm = new T.MeshBasicMaterial({ color: 0x9fb4ff, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false, side: T.DoubleSide });
+    this.spin = new T.Group(); scene.add(this.spin); this.spin.visible = false; for (const sd of [1, -1]) { const s = new T.Mesh(this.kit.eye, this.fire); s.scale.setScalar(0.16); s.position.set(0, 0.7, sd * TWIN.out); this.spin.add(s); const l = new T.Mesh(this.kit.flat, lm); l.rotation.x = -PI / 2; l.scale.set(TWIN.wide * 2, TWIN.out - TWIN.in, 1); l.position.set(0, 0.06, sd * (TWIN.out + TWIN.in) / 2); this.spin.add(l); const b = new T.Mesh(this.kit.flat, lm); b.scale.set(0.07, TWIN.out - TWIN.in, 1); b.rotation.x = -PI / 2; b.position.set(0, 0.7, sd * (TWIN.out + TWIN.in) / 2); this.spin.add(b); }
+  }
+  gone() { super.gone(); this.spin.visible = false; }
+  fell() { this.spin.visible = false; }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.ang = Math.random() * 6; this.dir = Math.random() < 0.5 ? 1 : -1; }
+  step(dt, w) {
+    if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state; let go = 0;
+    if (s === 'die') { if (this.st <= 0) this.gone(); }
+    else if (s === 'rise') { if (this.st <= 0) this.set('walk', 0); }
+    else { this.face += clamp(off, -2 * dt, 2 * dt); this.ang += this.dir * TWIN.turn * dt; if (d > 1.1 && this.reel <= 0 && !w.calmDown) go = TWIN.walk;
+      if (!w.calmDown && d > TWIN.in && d < TWIN.out + 0.1) { const a = Math.atan2(P.x - this.x, P.z - this.z) - this.ang, side = Math.abs(Math.sin(a)) * d; if (side < TWIN.wide + 0.05) w.hurt(TWIN.hit, this.x, this.z, 5); } }
+    this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
+  }
+  pose(dt, cam) {
+    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, k = s === 'rise' ? soft(q) : s === 'die' ? 1 - soft((1.5 - this.st) / 0.4) : 1, fl = this.calm ? 1 : 0.85 + 0.15 * Math.sin(t * 23);
+    this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.bod.scale.setScalar(Math.max(0.001, k)); this.bod.position.y = this.calm ? 0 : Math.sin(t * 2.4) * 0.06; this.fire.color.setRGB(0.73, 0.78, 1).multiplyScalar(fl);
+    this.spin.visible = s === 'walk'; this.spin.position.set(this.x, 0, this.z); this.spin.rotation.y = this.ang;
+    this.end(dt, cam);
+  }
+}
