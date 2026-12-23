@@ -139,6 +139,7 @@ export function dress(T, scene, ROOM, pillars) {
 
   const tmp = new T.Color();
   return {
+    brick: brickTex,
     /* called every drawn frame with the time in seconds */
     tick(t) {
       for (const q of flames) { const w = 0.85 + 0.15 * Math.sin(t * 11 + q.k) + 0.1 * Math.sin(t * 23 + q.k * 2); q.f.scale.set(w, 0.8 + 0.45 * w, w); q.s.material.opacity = 0.55 + 0.25 * w; }
