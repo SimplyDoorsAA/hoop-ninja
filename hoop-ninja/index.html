@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1E2A44">
 <script>
 /* OFFLINE COPY: the game, 3D engine and font all come from this site and sw.js keeps them on the device. */
-window.HN_TARGET = "root"; window.HN_VERSION = "v6";
+window.HN_TARGET = "root"; window.HN_VERSION = "v7";
 window.HN_THREE_LOCAL = 'three.module.min.js';
 window.HN_NO_INTRO = false; window.HN_ALL_CHAPTERS = true; window.HN_NO_EDIT = true; /* every chapter can be picked on the CHAPTERS screen */ /* the intro movie (intro.mp4) is kept on the device too */
 window.HN_OFFLINE = 'unknown';
@@ -274,6 +274,73 @@ function getPad() {
   return null;
 }
 function rumble(ms, s) { try { const g = getPad(); if (g && g.vibrationActuator && padRecent()) g.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: s * 0.6 }); } catch (e) {} }
+/* ---- Heat Games v7: the controller reaches every button. A yellow frame moves with the D-pad or stick, and A taps what it frames. ---- */
+let ringI = -1, ringKey = '', ringMode = '', ringDir = '', ringAt = 0, domSel = null, domDir = 0, domAt = 0;
+function ringTargets() { /* every tap-only button on this screen, as boxes in game units */
+  const T = [], add = (r, id) => { if (r && r.w > 0 && r.h > 0) T.push({ x: r.x, y: r.y, w: r.w, h: r.h, id }); }, dot = (x, y, id) => add({ x: x - 24, y: y - 24, w: 48, h: 48 }, id);
+  if (mode === 'title') {
+    if (goalsOpen) return T;
+    if (titleDrawer) { add(storyBtn, 'story'); if (!introBad) add(introBtn, 'intro'); add(ctrlBtn, 'ctrl'); return T; }
+    add(playBtn83, 'play'); add(dojoBtn, 'dojo'); add(trophyBtn, 'trophies'); add(slimeBtn, 'chapters'); add(profileBtn, 'player'); add(gearBtn, 'grownups'); add(goalsBtn, 'goals');
+    dot(W - 34, 34, 'sound'); if (window.HN_HOME && !testCfg) dot(W - 92, 34, 'home'); dot(W - 34, H - 34, 'settings');
+  } else if (mode === 'over') {
+    if (goalsOpen) return T;
+    add(menuBtn, 'menu'); add(dojoBtn, 'dojo'); add(ctrlBtn, 'ctrl'); add(restartBtn, 'restart'); add(profileBtn, 'player'); add(goalsBtn, 'goals'); dot(W - 34, 34, 'sound'); dot(W - 34, H - 34, 'settings');
+  } else if (mode === 'stats') {
+    add(codeBtns.lab, 'lab'); add(codeBtns.voice, 'voice'); add(codeBtns.fps, 'fps'); add(codeBtns.music, 'music'); add(codeBtns.calm, 'calm'); add(codeBtns.copy, 'copy'); add(codeBtns.restore, 'restore');
+    if (window.HN_openCheck) add({ x: W / 2 - 200, y: H - 222, w: 400, h: 40 }, 'check');
+  } else if (mode === 'story' && scene === 4) { for (const k of keyRects) add(k, k.id); }
+  return T;
+}
+function padTap(x, y) { /* the same path a finger takes, so a framed button does exactly what a tap does */
+  try { const r = cv.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: r.left + x * scale / dpr, clientY: r.top + y * scale / dpr };
+    cv.dispatchEvent(new PointerEvent('pointerdown', o)); cv.dispatchEvent(new PointerEvent('pointerup', o)); } catch (e) {}
+}
+function ringStep(T, dx, dy) { /* the nearest button in that direction */
+  const a = T[ringI], ax = a.x + a.w / 2, ay = a.y + a.h / 2; let best = -1, bs = 1e9;
+  T.forEach((b, i) => { if (i === ringI) return; const x = b.x + b.w / 2 - ax, y = b.y + b.h / 2 - ay, along = x * dx + y * dy, across = Math.abs(x * dy) + Math.abs(y * dx); if (along < 6) return; const s = along + across * 2.2; if (s < bs) { bs = s; best = i; } });
+  if (best >= 0) ringI = best;
+}
+function padRing(edge, now) { /* true when the press was used here */
+  const s4 = mode === 'story' && scene === 4, here = mode === 'title' || mode === 'over' || mode === 'stats' || s4;
+  const key = mode + (s4 ? 4 : '') + (titleDrawer ? 'd' : '') + (goalsOpen ? 'g' : '');
+  if (key !== ringKey) { const keep = ringI !== -1 && mode === ringMode; ringKey = key; ringMode = mode; ringI = keep ? -2 : -1; } /* a new screen starts with no frame; a row that opens on the same screen keeps it */
+  if (!here) return false;
+  if ((mode === 'title' || mode === 'over') && goalsOpen) { if (edge(0) || edge(1) || edge(9)) { goalsOpen = false; tone(400, 0.05, 'triangle', 0.04); } return true; }
+  const T = ringTargets(); if (!T.length) return false;
+  const first = s4 ? Math.max(0, T.findIndex(q => q.id === 'A')) : 0;
+  if (ringI === -2 || (s4 && ringI < 0) || ringI >= T.length) ringI = first;
+  const g = getPad(), ay = g && g.axes ? g.axes[1] || 0 : 0, d = padMove < 0 ? 'l' : padMove > 0 ? 'r' : now[12] || ay < -0.5 ? 'u' : now[13] || ay > 0.5 ? 'd' : '', t = performance.now();
+  if (d && (d !== ringDir || t > ringAt)) { ringAt = t + (d !== ringDir ? 380 : 150); ringDir = d;
+    if (ringI < 0) ringI = first; else ringStep(T, d === 'l' ? -1 : d === 'r' ? 1 : 0, d === 'u' ? -1 : d === 'd' ? 1 : 0);
+    tone(700, 0.04, 'square', 0.04); return true; }
+  if (!d) ringDir = '';
+  if (mode === 'title' && titleDrawer && edge(1)) { titleDrawer = false; tone(400, 0.05, 'triangle', 0.04); return true; }
+  if (s4) { if (edge(0)) { const q = T[ringI]; padTap(q.x + q.w / 2, q.y + q.h / 2); } else if (edge(1) || edge(2)) pressKey('DEL'); else if (edge(9)) pressKey('GO'); return true; }
+  if (ringI >= 0 && edge(0)) { const q = T[ringI]; padTap(q.x + q.w / 2, q.y + q.h / 2); return true; }
+  return false; /* no frame showing: the old shortcuts still work (A play, Y Dojo, B back) */
+}
+function drawPadRing() {
+  const s4 = mode === 'story' && scene === 4;
+  if (!padRecent()) { if (!s4) ringI = -1; return; } /* the frame goes away with the controller hints, so a later A can't press a button nobody can see */
+  if (s4) { const h = 'STICK OR D-PAD: MOVE  \u00B7  ' + PADL.a() + ' LETTER  \u00B7  ' + PADL.b() + ' RUB OUT  \u00B7  START: GO'; txt(h, W / 2, H - 14, fit(h, 16, W - 40), '#8FD3FF'); }
+  if (ringI < 0) return; const q = ringTargets()[ringI]; if (!q) return;
+  ctx.save(); ctx.globalAlpha = 1; ctx.lineWidth = 10; ctx.strokeStyle = '#1E2A44'; rr(q.x - 7, q.y - 7, q.w + 14, q.h + 14, Math.min(24, q.h / 2 + 7)); ctx.stroke();
+  ctx.lineWidth = 5; ctx.strokeStyle = '#FFD23F'; ctx.stroke(); ctx.restore();
+}
+function padDom(edge, now) { /* a pop-up box made of real buttons (save code, Test Lab, offline check): up / down moves, A presses, B closes */
+  const box = document.getElementById('restoreBox') || document.getElementById('testLab') || document.getElementById('hnCheck');
+  if (!box) { domSel = null; return false; }
+  const list = [...box.querySelectorAll('button,input,select')].filter(e => !e.disabled && e.type !== 'file' && e.getClientRects().length);
+  const g = getPad(), ax = g && g.axes ? g.axes[0] || 0 : 0, ay = g && g.axes ? g.axes[1] || 0 : 0, v = now[12] || now[14] || ay < -0.5 || ax < -0.5 ? -1 : now[13] || now[15] || ay > 0.5 || ax > 0.5 ? 1 : 0, t = performance.now();
+  const mark = e => { if (domSel && domSel !== e) domSel.style.outline = ''; domSel = e; if (!e) return; e.style.outline = '4px solid #FFD23F'; e.style.outlineOffset = '2px'; try { e.focus({ preventScroll: true }); } catch (err) {} try { e.scrollIntoView({ block: 'nearest' }); } catch (err) {} };
+  if (v && (v !== domDir || t > domAt)) { domAt = t + (v !== domDir ? 380 : 150); const i = list.indexOf(domSel); mark(list[i < 0 ? 0 : Math.max(0, Math.min(list.length - 1, i + v))] || null); }
+  domDir = v;
+  if (edge(0)) { if (domSel && list.includes(domSel)) { if (domSel.tagName === 'BUTTON') domSel.click(); } else mark(list[0] || null); }
+  else if (edge(1)) { const b = list.find(e => e.tagName === 'BUTTON' && /^(cancel|close|back|done|not now)$/i.test((e.textContent || '').trim())); if (b) b.click(); }
+  return true;
+}
+window.HN_padProbe = () => ({ mode, scene, sub: subMode, paused, intro: introOn, ringI, T: ringTargets(), drawer: titleDrawer, goals: goalsOpen, muted, name: nameDraft, vs: !!vsPick, dojoTab, hero: heroName, players: liveProfiles().length }); /* read-only, for tests/padgames.mjs */
 function pollPad() {
   const g = getPad();
   if (!g) { padMove = 0; if (fireHeldPid === 'pad') fireHeldPid = null; padPrev = []; return; }
@@ -285,7 +352,7 @@ function pollPad() {
   const edge = i => now[i] && !padPrev[i];
   if (now.some(v => v) || x !== 0) { if (!padSeen) { padSeen = true; padToast = 2.5; } padActiveT = performance.now(); try { initAudio(); } catch (e) {} }
   padMove = x;
-  handlePad(edge, now, xEdge);
+  if (!padDom(edge, now)) handlePad(edge, now, xEdge);
   padPrev = now;
 }
 // Standard mapping: 0 A/✕ JUMP · 1 B/○ KICK · 2 X/□ FIRE · 3 Y/△ KICK (Dojo in menus) · 5 RB & 7 RT FIRE · 4/5 LB/RB Dojo tabs · 8 SELECT run mode · 9 START pause/play · D-pad or left stick move
@@ -293,6 +360,7 @@ function handlePad(edge, now, xEdge) {
   if (introOn) { if (edge(0) || edge(9) || edge(1)) endIntro(true); return; }
   if (mode === 'play' && edge(9)) { if (paused) unpause(); else doPause(); return; }
   if (paused) { if (mode === 'play') pausePad(edge, xEdge); else if (edge(0)) paused = false; return; }
+  if (padRing(edge, now)) return; /* Heat Games v7: the yellow frame */
   if (mode === 'story') {
     if (edge(0) || edge(9)) { if (scene === 4) pressKey('GO'); else if (scene === 0) startStory(); else if (scene === 5) { if (sceneT > 1.2) finishStory(); } else if (sceneT > 0.7) goScene(scene + 1); }
     return;
@@ -300,7 +368,10 @@ function handlePad(edge, now, xEdge) {
   if (mode === 'profiles') {
     const n = liveProfiles().length + (liveProfiles().length < MAX_PROFILES ? 1 : 0);
     if (xEdge) { profSel = (profSel + xEdge + n) % n; tone(700, 0.04, 'square', 0.04); }
-    if (edge(0)) { const lp = liveProfiles(); if (profSel < lp.length) pickProfile(lp[profSel].id); else newProfileFlow(); }
+    if (edge(0)) { const lp = liveProfiles(), it = profSel < lp.length ? lp[profSel] : null;
+      if (vsPick) { if (it) { if (!vsPick.a) { vsPick.a = it.id; sfx.pick(); } else if (it.id !== vsPick.a) vsStart(vsPick.a, it.id); } }
+      else if (it) pickProfile(it.id); else newProfileFlow(); }
+    else if (edge(3) && liveProfiles().length > 1) { vsPick = vsPick ? null : { a: null }; profEdit = false; tone(600, 0.06, 'square', 0.05); } /* Heat Games v7 */
     else if (edge(1)) { mode = profIntent === 'over' ? 'over' : profIntent === 'chapters' ? 'chapters' : profIntent === 'trophies' ? 'trophies' : 'title'; modeT = 2; }
     return;
   }
@@ -333,6 +404,7 @@ function handlePad(edge, now, xEdge) {
   if (subMode === 'cut') { if ((edge(0) || edge(9)) && cutReady()) cutNext(); return; }
   if (subMode === 'win') return;
   if (subMode === 'fps') { const fire = now[0] || now[2] || now[5] || now[7]; if (fire && fireHeldPid === null) { fireHeldPid = 'pad'; fpsHoldPt = null; } else if (!fire && fireHeldPid === 'pad') fireHeldPid = null; return; }
+  if (subMode === 'ch3') { try { if (c3 && c3.st === 'fail') { if (edge(0) || edge(9)) c3Retry(); else if (edge(1)) c3ToTitle(); } } catch (e) {} return; } /* Heat Games v7 */
   if (subMode !== 'side') return;
   padJumpHeld = !!now[0]; // v66
   if (edge(0)) { btnPress.jump = 0.14; jump(); }
@@ -430,7 +502,8 @@ function drawDojoLooks(top, bottom) {
   if (girlOn) { // character switch
     const bw = 150, by = top - 44; ['boy', 'girl'].forEach((c, i) => { const rc = { x: cx - bw - 5 + i * (bw + 10), y: by, w: bw, h: 34 }, on = (dojo.char || 'boy') === c;
       ctx.globalAlpha = on ? 1 : 0.6; pill(rc, on ? '#8E5BD9' : 'rgba(255,255,255,0.18)', c === 'boy' ? 'BOY' : 'GIRL', 18); ctx.globalAlpha = 1;
-      dojoRects.push({ x: rc.x, y: rc.y, w: rc.w, h: rc.h, act: () => { dojo.char = c; saveDojo(); tone(600, 0.05, 'square', 0.05); } }); });
+      dojoRects.push({ x: rc.x, y: rc.y, w: rc.w, h: rc.h, act: () => { dojo.char = c; saveDojo(); tone(600, 0.05, 'square', 0.05); } });
+      dojoFocus.push({ x: rc.x, y: rc.y, w: rc.w, h: rc.h, buy: () => { dojo.char = c; saveDojo(); tone(600, 0.05, 'square', 0.05); } }); }); /* Heat Games v7 */
   }
   list.forEach((L, i) => {
     const row = Math.floor(i / perRow), inRow = Math.min(perRow, list.length - row * perRow), col = i - row * perRow;
@@ -1435,7 +1508,7 @@ function drawTitle83() {
   if (slimeBtn) picBtn83(slimeBtn, '#3B2A7A', 'CHAPTERS', mapIcon83, V83.STARS ? '\u2605' + starCount(dojo.stars) : null, '#3A4560');
   drawCloudBadge(W / 2, Math.min(H - 76, L.ry + bs + 40));
   if (best > 0) txt('BEST: ' + best, W / 2, Math.min(H - 54, L.ry + bs + 62), 20, '#FFD23F');
-  if (padRecent()) { const h = PADL.a() + ' PLAY  ·  ' + PADL.y() + ' DOJO  ·  ' + (slimeBtn ? PADL.x() + ' CHAPTERS  ·  ' : '') + 'LB TROPHIES'; txt(h, cx, Math.min(H - 30, L.ry + bs + 84), fit(h, 16, W - 40), '#fff'); }
+  if (padRecent()) { const h = PADL.a() + ' PLAY  ·  ' + PADL.y() + ' DOJO  ·  ' + (slimeBtn ? PADL.x() + ' CHAPTERS  ·  ' : '') + 'LB TROPHIES  ·  D-PAD: ALL BUTTONS'; const hy = Math.min(H - 30, L.ry + bs + 84), beside = hy > L.gear.y - 12 && hy < L.gear.y + L.gear.h + 12; /* the longer line stays clear of GROWN-UPS */ txt(h, cx, hy, fit(h, 16, beside ? Math.max(200, W - 2 * (L.gear.x + L.gear.w + 14)) : W - 40), '#fff'); }
   if (H > W) txt('Turn sideways for the best view!', cx, H - 92, 18, '#fff');
   profileBtn = { x: 16, y: 16, w: Math.min(280, W * 0.4), h: 46 }; drawProfileChip(profileBtn);
   gearBtn = L.gear; pill(gearBtn, titleDrawer ? '#5B6477' : 'rgba(30,42,68,0.8)', '', 15); gearIcon83(gearBtn.x + 22, gearBtn.y + gearBtn.h / 2, 11); txt('GROWN-UPS', gearBtn.x + gearBtn.w / 2 + 14, gearBtn.y + gearBtn.h / 2 + 1, fit('GROWN-UPS', 15, gearBtn.w - 52), '#fff');
@@ -7082,7 +7155,7 @@ function drawProfiles() {
     const two = { x: cx - 90, y: H - 66, w: 180, h: 48 }; pill(two, vsPick ? '#E5484D' : '#8E5BD9', vsPick ? 'CANCEL' : '2 PLAYERS', 20); // v36
     profRects.push({ x: two.x, y: two.y, w: two.w, h: two.h, act: () => { vsPick = vsPick ? null : { a: null }; profEdit = false; tone(600, 0.06, 'square', 0.05); } }); }
   drawCloudBadge(cx, 80);
-  if (padRecent()) { const h = PADL.a() + ' PICK  ·  ' + PADL.b() + ' BACK'; txt(h, cx, H - 18, 16, '#8FD3FF'); }
+  if (padRecent()) { const h = PADL.a() + ' PICK  ·  ' + (list.length > 1 ? PADL.y() + (vsPick ? ' CANCEL' : ' 2 PLAYERS') + '  ·  ' : '') + PADL.b() + ' BACK'; txt(h, cx, H - 8, 15, '#8FD3FF'); }
   drawMute();
 }
 function profilesTap(p) { for (let i = profRects.length - 1; i >= 0; i--) if (inRect(p, profRects[i])) { profRects[i].act(); return; } }
@@ -7205,7 +7278,7 @@ function drawOver() {
   }
   if (testCfg) txt('TEST RUN — NOTHING WAS SAVED', cx, top + 212, 22, '#C9A7FF');
   else if (runCoins > 0 && !vs) txt('+' + runCoins + (runCoins === 1 ? ' BASKETBALL' : ' BASKETBALLS') + ' FOR THE DOJO!', cx, top + 212, 22, '#FFD23F');
-  if (padRecent() && modeT > 1) { const h = PADL.a() + ' PLAY AGAIN  ·  ' + PADL.y() + ' DOJO  ·  ' + PADL.b() + ' MENU'; txt(h, cx, top + 292, fit(h, 20, W - 40), '#8FD3FF'); }
+  if (padRecent() && modeT > 1) { const h = PADL.a() + ' PLAY AGAIN  ·  ' + PADL.y() + ' DOJO  ·  ' + PADL.b() + ' MENU  ·  D-PAD: ALL BUTTONS'; txt(h, cx, top + 292, fit(h, 20, W - 40), '#8FD3FF'); }
   profileBtn = { x: 16, y: 16, w: Math.min(280, W * 0.4), h: 46 }; drawProfileChip(profileBtn);
   menuBtn = { x: 16, y: H - 58, w: 130, h: 40 };
   pill(menuBtn, 'rgba(30,42,68,0.75)', 'MENU', 18);
@@ -7227,7 +7300,7 @@ function render() {
   const winning = playing && (subMode === 'win' || (subMode === 'turning' && !turnMid && turnFrom === 'win')); if (view === 'win') view = 'side'; // v39
   const sideScene = mode !== 'story' && view === 'side', camT = sideScene ? camOff : 0;
   if (view === 'chase' && expOn && playing) drawExpressBg(); else if (view === 'fps' && casOn && playing) { ctx.fillStyle = '#2A1F44'; ctx.fillRect(-20, -20, W + 40, H + 40); } else drawBackground(camT, sideScene); /* v74 */
-  if (mode === 'story') { renderStory(); return; }
+  if (mode === 'story') { renderStory(); drawPadRing(); return; }
   ctx.save(); ctx.translate(0, camT); // v21: the world layer moves with the vertical camera
   if (view === 'chase') {
     if (expOn && playing) { renderExpressScene(); drawExpTunnel(); } else renderChaseScene();
@@ -7284,6 +7357,7 @@ function render() {
   if (mode === 'levelup') drawLevelUp();
   if (mode === 'over') drawOver();
   if (paused && mode === 'play') drawPauseOverlay(); /* v81 */
+  drawPadRing(); /* Heat Games v7 */
   if (padToast > 0) { ctx.globalAlpha = Math.min(1, padToast * 2); ctx.fillStyle = 'rgba(20,28,48,0.85)'; rr(W / 2 - 170, H * 0.6, 340, 50, 25); ctx.fill(); txt('CONTROLLER READY!', W / 2, H * 0.6 + 26, 26, '#7CF29A'); ctx.globalAlpha = 1; }
 }
 
