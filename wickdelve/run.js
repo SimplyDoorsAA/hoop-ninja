@@ -3,7 +3,7 @@
 import { makeFeats, cleanFeats } from './feats.js';
 const SAVE_KEY = 'wickdelve_save_v1';
 /* Two heroes, a boy and a girl, and four classes. A class is a kind of weapon, chosen on the title screen and kept for the whole run. The girl wears her own picture on the boy's model, a little slimmer */
-export const HEROES = [{ name: 'Wren', what: 'the boy', tint: 0xffffff, size: [1, 1] }, { name: 'Sorrel', what: 'the girl', tint: 0xffffff, size: [0.94, 0.97] }];
+export const HEROES = [{ name: 'Wren', what: 'the boy', tint: 0xffffff, size: [1, 1] }, { name: 'Sorrel', what: 'the girl', tint: 0xffffff, size: [0.84, 1.02] }];
 export const CLASSES = { blade: { name: 'Blade', what: 'sword', weapon: 'sword' }, reaver: { name: 'Reaver', what: 'twin axes', weapon: 'axes' }, archer: { name: 'Archer', what: 'bow', weapon: 'bow' }, mage: { name: 'Mage', what: 'rods: bolt, frost, ember, storm', weapon: 'rod', magic: ['bolt', 'frost', 'ember', 'storm'] } };
 export const OUTFITS = { plain: { name: 'Plain', tint: 0xffffff, price: 0 }, moss: { name: 'Moss', tint: 0x8fd88a, price: 60 }, ember: { name: 'Ember', tint: 0xff4a30, price: 60 }, dusk: { name: 'Dusk', tint: 0xa08cff, price: 90 }, frost: { name: 'Frost', tint: 0xa8e8ff, price: 90 }, gold: { name: 'Gold', tint: 0xffe23a, price: 150 }, shadow: { name: 'Shadow', tint: 0x60687a, price: 150 } };
 const EXTRAS = { pouch: { name: 'Ember Pouch', text: 'healing embers drop more often', price: 120 } };

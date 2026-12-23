@@ -142,7 +142,8 @@ export class Moth extends Mob {
     else {   // circles the hero, then turns in to dive
       this.orb += this.turn * 0.85 * dt; const tx = P.x + Math.sin(this.orb) * MOTH.ring, tz = P.z + Math.cos(this.orb) * MOTH.ring, ex = tx - this.x, ez = tz - this.z, l = Math.hypot(ex, ez) || 1, sp = w.calmDown ? 0.6 : Math.min(MOTH.fly, l * 3);
       if (this.reel <= 0) { vx = ex / l * sp; vz = ez / l * sp; } this.face += clamp(off, -4 * dt, 4 * dt);
-      if (!w.calmDown && this.cd <= 0 && d < 5.5 && Math.abs(off) < 0.4 && w.inView(this)) this.set('ready', MOTH.ready);
+      this.idle = (this.idle || 0) + dt;   /* a moth that has circled a long time dives even from off the screen, so the last one can never leave a player stuck */
+      if (!w.calmDown && this.cd <= 0 && d < 5.5 && Math.abs(off) < 0.4 && (w.inView(this) || this.idle > 8)) { this.idle = 0; this.set('ready', MOTH.ready); }
     }
     this.v = Math.hypot(vx, vz); this.go(dt, w, vx, vz);
   }

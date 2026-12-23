@@ -17,7 +17,7 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#06090f;color:#eaf2f4;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%}
-#stage{position:fixed;inset:0;touch-action:none}
+#stage{position:fixed;inset:0;touch-action:none}#vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(0,0,0,.5) 100%)}
 canvas{display:block;width:100%;height:100%}
 #top{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left));display:flex;justify-content:space-between;gap:16px;pointer-events:none;text-shadow:0 1px 3px #000}
 h1{margin:0;font-size:19px;line-height:1.2}
@@ -47,6 +47,7 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#3f7482}
 </style>
 </head>
 <body>
+<div id="vig"></div>
 <div id="stage" role="img" aria-label="A dark stone hall seen from above at an angle, with a hooded hero carrying a lantern"></div>
 <div id="top"><div><h1>Wickdelve</h1><p id="goal" role="status">Something is under the floor…</p><div id="life" role="img" aria-label="Life"><i></i><b>100</b></div></div><span id="fps"></span></div>
 <div id="stick" hidden><i></i></div>
@@ -59,6 +60,7 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#3f7482}
 import * as T from './three.module.min.js';
 import { U, makeHero, Cape, Ribbon } from './hero.js';
 import { HERO, CAPE, GIRL } from './art.js';
+import { dress } from './scenery.js';
 import { Shellback, turnTo, SHELL } from './monster.js';
 import { Mudling, Moth, FrogArcher, Puffcap, FuseTick, Sootwing, Chanter, Ashdigger, Twinwick } from './monsters2.js';
 import { MotherMire, WickWarden, Bellwright, SiltEel, Dimkeeper, GreatBellows, Threadwright, PaleAstronomer, GlassPilgrim, GloamTide } from './bosses.js';
@@ -109,8 +111,12 @@ const pillars = [[-4, -2.6, 1], [4, 2, 1], [-1, 4.8, 0.45], [7.4, -1, 0.6]].map(
   const m = mat(0x566870, 0.85, 0, { transparent: true }), g = new T.Group(); g.position.set(x, 0, z); scene.add(g);
   mesh(new T.CylinderGeometry(0.78, 0.86, 0.3, 40), m, g, 0, 0.15); mesh(new T.CylinderGeometry(0.56, 0.62, 2.5 * s, 36), m, g, 0, 0.3 + 1.25 * s);
   if (s === 1) mesh(new T.CylinderGeometry(0.8, 0.6, 0.3, 40), m, g, 0, 2.9);
+  for (const y of s === 1 ? [0.5, 2.62] : [0.5]) mesh(new T.TorusGeometry(0.6, 0.05, 8, 28), m, g, 0, y).rotation.x = Math.PI / 2;   // carved bands
+  if (s < 1) mesh(new T.CylinderGeometry(0.4, 0.57, 0.18, 9), m, g, 0.06, 0.34 + 2.5 * s).rotation.z = 0.12;   // a broken top
   return { x, z, r: 0.86, m, tall: s === 1 };
 });
+
+const scenery = dress(T, scene, ROOM, pillars);
 
 /* ---------- braziers ---------- */
 const brass = mat(0xb98a3a, 0.35, 0.75), iron = mat(0x2c3338, 0.55, 0.6);
@@ -245,7 +251,7 @@ const world = {
   tell(t) { say(t); },
   litCount: () => lit, unlight() { for (const b of braziers) { b.lit = false; b.t = 0; b.f.visible = false; } lit = 0; }, snuff(b) { if (b.lit) { b.lit = false; b.t = 0; b.f.visible = false; lit--; } },
   farBrazier() { let best = null, bd = -1; for (const b of braziers) if (b.lit) { const d = Math.hypot(b.x - P.x, b.z - P.z); if (d > bd) { bd = d; best = b; } } return best; },
-  tint(band) { const [a, m] = TINTS[band % TINTS.length]; ambient.color.setHex(a); moon.color.setHex(m); },   // each band of five floors has its own light
+  tint(band) { const [a, m] = TINTS[band % TINTS.length]; ambient.color.setHex(a); moon.color.setHex(m); scenery.tint(m); },   // each band of five floors has its own light
   slowT: 0, slowFor(s) { world.slowT = Math.max(world.slowT, s); },
   shield(from) { let best = null, bd = 7; for (const o of mobs) if (o !== from && o.alive && !o.boss && o.kind !== 'chant' && !o.shield && o.state !== 'rise') { const d = Math.hypot(o.x - from.x, o.z - from.z); if (d < bd) { bd = d; best = o; } } if (best) best.shield = 1; return !!best; },
   slam(x, z) { sfx('slam'); shake = 0.34; puff(x, z, 0, 0, 9); spark(x, 0.8, z, 0, 0, 16, 0xffd9a0); },
@@ -348,12 +354,15 @@ function rodLook(rod) {   // the staff takes the bow's place in the hand
   K.bowParts.visible = !rod; K.rodG.visible = rod;
 }
 /* Each hero fights with one kind of weapon. Only the spell-rod hero has a choice: which magic */
-let lookNow = null, heroM = null, capeM = null;
+let lookNow = null, heroM = null, capeM = null, tail = null;
 const nextWeapon = () => { const mg = lookNow && lookNow.magic; if (!mg) return; setWeapon('bow', true, true, mg[(mg.indexOf(P.magic) + 1) % mg.length]); };
 function setLook(L) {
   if (!heroM) K.rig.traverse(o => { if (o.isMesh && o.material.map === skinTex) heroM = o.material; }); if (!capeM) scene.traverse(o => { if (o.isMesh && o.material.map === capeTex) capeM = o.material; });
   const a = new T.Color(L.tint), c = new T.Color(L.cape); const plain = L.cape === 0xffffff, mix = a.clone().multiply(new T.Color(0xffffff).lerp(c, plain ? 0 : 0.7));
-  if (heroM) { const tx = L.hero === 1 ? girlTex : skinTex; if (heroM.map !== tx) { heroM.map = heroM.emissiveMap = tx; heroM.needsUpdate = true; } heroM.color.copy(mix); heroM.emissive.copy(mix); } if (capeM) { capeM.color.copy(c).multiplyScalar(plain ? 1 : 3.5); capeM.emissive.copy(c); capeM.emissiveIntensity = plain ? 0.1 : 0.9; } hero.scale.set(L.size[0], L.size[1], L.size[0]);
+  if (heroM) { const tx = L.hero === 1 ? girlTex : skinTex; if (heroM.map !== tx) { heroM.map = heroM.emissiveMap = tx; heroM.needsUpdate = true; } heroM.color.copy(mix); heroM.emissive.copy(mix); } if (capeM) { capeM.color.copy(c).multiplyScalar(plain ? 1 : 3.5); capeM.emissive.copy(c); capeM.emissiveIntensity = plain ? 0.1 : 0.9; } const girl = L.hero === 1; hero.scale.set(L.size[0], L.size[1], girl ? 0.88 : L.size[0]);
+  K.head.scale.set(girl ? 0.84 : 1, girl ? 0.88 : 1, girl ? 0.9 : 1); K.capelet.scale.set(girl ? 0.9 : 1, girl ? 0.82 : 1, girl ? 0.9 : 1); for (const l of K.lids) { l.scale.x = l.scale.z = girl ? 0.72 : 1; l.children[0].material.color.setHex(girl ? 0xc9a089 : 0x8f5a40); } for (const o of cape.cloth) o.visible = !girl || L.cape !== 0xffffff;   /* the girl has a slimmer head with no hood, a ponytail, and wears a cape only with an outfit */
+  if (girl && !tail) { tail = new T.Group(); const hair = new T.MeshStandardMaterial({ color: 0xb8432a, roughness: 0.7 }), gold = new T.MeshStandardMaterial({ color: 0xd9a93a, roughness: 0.4, metalness: 0.5 }); const curve = new T.CatmullRomCurve3([[0, 0, 0.04], [0, 0.05, -0.05], [0, -0.03, -0.12], [0, -0.26, -0.15], [0, -0.5, -0.13], [0, -0.64, -0.11]].map(p => new T.Vector3(...p))), g2 = new T.TubeGeometry(curve, 24, 0.055, 9), pp = g2.attributes.position; for (let n = 0; n < pp.count; n++) { const ring = Math.floor(n / 10), k = ring >= 24 ? 0.02 : 1 - 0.8 * Math.max(0, ring / 24 - 0.3) / 0.7, c = curve.getPoint(ring / 24); pp.setXYZ(n, c.x + (pp.getX(n) - c.x) * k * 1.25, c.y + (pp.getY(n) - c.y) * k, c.z + (pp.getZ(n) - c.z) * k); } g2.computeVertexNormals(); const down = new T.Mesh(g2, hair), ring = new T.Mesh(new T.TorusGeometry(0.066, 0.024, 8, 14), gold); ring.position.set(0, 0.035, -0.035); ring.rotation.x = 0.9; const knot = new T.Mesh(new T.SphereGeometry(0.075, 10, 8), hair); knot.position.set(0, 0.0, 0.03); for (const o of [ring, down, knot]) o.castShadow = true; tail.add(ring, down, knot); tail.position.set(0, 0.2, -0.06); tail.scale.set(1 / 0.84, 1 / 0.88, 1 / 0.9); K.head.add(tail); }
+  if (tail) tail.visible = girl;
   lookNow = L; const rod = L.weapon === 'rod', mg = L.magic ? (P.rod && L.magic.includes(P.magic) ? P.magic : L.magic[0]) : 'bolt'; setWeapon(rod ? 'bow' : L.weapon, false, rod, mg, true); $('wpn').hidden = !L.magic;
 }   // Sword, Axes, Bow, Rod
 function setWeapon(w, tell, rod = false, magic = 'bolt', force = false) {   // only between moves, and never while the axe is out of the hand. The Rod is held and aimed like the bow, so it shares the bow's moves
@@ -585,7 +594,7 @@ function frame(now) {
   requestAnimationFrame(frame); const raw = last ? now - last : 16; last = now; acc = Math.min(acc + raw / 1000, 0.1);
   while (acc >= 1 / 60) { if (!delve.paused) step(PACE / 60); acc -= 1 / 60; }
   delve.pose(now / 1000);
-  const dt = Math.min(raw / 1000, 0.05) * PACE; pose(dt); aim(dt); renderer.render(scene, cam);
+  const dt = Math.min(raw / 1000, 0.05) * PACE; pose(dt); aim(dt); scenery.tick(now / 1000); renderer.render(scene, cam);
   if (raw > 250) { frames = since = 0; return; }   // back from another app: don't count the gap
   frames++; since += raw; if (since > 1000) { $('fps').textContent = Math.round(frames * 1000 / since) + ' frames a second' + (sharp < 1 ? ', ' + Math.round(sharp * 100) + '% sharp' : ''); if (now > 2500) keepSmooth(frames * 1000 / since); frames = since = 0; }
 }
