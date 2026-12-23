@@ -13,6 +13,9 @@ export const FROG = { r: 0.42, hp: 32, walk: 2.1, keep: [4.2, 7.5], aim: 0.95, l
 
 /* ---------- what all three share ---------- */
 let discGeo = null;
+const POPCOL = { mud: 0x8a6b3c, moth: 0xd8b25a, frog: 0x5f9a4a, puff: 0xc46a9c, tick: 0xd8632a, chant: 0x7a5ab0, soot: 0x4a4a58, dig: 0x8a7a6a, twin: 0xe0b040, mire: 0x6a7a3a, warden: 0xd89a3a, bell: 0xb08a4a, eel: 0x4a7a8a, dim: 0x5a5a80, bellows: 0xb0562a, wright: 0x9a8ab0, astro: 0x5a6aa0, pilgrim: 0x8ad0d0, tide: 0x2a5a80 };
+const _v = new T.Vector3();
+const WINDS = { wind: 1, lift: 1, aim: 1, fuse: 1, ready: 1, warn: 1, draw: 1, charge: 1, cast: 1, toll: 1, up: 1, hop: 1 };
 export class Mob {
   constructor(scene, calm, spec, barY, rough = 0.85) {
     const kit = this.kit = getKit(); this.calm = calm; this.spec = spec; this.r = spec.r; this.on = false; this.J = {}; this.barY = barY; this.scene = scene;
@@ -31,20 +34,31 @@ export class Mob {
   }
   showDisc(R, on, x, z, rad, fill) { R.visible = on; if (!on) return; R.position.set(x, 0, z); R.q[0].scale.setScalar(rad); R.q[1].scale.setScalar(rad * Math.max(0.05, fill)); }
   get alive() { return this.on && this.state !== 'die'; }
-  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, hp: this.spec.hp, top: this.spec.hp, cd: 1.3 + wait, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, cut: -1, axeCut: 0, reel: 0, J: {}, seen: false, age: Math.random() * 9 }); this.set('rise', 1); }
+  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, hp: this.spec.hp, top: this.spec.hp, cd: 1.3 + wait, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, was: '', cut: -1, axeCut: 0, reel: 0, J: {}, seen: false, age: Math.random() * 9 }); this.set('rise', 1); }
   gone() { this.on = false; this.root.visible = this.bar.visible = false; }
   set(state, st) { this.state = state; this.st = this.st0 = st; }
   hit(dmg, hx, hz, kb) {
     this.hp -= dmg; this.flash = 1; this.seen = true; this.reel = 0.28; const d = Math.hypot(this.x - hx, this.z - hz) || 1; this.kx += (this.x - hx) / d * kb * this.push; this.kz += (this.z - hz) / d * kb * this.push;
-    if (this.hp <= 0) { this.set('die', 1.5); this.fell?.(); } else this.hurt?.(); return { dmg, front: false, dead: this.hp <= 0 };
+    if (this.hp <= 0) { this.set('die', 1.5); this.fell?.(); const still = this.boss || this.kind === 'puff' || this.kind === 'twin', v = still ? 0 : 3.2 + Math.min(4, kb) * 0.9, nx = (this.x - hx) / d, nz = (this.z - hz) / d, f = nx * Math.sin(this.face) + nz * Math.cos(this.face), sd = nx * Math.cos(this.face) - nz * Math.sin(this.face); this.kx = this.kz = 0; this.dvx = nx * v; this.dvz = nz * v; this.dvy = still ? 0 : 5.4; this.dy = 0; this.hits = 0; this.spx = -f * 9 - 2; this.spz = -sd * 9; this.tum = still ? 0 : 1; }   /* the killing blow throws the body: it flies back from the hit, tumbling, and bursts when it lands the second time */ else this.hurt?.(); return { dmg, front: false, dead: this.hp <= 0 };
   }
-  tick(dt, w) { const P = w.P, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1; this.age += dt; this.st -= dt; this.cd -= dt; this.reel -= dt; return { P, d, off: turnTo(Math.atan2(dx, dz), this.face) }; }
+  tick(dt, w) { this.w = w; const P = w.P, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1; this.age += dt; this.st -= dt; this.cd -= dt; this.reel -= dt; return { P, d, off: turnTo(Math.atan2(dx, dz), this.face) }; }
   go(dt, w, vx, vz) { this.x += (vx + this.kx) * dt; this.z += (vz + this.kz) * dt; const k = Math.exp(-7 * dt); this.kx *= k; this.kz *= k; w.keepIn(this); }
   e(n, to, r, dt) { const v = this.J[n] === undefined ? to : this.J[n]; return (this.J[n] = v + (to - v) * (1 - Math.exp(-r * dt))); }
   q() { return this.st0 ? 1 - Math.max(0, this.st) / this.st0 : 1; }
   end(dt, cam) {   // the flash when hit, the shrink when beaten, and the life bar
-    this.flash = Math.max(0, this.flash - dt * 7); this.m.emissive.setRGB(1, 0.86, 0.66).multiplyScalar(this.flash * 0.22 + (this.glow || 0));
-    this.root.scale.setScalar(this.state === 'die' ? Math.max(0.001, 1 - soft((1.5 - this.st - 0.8) / 0.65)) : 1);
+    this.flash = Math.max(0, this.flash - dt * 7); const s = this.state, fx = this.w && this.w.fx, die = s === 'die', at = this.burst ? 0 : this.boss ? 1.05 : this.kind === 'puff' ? 0.95 : this.kind === 'twin' ? 0.3 : 0.75,   /* a Puffcap stays put for its last cloud; a Twinwick has no body to throw */ u = die ? this.st0 - this.st : 0, hot = die ? (this.boss ? Math.min(1, u / at) : Math.max(0, 1 - (at - u) / 0.14)) : WINDS[s] ? this.q() : 0;
+    this.m.emissive.setRGB(1, die ? 0.9 : 0.86 - 0.5 * hot, die ? 0.8 : 0.66 - 0.5 * hot).multiplyScalar(this.flash * 0.22 + (this.glow || 0) + hot * (die ? 0.9 : 0.3));   /* glows hotter as an attack winds up, and white just before it bursts */
+    if (fx) {
+      if (die && !this.popped && !this.boss && this.tum) {   /* thrown by the blow */
+        this.dvy -= 19 * dt; this.dy += this.dvy * dt; this.x += this.dvx * dt; this.z += this.dvz * dt; const bx = this.x, bz = this.z; this.w.keepIn(this); if (bx !== this.x) this.dvx *= -0.4; if (bz !== this.z) this.dvz *= -0.4;
+        const R = this.root, low = -this.bod.position.y, c = this.bod.position.y + this.r * 0.9; if (this.dy < low && this.dvy < 0) { this.dy = low; this.hits++; this.dvy = Math.abs(this.dvy) * 0.42; this.dvx *= 0.6; this.dvz *= 0.6; this.spx *= 0.5; this.spz *= 0.5; this.w.puff(this.x, this.z, 0, 0, 5); fx.ring(this.x, this.z, 0.9, 0x8a8478, 0.25); if (this.hits >= 2) this.st = Math.min(this.st, this.st0 - at); }
+        R.rotation.x += this.spx * dt; R.rotation.z += this.spz * dt; _v.set(0, c, 0).applyEuler(R.rotation); R.position.x = this.x - _v.x; R.position.z = this.z - _v.z; R.position.y += this.dy + c - _v.y; this.tum = 2;   /* it turns about its middle, so it never dips under the floor */
+      } else if (!die && this.tum) { this.tum = 0; this.root.rotation.x = this.root.rotation.z = 0; }
+      if (die && !this.popped && this.st0 - this.st >= at) { this.popped = true; fx.death(this.x, this.z, POPCOL[this.kind] || 0xa08a6a, this.boss ? 2.4 : this.r * 2.2, !!this.boss); }
+      if (die && this.boss && !this.popped && Math.random() < dt * 14) { const a = Math.random() * 6.3, r = this.r * 0.8; fx.flash(this.x + Math.sin(a) * r, 0.4 + Math.random() * 1.6, this.z + Math.cos(a) * r, 0xfff0c8, 1.6, 0.16); fx.burst(this.x + Math.sin(a) * r, 1, this.z + Math.cos(a) * r, POPCOL[this.kind] || 0xa08a6a, 3, 0.8, 0.8); }
+      if (WINDS[this.was] && !WINDS[s] && s !== 'walk' && s !== 'fly' && s !== 'die' && s !== 'daze' && s !== 'rest') fx.flash(this.x, 0.8, this.z, 0xff8a5a, this.boss ? 3.2 : 1.7, 0.16);   /* the moment an attack lets go */
+    }
+    this.was = s; this.root.scale.setScalar(die ? (this.popped ? 0.001 : 1 + 0.16 * hot * hot) : 1);
     const B = this.bar; B.visible = this.seen && this.state !== 'die'; if (B.visible) { B.position.set(this.x, this.barY, this.z); B.quaternion.copy(cam.quaternion); const f = clamp(this.e('bar', this.hp / (this.top || this.spec.hp), 14, dt), 0.001, 1); this.bars[1].scale.x = 0.88 * f; this.bars[1].position.x = -0.44 * (1 - f); }
   }
 }
@@ -210,6 +224,7 @@ export class FrogArcher extends Mob {
   step(dt, w) {
     if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state, fx = Math.sin(this.face), fz = Math.cos(this.face); let vx = 0, vz = 0; this.hopCd -= dt; this.flip = (this.flip || 0) - dt;
     for (const o of this.shots) if (o.on) {   // its arrows fly straight, stop at walls and pillars, and can be dodged
+      if (w.trail && (o.tr = (o.tr || 0) + dt) > 0.035) { o.tr = 0; w.trail(o.x, 0.9, o.z, 0x9fe08a); }   /* a glowing trail, so a shot is easy to see coming */
       const st = FROG.arrow * dt; o.x += o.dx * st; o.z += o.dz * st; o.trav += st; if (w.blocked(o.x, o.z, 0.05) || o.trav > FROG.far) { o.on = false; w.puff(o.x, o.z, 0, 0, 1); }
       else if (Math.hypot(P.x - o.x, P.z - o.z) < 0.4 && w.hurt(FROG.hit, o.x - o.dx, o.z - o.dz, 3)) o.on = false;
     }
