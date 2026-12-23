@@ -4,7 +4,7 @@ the player chip, GROWN-UPS and its row, the settings screen, sound, goals, the h
 Used by build.py (from source, after heat_edits) and, once, on the built v6 page:  python3 tools/pad_edits.py hoop-ninja/index.html v7"""
 
 RING_JS = r"""/* ---- Heat Games v7: the controller reaches every button. A yellow frame moves with the D-pad or stick, and A taps what it frames. ---- */
-let ringI = -1, ringKey = '', ringMode = '', ringDir = '', ringAt = 0, domSel = null, domDir = 0, domAt = 0;
+let ringI = -1, ringKey = '', ringMode = '', ringDir = '', ringAt = 0, ringWas = -1, ringWait = false, domSel = null, domDir = 0, domAt = 0;
 function ringTargets() { /* every tap-only button on this screen, as boxes in game units */
   const T = [], add = (r, id) => { if (r && r.w > 0 && r.h > 0) T.push({ x: r.x, y: r.y, w: r.w, h: r.h, id }); }, dot = (x, y, id) => add({ x: x - 24, y: y - 24, w: 48, h: 48 }, id);
   if (mode === 'title') {
@@ -33,13 +33,15 @@ function ringStep(T, dx, dy) { /* the nearest button in that direction */
 function padRing(edge, now) { /* true when the press was used here */
   const s4 = mode === 'story' && scene === 4, here = mode === 'title' || mode === 'over' || mode === 'stats' || s4;
   const key = mode + (s4 ? 4 : '') + (titleDrawer ? 'd' : '') + (goalsOpen ? 'g' : '');
-  if (key !== ringKey) { const keep = ringI !== -1 && mode === ringMode; ringKey = key; ringMode = mode; ringI = keep ? -2 : -1; } /* a new screen starts with no frame; a row that opens on the same screen keeps it */
+  if (key !== ringKey) { const keep = ringI !== -1 && mode === ringMode, opened = key.length > ringKey.length; ringKey = key; ringMode = mode; ringWait = true;
+    if (!keep) { ringI = -1; ringWas = -1; } else if (opened) { ringWas = ringI; ringI = -2; } else { ringI = ringWas >= 0 ? ringWas : -2; ringWas = -1; } } /* a new screen starts with no frame; a row or list that opens on the same screen keeps it, and closing it puts the frame back where it was */
   if (!here) return false;
   if ((mode === 'title' || mode === 'over') && goalsOpen) { if (edge(0) || edge(1) || edge(9)) { goalsOpen = false; tone(400, 0.05, 'triangle', 0.04); } return true; }
   const T = ringTargets(); if (!T.length) return false;
   const first = s4 ? Math.max(0, T.findIndex(q => q.id === 'A')) : 0;
   if (ringI === -2 || (s4 && ringI < 0) || ringI >= T.length) ringI = first;
   const g = getPad(), ay = g && g.axes ? g.axes[1] || 0 : 0, d = padMove < 0 ? 'l' : padMove > 0 ? 'r' : now[12] || ay < -0.5 ? 'u' : now[13] || ay > 0.5 ? 'd' : '', t = performance.now();
+  if (ringWait) { if (d) return true; ringWait = false; } /* a direction still held from the run or the last screen does nothing until it is let go */
   if (d && (d !== ringDir || t > ringAt)) { ringAt = t + (d !== ringDir ? 380 : 150); ringDir = d;
     if (ringI < 0) ringI = first; else ringStep(T, d === 'l' ? -1 : d === 'r' ? 1 : 0, d === 'u' ? -1 : d === 'd' ? 1 : 0);
     tone(700, 0.04, 'square', 0.04); return true; }
@@ -105,6 +107,10 @@ def apply(html):
     once("  if (subMode !== 'side') return;\n  padJumpHeld = !!now[0]; // v66",
          "  if (subMode === 'ch3') { try { if (c3 && c3.st === 'fail') { if (edge(0) || edge(9)) c3Retry(); else if (edge(1)) c3ToTitle(); } } catch (e) {} return; } /* Heat Games v7 */\n"
          "  if (subMode !== 'side') return;\n  padJumpHeld = !!now[0]; // v66")
+    # the stick's up and down count as "the controller is in use" too, so the frame and hints come back
+    once("  if (now.some(v => v) || x !== 0) { if (!padSeen) {", "  if (now.some(v => v) || x !== 0 || Math.abs((g.axes && g.axes[1]) || 0) > 0.5) { if (!padSeen) {")
+    # game over in a 2-player match: B ends the match, as the MENU button does (it used to leave the match running)
+    once("else if (edge(8)) toggleControl(); else if (edge(1)) { mode = 'title'; modeT = 0; } return; }", "else if (edge(8)) toggleControl(); else if (edge(1)) { vs = null; mode = 'title'; modeT = 0; } return; }")
     return html
 
 

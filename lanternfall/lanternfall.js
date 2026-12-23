@@ -2462,7 +2462,7 @@ function mount(el, host) {
     loadSave();   // the newer save wins: whatever this window was doing, it never writes its older hero over it
     if (runShown()) { saveNote = 'Lanternfall was played in another window, so the run open here was closed. The newest save is kept.'; leaveRunScreen(true); } else renderCamp();
   });
-  window.addEventListener('gamepadconnected', function () { menuPadStart(); if (!R) renderCamp(); });
+  window.addEventListener('gamepadconnected', function () { menuPadStart(); if (!R && save.hero) renderCamp(); });   // not on the make-a-hero screen: redrawing it put the weapon choice back to Blade
   window.addEventListener('gamepaddisconnected', function () { pauseRun('pad'); });
   var lastLand = window.innerWidth > window.innerHeight;
   function reSize() { if (!runShown()) return; var land = window.innerWidth > window.innerHeight; if (land !== lastLand) { lastLand = land; input.stick = null; restKnob(); }   // only a real turn drops the stick, not Safari's toolbar moving
@@ -3127,8 +3127,8 @@ function menuPadTick() {
       var list = focusables(scope);
       if (home && (ae === home ? dir < 0 : list.indexOf(ae) === 0 && dir < 0)) { home.focus(); window.scrollTo(0, 0); return; }
       var i = list.indexOf(ae), n = list[i < 0 ? 0 : clamp(i + dir, 0, list.length - 1)];
-      if (i >= 0 && n === ae) { var sc = ui.dlg ? ui.dlg.el : window; if (sc.scrollBy) sc.scrollBy(0, dir * 240); }   // past the first or last button: scroll the page so text below can be read
-      if (n) { n.focus(); if (n.scrollIntoView) n.scrollIntoView({ block: 'nearest' }); }
+      if (i >= 0 && n === ae) { var sc = ui.dlg ? (ui.dlg.el.querySelector('.lf-box') || ui.dlg.el) : window; if (sc.scrollBy) sc.scrollBy(0, dir * 240); }   // past the first or last button: scroll the page (or the box) so the text beyond it can be read, and don't pull it back to the button
+      else if (n) { n.focus(); if (n.scrollIntoView) n.scrollIntoView({ block: 'nearest' }); }
     }
   } else if (!dir) menuPad.rep = 0;
   if (b[0] && !prev[0] && home && document.activeElement === home) { home.click(); return; }
@@ -3140,7 +3140,7 @@ function menuPadTick() {
   }
   if (b[0] && !prev[0] && document.activeElement && scope.contains(document.activeElement)) { audioUnlock(); document.documentElement.classList.add('lf-padnav'); var ae2 = document.activeElement; if (ae2.type === 'checkbox' || ae2.type === 'radio') { ae2.click(); } else ae2.click(); }
   else if (b[0] && !prev[0]) { var fl = focusables(scope); if (fl[0]) { document.documentElement.classList.add('lf-padnav'); fl[0].focus(); } }
-  if (b[1] && !prev[1]) { if (ui.dlg) ui.closeDialog(); else if (ui.section !== 'hero') { ui.section = 'hero'; renderCamp(); } }
+  if (b[1] && !prev[1]) { if (ui.dlg) ui.closeDialog(); else if (ui.section !== 'hero') { ui.section = 'hero'; renderCamp(); var hb = ui.root.querySelector('[data-k="sec-hero"]'); if (hb) { hb.focus(); if (hb.scrollIntoView) hb.scrollIntoView({ block: 'nearest' }); } } }
   if (b[9] && !prev[9] && ui.dlg && ui.dlg.kind === 'pause') closeDialog();
 }
 

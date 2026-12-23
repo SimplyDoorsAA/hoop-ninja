@@ -33,7 +33,7 @@ for (const [w, h] of [[1180, 820], [844, 390], [390, 844]]) {
   const tag = `Hoop Ninja ${w}x${h}`;
   /* --- a new device: the story, then a name typed with the controller --- */
   { const { ctx, p, errs, press } = await openPage('hoop-ninja/index.html', w, h);
-    await p.waitForFunction(() => window.HN_padProbe, null, { timeout: 60000 }); await p.waitForTimeout(600); await p.evaluate(() => window.__connect());
+    await p.waitForFunction(() => window.HN_padProbe, null, { timeout: 60000 }); await p.waitForTimeout(600); await p.evaluate(() => window.__connect()); await p.waitForTimeout(400);
     const st = () => p.evaluate(() => window.HN_padProbe());
     for (let i = 0; i < 10; i++) { const s = await st(); if (s.mode === 'story' && s.scene === 4 && !s.intro) break; await press(A, 70, 900); }
     let s = await st(); ok(`${tag} A walks the story to the name screen`, s.mode === 'story' && s.scene === 4, JSON.stringify([s.mode, s.scene]));
@@ -52,12 +52,12 @@ for (const [w, h] of [[1180, 820], [844, 390], [390, 844]]) {
   /* --- a device with a real save: every title, settings and game-over button --- */
   { const before = JSON.stringify(seed.seed), store = { 'hoopninja-household': before, 'hoopninja-current': seed.cur };
     const { ctx, p, errs, press } = await openPage('hoop-ninja/index.html', w, h, store);
-    await p.waitForFunction(() => window.HN_padProbe, null, { timeout: 60000 }); await p.waitForTimeout(600); await p.evaluate(() => window.__connect());
+    await p.waitForFunction(() => window.HN_padProbe, null, { timeout: 60000 }); await p.waitForTimeout(600); await p.evaluate(() => window.__connect()); await p.waitForTimeout(400);
     const st = () => p.evaluate(() => window.HN_padProbe());
     for (let i = 0; i < 8; i++) { const s = await st(); if (s.mode === 'title' && !s.intro) break; await press(A, 70, 900); }
     let s = await st(); ok(`${tag} saved ninja: opens on the title`, s.mode === 'title' && !!s.hero, JSON.stringify([s.mode, s.scene, s.hero]));
     ok(`${tag} title: no frame until the D-pad is used`, s.ringI === -1);
-    const show = async () => { let s0 = await st(); if (s0.ringI < 0) { await press(DOWN); s0 = await st(); } return s0; };
+    const show = async () => { let s0 = await st(); for (let i = 0; i < 3 && s0.ringI < 0; i++) { await press(DOWN, 110, 160); s0 = await st(); } return s0; };
     const go = async id => { await show(); for (let i = 0; i < 60; i++) { const s0 = await st(), want = s0.T.findIndex(q => q.id === id); if (want < 0 || s0.ringI < 0) return false; if (s0.ringI === want) return true; const r = routes(s0.T, s0.ringI)[want]; if (!r) return false; await press(DIR[r[0]]); } return false; };
     const all = async name => { const s0 = await show(), R = routes(s0.T, s0.ringI); ok(`${tag} ${name}: the frame can reach all ${s0.T.length} buttons`, s0.T.length > 0 && s0.T.every((q, i) => i in R), s0.T.filter((q, i) => !(i in R)).map(q => q.id).join(',')); ok(`${tag} ${name}: every framed button is on the screen`, s0.T.every(q => q.x + q.w / 2 > 0 && q.y + q.h / 2 > 0), ''); return s0; };
     s = await all('title'); ok(`${tag} title: first press frames PLAY`, s.T[s.ringI].id === 'play', s.T[s.ringI].id);
