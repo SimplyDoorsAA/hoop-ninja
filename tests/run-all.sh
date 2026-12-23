@@ -10,6 +10,8 @@ run "syntax: Lanternfall game" node --check lanternfall/lanternfall.js
 run "syntax: Wickdelve page" sh tests/syntax.sh wickdelve
 run "syntax: Wickdelve game" sh -c 'for f in run feats bosses monster monsters2 hero sound; do cp wickdelve/$f.js "$0/$f.mjs" && node --check "$0/$f.mjs" || exit 1; done; python3 tests/modcheck.py wickdelve/index.html "$0"' "$T"
 run "Wickdelve keeps to its own save" sh -c '! grep -n "lanternfall_\|hoopninja" wickdelve/run.js wickdelve/index.html'
+run "syntax: move all games" node --check move.js
+run "Move all games to a new icon" node tests/movetest.mjs
 run "offline helper" node tests/heatsw.mjs
 run "Hoop Ninja saves" node tests/storetest.mjs hoop-ninja/index.html api/preview/index.html
 run "Hoop Ninja backups" node tests/backuptest.mjs hoop-ninja/index.html

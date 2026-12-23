@@ -54,6 +54,7 @@ dialog p,dialog ol{margin:6px 0}
 dialog ol{padding-left:24px}
 dialog li{margin:4px 0}
 dialog a{color:#FFD23F;font-weight:700;display:inline-block;padding:10px 0}
+#mvMsg p{margin:6px 0}#mvMsg .good{color:#8df0a8}#mvMsg .bad{color:#FFB36B;font-weight:700}
 dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 @media (max-height:560px) and (orientation:landscape){header{margin-bottom:12px}h1{font-size:2.25rem}header p{display:none}.game img{aspect-ratio:21/9}.game .in{padding:8px 16px 10px}.game h2{font-size:1.5rem}.game .what{display:none}.game .go{width:52px;height:52px;grid-row:1/3}footer{margin-top:16px}}
 @media (prefers-reduced-motion:reduce){.game{transition:none}.game:active{transform:none}}
@@ -75,19 +76,19 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
   <h3>Playing with no internet</h3>
   <p id="offMore" role="status">Checking…</p>
   <div class="row"><button type="button" id="again">Check and download again</button></div>
-  <h3>Put Heat Games on the Home Screen</h3>
-  <p>On an iPad or iPhone, open this page in Safari. Tap Share, then Add to Home Screen. All the games open from that one icon.</p>
-  <h3>Bring over your Hoop Ninja ninjas</h3>
-  <p>Every Home Screen icon keeps its own ninjas, so a new icon starts with none. A backup file brings them over.</p>
-  <p class="warn" id="notIcon" hidden>You’re in the browser now, not in the Home Screen icon. Do steps 4 to 6 from the new Heat Games icon, or the ninjas will land here instead.</p>
+  <h3>Get the Heat Games icon</h3>
+  <p>An iPad or iPhone keeps an icon’s picture and name from the day it was added, so an old Hoop Ninja icon never changes by itself. Add a new icon instead. Every icon keeps its own saved games, so carry them over with a file.</p>
+  <p class="warn" id="notIcon" hidden>You’re in the browser now, not in a Home Screen icon. A file saved or loaded here is about the browser’s games, not the icon’s.</p>
   <ol>
-    <li>Open the old Hoop Ninja icon. At the bottom right of its first screen, tap the three faint little bars. (Not the GROWN-UPS button.)</li>
-    <li>A screen called PARENT STATS opens. On it, tap the line that starts with SAVED. Ignore the big yellow code.</li>
-    <li>Tap Save a backup file, then Save to Files.</li>
-    <li>Open the new Heat Games icon, come back to this page and tap the link below.</li>
-    <li>Tap Load a backup file and pick the file. When it says it’s loaded, tap Close.</li>
-    <li>Check that every ninja is there with their basketballs. Keep the old icon until they are.</li>
+    <li>Open the <b>old</b> icon and tap For grown-ups. Tap “Save all games to a file”, then Save to Files.</li>
+    <li>Open Safari and go to <b id="addr"></b>. Tap Share, then Add to Home Screen.</li>
+    <li>Open the <b>new</b> Heat Games icon and tap For grown-ups. Tap “Load a saved-games file” and pick the file.</li>
+    <li>Check that every game shows its players. Only then delete the old icon: deleting an icon deletes its saved games.</li>
   </ol>
+  <div class="row"><button type="button" id="mvSave">Save all games to a file</button><button type="button" id="mvLoad">Load a saved-games file</button></div>
+  <input type="file" id="mvPick" accept="application/json,.json" hidden>
+  <div id="mvMsg" role="status"></div>
+  <p>Loading never replaces a game that already has a player. To add ninjas to an icon that already has some, use Hoop Ninja’s own backups.</p>
   <a href="hoop-ninja/index.html#check">Open Hoop Ninja’s backups</a>
   <h3>Bring over your Lanternfall hero</h3>
   <p>In the same browser as the leveling app, your hero is already here. Anywhere else, use a save code.</p>
@@ -100,6 +101,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
   <p id="ver"></p>
 </dialog>
 
+<script src="move.js"></script>
 <script>
 (function () {
   'use strict';
@@ -141,6 +143,44 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
   $('gu').onclick = function () { $('notIcon').hidden = inIcon; dlg.showModal(); dlg.scrollTop = 0; $('dlgT').focus({ preventScroll: true }); check('status'); };
   $('close').onclick = function () { dlg.close(); };
   dlg.addEventListener('click', function (e) { if (e.target === dlg) { var r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close(); } });
+
+  /* ---- move every game's saves to another Home Screen icon (move.js) ---- */
+  var M = window.HG_move, mvMsg = $('mvMsg');
+  function say(t, c) { mvMsg.appendChild(el('p', c || '', t)); try { mvMsg.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  function stored() { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; }
+  $('addr').textContent = (location.host + location.pathname).replace(/index\.html$/, '');
+  $('mvSave').onclick = function () {
+    mvMsg.textContent = ''; var f, name = M.fileName();
+    try { f = M.make(stored()); } catch (e) { say('Couldn’t read the saved games on this device.', 'bad'); return; }
+    if (!f.has.length) { say('There are no saved games ' + (inIcon ? 'in this icon' : 'in this browser') + ' yet, so no file was made.', 'bad'); return; }
+    var inside = 'It holds: ' + f.has.join(', ') + '.';
+    var download = function () {
+      try {
+        var url = URL.createObjectURL(new Blob([f.text], { type: 'application/json' })), a = el('a');
+        a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        say('✓ Saved as “' + name + '” (look in Downloads or the Files app). ' + inside, 'good');
+      } catch (e) { say('This browser couldn’t save the file.', 'bad'); }
+    };
+    var file = null; try { file = new File([f.text], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.maxTouchPoints > 0 && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Heat Games saved games' }).then(function () { say('✓ Shared as “' + name + '”. ' + inside + ' Nothing here was changed.', 'good'); },
+        function (err) { if (err && err.name === 'AbortError') say('No file saved.'); else download(); });
+    } else download();
+  };
+  $('mvLoad').onclick = function () { $('mvPick').value = ''; $('mvPick').click(); };
+  $('mvPick').addEventListener('change', function () {
+    mvMsg.textContent = ''; var f = this.files && this.files[0]; if (!f) return;
+    if (f.size > 6000000) { say('That file is too big to be a Heat Games file.', 'bad'); return; }
+    var rd = f.text ? f.text() : new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result)); }; r.onerror = rej; r.readAsText(f); });
+    rd.then(function (text) {
+      var r = M.read(text); if (r.error) { say(r.error, 'bad'); return; }
+      var p = M.plan(stored(), r.keys);
+      if (p.brought && !M.apply(localStorage, p.set)) { say('This device couldn’t store the games (it may be full). Nothing was changed.', 'bad'); return; }
+      say((p.brought ? '✓ Loaded the file' : 'Nothing needed loading from the file') + (r.made ? ' made on ' + new Date(r.made).toLocaleDateString() : '') + ':', p.brought ? 'good' : '');
+      p.lines.forEach(function (t) { say('• ' + t, /NOT changed/.test(t) ? 'bad' : ''); });
+      draw();
+    }, function () { say('Couldn’t read that file.', 'bad'); });
+  });
 
   /* ---- offline: one helper (sw.js) keeps every game on the device ---- */
   var reg = null, swOk = 'serviceWorker' in navigator, had = swOk && !!navigator.serviceWorker.controller, busy = false, updated = false;

@@ -7,7 +7,7 @@ import hashlib, json, os, sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RELEASE = open(os.path.join(REPO, 'VERSION'), encoding='utf-8').read().strip()
 EXTRA = ['hoop-ninja/intro.mp4']
-PARTS = ['index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts', 'art', 'hoop-ninja', 'lanternfall', 'wickdelve']
+PARTS = ['index.html', 'move.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts', 'art', 'hoop-ninja', 'lanternfall', 'wickdelve']
 
 def walk(p):
     full = os.path.join(REPO, p)

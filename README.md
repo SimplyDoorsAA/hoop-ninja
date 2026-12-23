@@ -18,7 +18,9 @@ One main page where you pick a game. Everything is saved on the device, so it al
 ## Saves
 Saves stay on the device, in the browser's storage: `hoopninja-*`, `lanternfall_*` and `wickdelve_*`. All pages on this site share it, so the games also see saves made at the old
 Hoop Ninja address or in the leveling app, but only inside the same browser or the same Home Screen icon. Each Home Screen icon has its own storage.
-Hoop Ninja moves by backup file (`hoop-ninja/#check`), Lanternfall by save code (`lanternfall/#move`).
+All three games move between icons in one file: "For grown-ups" on the main page (`move.js`, tested by `tests/movetest.mjs`). Loading never replaces a game that already has a player.
+Hoop Ninja also moves by its own backup file (`hoop-ninja/#check`, which merges ninjas), Lanternfall by save code (`lanternfall/#move`).
+An iPad keeps a Home Screen icon's picture and name from the day it was added. A new look needs a new icon, and the file carries the saves over.
 
 ## Tests
 `sh tests/run-all.sh`. The browser tests (`tests/webkit/e2e.py`) use WebKitGTK, the same engine family as iPad Safari.
