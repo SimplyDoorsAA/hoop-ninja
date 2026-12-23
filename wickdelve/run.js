@@ -15,16 +15,16 @@ export const BLESSINGS = [
   { id: 'thirst', name: 'Ember Thirst', text: '+3 Life for every monster you beat' },
   { id: 'glow', name: 'Wide Glow', text: '+25% experience' }
 ];
-const XP = { mud: 5, moth: 3, frog: 6, puff: 5, shell: 9, tick: 4, chant: 10, soot: 9, dig: 10, mire: 140, warden: 220, bell: 300, eel: 380 };
+const XP = { mud: 5, moth: 3, frog: 6, puff: 5, shell: 9, tick: 4, chant: 10, soot: 9, dig: 10, mire: 140, warden: 220, bell: 300, eel: 380, twin: 8, dim: 460 };
 const NAMES = { mud: 'Mudlings', moth: 'Lamp Moths', frog: 'Frog Archers', puff: 'Puffcaps', shell: 'Shellbacks', tick: 'Fuse Ticks' };
 const TIPS = { mud: 'Step out of the yellow ring before a Mudling slams.', moth: 'Lamp Moths dive along a pale line. Step off it.', frog: 'Frog Archers aim along a red line. Step off it, or dash through.', puff: 'Puffcaps puff spores in a purple ring, and once more when beaten.',
   shell: 'A Shellback\u2019s front is armour. Hit its side or back.', tick: 'A Fuse Tick stops and bursts. Beat it first, or step out of its ring.',
-  chant: 'A golden Chanter sings shields onto other monsters. Beat it first.', soot: 'A Sootwing dives along a pale line, harder than a moth. Step off it.', dig: 'An Ashdigger digs under you. Step off the orange circle, then hit it while it is dazed.' };
-const BOSS_TIPS = { mire: 'Mother Mire! She lobs mud at the yellow circles. Keep moving, and step back when she lifts her arms.', warden: 'The Wick Warden! Right next to it is safe from the fire spokes. Dash through its ember rings.', bell: 'The Bellwright! Dash through its rings. Step off the pale line, or its chain drags you in for a slam.', eel: 'The Silt Eel! Watch for the rattling grate and stay off its circle. Hit it while it is up, and keep out of the dark silt.' };
+  chant: 'A golden Chanter sings shields onto other monsters. Beat it first.', soot: 'A Sootwing dives along a pale line, harder than a moth. Step off it.', twin: 'A Twinwick’s sparks circle it with crackling lines. Keep off the lines and beat the glowing knot.', dig: 'An Ashdigger digs under you. Step off the orange circle, then hit it while it is dazed.' };
+const BOSS_TIPS = { mire: 'Mother Mire! She lobs mud at the yellow circles. Keep moving, and step back when she lifts her arms.', warden: 'The Wick Warden! Right next to it is safe from the fire spokes. Dash through its ember rings.', bell: 'The Bellwright! Dash through its rings. Step off the pale line, or its chain drags you in for a slam.', eel: 'The Silt Eel! Watch for the rattling grate and stay off its circle. Hit it while it is up, and keep out of the dark silt.', dim: 'The Dimkeeper! The braziers are out. Walk up to two corner braziers to light them, or your hits barely mark it.' };
 export const xpNeed = l => 40 + 26 * l;
-export const pool = f => { const p = ['mud', 'moth']; if (f >= 2) p.push('frog'); if (f >= 3) p.push('puff'); if (f >= 4) p.push('shell'); if (f >= 6) p.push('tick'); if (f >= 7) p.push('chant'); if (f >= 8) p.push('soot'); if (f >= 11) p.push('dig'); return p; };
+export const pool = f => { const p = ['mud', 'moth']; if (f >= 2) p.push('frog'); if (f >= 3) p.push('puff'); if (f >= 4) p.push('shell'); if (f >= 6) p.push('tick'); if (f >= 7) p.push('chant'); if (f >= 8) p.push('soot'); if (f >= 11) p.push('dig'); if (f >= 13) p.push('twin'); return p; };
 export const isBoss = f => f % 5 === 0;
-export const bossFor = f => ['mire', 'warden', 'bell', 'eel'][(f / 5 - 1) % 4];
+export const bossFor = f => ['mire', 'warden', 'bell', 'eel', 'dim'][(f / 5 - 1) % 5];
 
 const CSS = `
 .sheet{touch-action:pan-y;position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(4,7,12,.82);overflow:auto;-webkit-user-select:none;user-select:none}
@@ -98,7 +98,7 @@ export function makeRun(g) {
   }
   /* ----- screens ----- */
   function menu() {
-    keep(); R.phase = 'menu'; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
+    keep(); world.tint(0); R.phase = 'menu'; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
     const d = btnDiff(), lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`, 'Fight down through the halls. A guardian waits on every fifth floor.'];
     if (!canSave) lines.push('This browser is not keeping saves, so progress lasts only until you close the page.');
     const rows = [[btn(save.gate > 1 ? `Start at floor ${save.gate}` : 'Start', save.gate > 1 ? 'past the last guardian you beat' : 'floor 1', () => begin(save.gate), 'main')]];
@@ -110,13 +110,13 @@ export function makeRun(g) {
   function btnDiff() { return Object.keys(DIFF).map(k => { const b = btn(DIFF[k].label, k === 'gentle' ? 'softer monsters' : k === 'hard' ? 'tougher monsters' : 'as designed', () => { save.diff = k; keep(); menu(); sheet.querySelector(`[data-d=${k}]`).focus(); }); b.dataset.d = k; b.setAttribute('aria-pressed', String(save.diff === k)); if (save.diff === k) b.prepend('\u2713 '); return b; }); }
   function begin(f) { R.bless = {}; R.met = {}; g.resetHero(); P.hp = run.maxLife(); hide(); startFloor(f); }
   function startFloor(f) {
-    R.floor = f; R.wave = 0; R.waves = isBoss(f) ? 1 : f < 3 ? 2 : 3; R.phase = 'in'; R.t = 1.4; R.boss = null; stairs.visible = false; g.homeHero();
+    R.floor = f; R.wave = 0; R.waves = isBoss(f) ? 1 : f < 3 ? 2 : 3; R.phase = 'in'; R.t = 1.4; R.boss = null; stairs.visible = false; g.homeHero(); world.tint(Math.floor((f - 1) / 5)); if (isBoss(f) && bossFor(f) === 'dim') world.unlight();
     if (isBoss(f)) { const k = bossFor(f); say(`Floor ${f}. A guardian is waking\u2026`); R.tip = BOSS_TIPS[k]; } else say(`Floor ${f}. Something is under the floor\u2026`);
     paint();
   }
   function spawnWave() {
     const f = R.floor, far = SPOTS.map(q => [...q, Math.hypot(q[0] - P.x, q[1] - P.z)]).sort((a, b) => Math.abs(a[2] - 6) - Math.abs(b[2] - 6)), used = new Set(); R.wave++;
-    if (isBoss(f)) { const k = bossFor(f), b = mobs.find(m => m.kind === k), lap = Math.floor((f - 1) / 20); b.spawn(0, -2.2, 0, 0.6); b.hp = b.top = Math.round(b.spec.hp * DIFF[save.diff].hp * Math.pow(2, lap)); R.boss = b; say(R.tip); sfx('boss'); R.phase = 'fight'; paint(); return; }
+    if (isBoss(f)) { const k = bossFor(f), b = mobs.find(m => m.kind === k), lap = Math.floor((f - 1) / 25); b.spawn(0, -2.2, 0, 0.6); b.hp = b.top = Math.round(b.spec.hp * DIFF[save.diff].hp * Math.pow(2, lap)); R.boss = b; say(R.tip); sfx('boss'); R.phase = 'fight'; paint(); return; }
     const p = pool(f), n = Math.min(6, 2 + Math.ceil(f / 3) + (R.wave === R.waves ? 1 : 0)), list = []; let fresh = p.find(k => !R.met[k]);
     for (let i = 0; i < n; i++) { let k = i === 0 && fresh ? fresh : p[Math.random() * p.length | 0]; const m = mobs.find(o => o.kind === k && !o.on && !used.has(o)) || mobs.find(o => !o.boss && !o.on && !used.has(o) && p.includes(o.kind)); if (!m) break; used.add(m); list.push(m.kind); const [x, z] = far[i % far.length]; m.spawn(x, z, Math.atan2(P.x - x, P.z - z), i * 0.9); m.hp = m.top = Math.round(m.spec.hp * run.hpMul()); }
     const newKinds = [...new Set(list)].filter(k => !R.met[k]).slice(0, 2); for (const k of newKinds) R.met[k] = true;
