@@ -53,6 +53,14 @@ export function dress(T, scene, ROOM, pillars) {
   const face = (w, h, x, y, z, ry) => { const o = add(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex(brickTex, w / 2.4, h / 2.4), roughness: 0.92 }), x, y, z); o.rotation.y = ry; return o; };
   face(W * 2 + 0.8, 3, 0, 1.3, -D + 0.012, 0); face(D * 2, 1.7, -W + 0.012, 0.65, 0, PI / 2); face(D * 2, 1.7, W - 0.012, 0.65, 0, -PI / 2);
 
+  /* ---- outside the near wall: a worn ledge fading into the dark, so the bottom of the screen is never an empty black band ---- */
+  {
+    const [c, g] = canvas(256, 128); g.drawImage(brickTex, 0, 0, 256, 128); const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(5,8,13,0.35)'); gr.addColorStop(1, 'rgba(5,8,13,1)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+    const t = tex(c, 12, 1); t.wrapT = T.ClampToEdgeWrapping;
+    const o = add(new T.PlaneGeometry(W * 2 + 14, 5), new T.MeshBasicMaterial({ map: t }), 0, 0.3, D + 0.8 + 2.5); o.rotation.x = -PI / 2;
+    for (const sx of [-1, 1]) { const q = add(new T.PlaneGeometry(6, D * 2 + 6), new T.MeshBasicMaterial({ map: t }), sx * (W + 0.8 + 3), 1.45, 0); q.rotation.x = -PI / 2; }
+  }
+
   /* ---- alcoves with glowing windows, between the buttresses of the far wall ---- */
   const glowM = new T.MeshBasicMaterial({ color: 0x86b4d6, toneMapped: false }), darkM = new T.MeshBasicMaterial({ color: 0x05080b });
   const arch = (w, h) => { const s = new T.Shape(); s.moveTo(-w / 2, 0); s.lineTo(-w / 2, h - w / 2); s.absarc(0, h - w / 2, w / 2, PI, 0, true); s.lineTo(w / 2, 0); s.closePath(); return new T.ShapeGeometry(s, 10); };

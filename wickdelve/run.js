@@ -1,6 +1,7 @@
 /* The run: floors that go down, waves, guardians on every fifth floor, levels, blessings and the save.
    The save is this game's own (key SAVE_KEY). It never reads or writes another game's saves. */
 import { makeFeats, cleanFeats } from './feats.js';
+import { makePad, cleanPad } from './pad.js';
 const SAVE_KEY = 'wickdelve_save_v1';
 /* Two heroes, a boy and a girl, and four classes. A class is a kind of weapon, chosen on the title screen and kept for the whole run. The girl wears her own picture on the boy's model, a little slimmer */
 export const HEROES = [{ name: 'Wren', what: 'the boy', tint: 0xffffff, size: [1, 1] }, { name: 'Sorrel', what: 'the girl', tint: 0xffffff, size: [0.84, 1.02] }];
@@ -45,7 +46,7 @@ export const bossFor = f => ['mire', 'warden', 'bell', 'eel', 'dim', 'bellows', 
 
 const CSS = `
 .sheet{touch-action:pan-y;position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(4,7,12,.82);overflow:auto;-webkit-user-select:none;user-select:none}
-.card{width:min(560px,100%);display:grid;gap:14px;text-align:center}
+.card{width:min(560px,100%);display:grid;gap:14px;text-align:center}@media(min-width:900px) and (min-height:700px){.card{zoom:1.3}}
 .card h2{margin:0;font-size:30px;line-height:1.15;color:#ffcf6b;text-shadow:0 2px 6px #000}
 .card p{margin:0;color:#d6e3e7;font-size:16px}
 .card .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
@@ -68,7 +69,7 @@ export function makeRun(g) {
   const { T, scene, P, mobs, world, say, pop, spark, SPOTS } = g, $ = id => document.getElementById(id), el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
   document.head.append(el('style', { textContent: CSS }));
   /* ----- the save ----- */
-  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare', hero: 0, cls: 'blade', outfit: 'plain', own: {}, tree: {}, feats: {} });
+  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare', hero: 0, cls: 'blade', outfit: 'plain', own: {}, tree: {}, feats: {}, pad: null, calm: false });
   let save = fresh(), canSave = true;
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1) save = Object.assign(fresh(), o); } } catch (e) { canSave = false; }
   { const num = (v, lo, hi) => { v = typeof v === 'number' || typeof v === 'string' ? Math.floor(Number(v)) : NaN; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };   // a save that was damaged or edited must still load
@@ -78,8 +79,10 @@ export function makeRun(g) {
       const t = {}, ts = save.tree && typeof save.tree === 'object' && !Array.isArray(save.tree) ? save.tree : {}; for (const k of Object.keys(TREE)) if (k !== 'sharpen') { const v = num(ts[k], 0, TREE[k].max); if (v) t[k] = v; } save.tree = t;
       save.hero = num(save.hero, 0, HEROES.length - 1); if (typeof save.cls !== 'string' || !Object.prototype.hasOwnProperty.call(CLASSES, save.cls)) save.cls = 'blade';
       if (typeof save.outfit !== 'string' || !Object.prototype.hasOwnProperty.call(OUTFITS, save.outfit) || (save.outfit !== 'plain' && !save.own['fit_' + save.outfit])) save.outfit = 'plain'; }
-    const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; cleanFeats(save); }
+    const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; cleanFeats(save); save.pad = cleanPad(save.pad); save.calm = save.calm === true; }
   const keep = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); canSave = true; } catch (e) { canSave = false; } };
+  const pad = makePad({ get: () => save.pad, set: p => { save.pad = p; keep(); }, freeze: () => g.freeze() }), controls = back => btn('Controls', 'move and resize them', () => { sheet.hidden = true; pad.open(() => { sheet.hidden = false; back(); }); });
+  const calmFx = () => { if (world.fx) world.fx.calm = !!g.calm || save.calm; }, effects = () => btn(save.calm ? 'Effects: calm' : 'Effects: full', 'tap to change', e => { save.calm = !save.calm; keep(); calmFx(); const b = e.currentTarget; b.firstChild.textContent = save.calm ? 'Effects: calm' : 'Effects: full'; sfx('pick'); }); calmFx();
   const sfx = g.sfx || (() => {}), sound = () => btn(save.mute ? 'Sound: off' : 'Sound: on', 'tap to change', e => { save.mute = !save.mute; keep(); if (g.setMuted) g.setMuted(save.mute); const b = e.currentTarget; b.firstChild.textContent = save.mute ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!save.mute)); sfx('pick'); }); if (g.setMuted) g.setMuted(save.mute);
   /* ----- what the hero has this run ----- */
   const R = { floor: 1, wave: 0, waves: 2, phase: 'menu', t: 0, bless: {}, boss: null, queue: [], paused: true, mendT: 0, met: {} };
@@ -113,8 +116,8 @@ export function makeRun(g) {
   const hud = el('div', { id: 'runhud' }), xpbar = el('div', { id: 'xpbar' }, [el('i')]); $('life').after(hud, xpbar);
   const bossbar = el('div', { id: 'bossbar', hidden: true }, [el('span'), el('div', {}, [el('i')])]); bossbar.setAttribute('role', 'img'); xpbar.after(bossbar);
   const pause = el('button', { id: 'pause', type: 'button', textContent: 'Pause' }); document.body.append(pause);
-  const sheet = el('div', { className: 'sheet', hidden: true }); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'sheetTitle'); document.body.append(sheet);
-  const btn = (label, small, fn, cls = '') => { const b = el('button', { type: 'button', className: cls }, [label]); if (small) b.append(el('small', { textContent: small })); b.addEventListener('click', e => { if (e.detail === 0 && (stale.size || (performance.now() - shownAt < 500 && performance.now() - keyAt < 500))) return; fn(e); }); return b; };   // a key held for the fight must not press a button the moment a screen opens
+  let tapGuard = 0; const sheet = el('div', { className: 'sheet', hidden: true }); sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'sheetTitle'); document.body.append(sheet);
+  const btn = (label, small, fn, cls = '') => { const b = el('button', { type: 'button', className: cls }, [label]); if (small) b.append(el('small', { textContent: small })); b.addEventListener('click', e => { if (e.detail !== 0 && performance.now() < tapGuard) return; /* the tap that opened Pause must not also press what appears under the finger */ if (e.detail === 0 && (stale.size || (performance.now() - shownAt < 500 && performance.now() - keyAt < 500))) return; fn(e); }); return b; };   // a key held for the fight must not press a button the moment a screen opens
   function show(title, lines, rows) { sheet.replaceChildren(el('div', { className: 'card' }, [el('h2', { id: 'sheetTitle', textContent: title }), ...lines.map(t => el('p', { textContent: t })), ...rows.map(r => el('div', { className: 'row' }, r))])); sheet.hidden = false; R.paused = true; shownAt = performance.now(); stale = new Set(downKeys); g.freeze(); const b = sheet.querySelector('button.main') || sheet.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
   function hide() { sheet.hidden = true; R.paused = false; R.pausedBy = false; if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
   let shownAt = 0, keyAt = -1e9, stale = new Set(); const downKeys = new Set(); addEventListener('keydown', e => { keyAt = performance.now(); downKeys.add(e.code); }, true); addEventListener('keyup', e => { downKeys.delete(e.code); stale.delete(e.code); }, true); addEventListener('blur', () => { downKeys.clear(); stale.clear(); });
@@ -132,7 +135,7 @@ export function makeRun(g) {
   const refocus = sel => { const q = sheet.querySelector(sel) || sheet.querySelector('[data-tab][aria-pressed=true]'); if (q) q.focus({ preventScroll: true }); };
   let boughtAt = -1e9;   // a double tap must not buy the next thing that slides under the finger
   function menu(to) {
-    if (typeof to === 'string') tab = to; else if (to) tab = 'play'; /* a button hands over its click, which must not become the tab */ keep(); world.tint(0); R.found = null; R.phase = 'menu'; R.pausedBy = false; feats.check(); for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint(); look();
+    if (world.fx) world.fx.clear(); if (typeof to === 'string') tab = to; else if (to) tab = 'play'; /* a button hands over its click, which must not become the tab */ keep(); world.tint(0); R.found = null; R.phase = 'menu'; R.pausedBy = false; feats.check(); for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint(); look();
     const tabs = [['play', 'Play'], ['hero', 'Hero'], ['shop', 'Shop'], ['tree', 'Upgrades']].map(([k, n]) => { const b = btn(n, '', () => { menu(k); refocus(`[data-tab=${k}]`); }, 'tab'); b.dataset.tab = k; b.setAttribute('aria-pressed', String(tab === k)); return b; });
     const lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`], rows = [tabs]; let after = null;
     if (tab === 'play') {
@@ -142,7 +145,7 @@ export function makeRun(g) {
       if (!canSave) lines.push('This browser is not keeping saves, so progress lasts only until you close the page.');
       rows.push([btn(save.gate > 1 ? `Start at floor ${save.gate}` : 'Start', save.gate > 1 ? 'past the last guardian you beat' : 'floor 1', () => begin(save.gate), 'main')]);
       if (save.gate > 1) rows[1].push(btn('Start at floor 1', 'from the top', () => begin(1)));
-      rows.push(d, [sound()]);
+      rows.push(d, [sound(), effects(), controls(() => menu('play'))]);
       { const open = artsOpen(), cur = run.art(), next = Object.keys(ARTS).find(k => ARTS[k].lvl > save.level), b = btn(`Art: ${cur.name}`, innerHeight < 500 ? (open.length > 1 ? 'tap to change' : `next at level ${ARTS[next].lvl}`) : cur.text + (open.length > 1 ? ' Tap to change.' : '') + (next ? ` Next Art at level ${ARTS[next].lvl}.` : ''), () => { save.art = open[(open.indexOf(cur.id) + 1) % open.length]; keep(); menu(); refocus('[data-art]'); }); b.dataset.art = '1'; rows[rows.length - 1].push(b); }
       { const b = btn(`Feats: ${feats.count()} of ${feats.total}`, innerHeight < 500 || innerWidth < 500 ? '' : 'badges you have earned', () => feats.open(show, btn, () => { menu('play'); refocus('[data-feats]'); })); b.dataset.feats = '1'; rows[rows.length - 1].push(b); }
     } else if (tab === 'hero') {
@@ -166,7 +169,7 @@ export function makeRun(g) {
   function look() { const h = HEROES[save.hero], c = CLASSES[save.cls], o = OUTFITS[save.outfit] || OUTFITS.plain; if (g.setLook) g.setLook({ hero: save.hero, weapon: c.weapon, magic: c.magic || null, tint: h.tint, size: h.size, cape: o.tint }); }
   function btnDiff() { return Object.keys(DIFF).map(k => { const b = btn(DIFF[k].label, k === 'gentle' ? 'softer monsters' : k === 'hard' ? 'tougher monsters' : 'as designed', () => { save.diff = k; keep(); menu(); sheet.querySelector(`[data-d=${k}]`).focus(); }); b.dataset.d = k; b.setAttribute('aria-pressed', String(save.diff === k)); if (save.diff === k) b.prepend('\u2713 '); return b; }); }
   function begin(f) { R.bless = {}; R.met = {}; g.resetHero(); look(); P.hp = run.maxLife(); hide(); startFloor(f); }
-  function startFloor(f) {
+  function startFloor(f) { if (world.fx) world.fx.clear();
     R.floor = f; R.wave = 0; R.waves = isBoss(f) ? 1 : f < 3 ? 2 : 3; R.phase = 'in'; R.t = 1.4; R.windUsed = false; R.boss = null; stairs.visible = false; g.homeHero(); world.tint(Math.floor((f - 1) / 5)); if (isBoss(f) && bossFor(f) === 'dim') world.unlight();
     if (isBoss(f)) { const k = bossFor(f); say(`Floor ${f}. A guardian is waking\u2026`); R.tip = BOSS_TIPS[k]; } else say(`Floor ${f}. Something is under the floor\u2026`);
     paint();
@@ -191,9 +194,9 @@ export function makeRun(g) {
   }
   function fallen() { sfx('fall'); R.phase = 'dead'; keep(); show('You fell', [`You reached floor ${R.floor}. Your level and Glints are kept.`], [[btn('Back to the start', '', menu, 'main')]]); }
   { let t = -1e9; pause.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || performance.now() - t < 700) return; t = performance.now(); pause.click(); }); }   // Pause answers on touch-down, so it works while another finger is on the stick
-  function paused() { const prev = R.phase; show('Paused', [`Floor ${R.floor} \u00b7 Level ${save.level}`, Object.keys(R.bless).filter(has).map(id => BLESSINGS.find(b => b.id === id).name + (has(id) > 1 ? ' x' + has(id) : '')).join(', ') || 'No blessings yet.'], [[btn('Keep playing', '', hide, 'main'), btn('Give up this run', 'back to the start', menu), sound(), btn('Feats', `${feats.count()} of ${feats.total}`, () => feats.open(show, btn, paused))]]); R.phase = prev; R.pausedBy = true; }
+  function paused() { tapGuard = performance.now() + 450; const prev = R.phase; show('Paused', [`Floor ${R.floor} \u00b7 Level ${save.level}`, Object.keys(R.bless).filter(has).map(id => BLESSINGS.find(b => b.id === id).name + (has(id) > 1 ? ' x' + has(id) : '')).join(', ') || 'No blessings yet.'], [[btn('Keep playing', '', hide, 'main'), btn('Give up this run', 'back to the start', menu), sound(), effects(), controls(paused), btn('Feats', `${feats.count()} of ${feats.total}`, () => feats.open(show, btn, paused))]]); R.phase = prev; R.pausedBy = true; }
   pause.addEventListener('click', () => { if (R.paused || P.down) return; paused(); });
-  addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); if (R.pausedBy && (k === 'p' || k === 'escape')) { e.preventDefault(); hide(); } else if (k === 'p') pause.click(); });
+  addEventListener('keydown', e => { if (e.repeat || pad.editing()) return; const k = e.key.toLowerCase(); if (R.pausedBy && (k === 'p' || k === 'escape')) { e.preventDefault(); hide(); } else if (k === 'p') pause.click(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && !R.paused && !P.down) pause.click(); });
   /* ----- called by the game ----- */
   run.gain = (m) => {   // a monster was beaten
@@ -205,14 +208,14 @@ export function makeRun(g) {
   };
   run.tick = dt => {
     if (R.phase === 'in') { if ((R.t -= dt) <= 0) spawnWave(); }
-    else if (R.phase === 'fight') { if (!mobs.some(m => m.alive)) { if (R.wave < R.waves) { R.phase = 'in'; R.t = 1.6; say('More are coming\u2026'); } else cleared(); } else if (R.boss) paint(); }
+    else if (R.phase === 'fight') { if (!mobs.some(m => m.alive)) { if (world.fx && !world.fx.calm) world.fx.slow = Math.max(world.fx.slow, 0.45); if (R.wave < R.waves) { R.phase = 'in'; R.t = 1.6; say('More are coming\u2026'); } else cleared(); } else if (R.boss) paint(); }
     else if (R.phase === 'clear') { if (!P.down && Math.hypot(P.x - stairs.position.x, P.z - stairs.position.z) < 1) choose(); }
     if ((has('mend') || own('dim')) && !P.down && P.hp < run.maxLife() && (R.mendT += dt * (has('mend') + own('dim'))) >= 1) { R.mendT = 0; P.hp++; }
     feats.tick();
     for (const e of embers) if (e.on) { e.t += dt; if (!P.down && Math.hypot(P.x - e.x, P.z - e.z) < 0.9) { e.on = false; const h = Math.min(run.maxLife() - P.hp, 20); P.hp += h; sfx('heal'); pop(P.x, 2, P.z, '+' + h + ' Life', '#8ee59a', true); spark(e.x, 0.7, e.z, 0, 0, 10, 0x8ee59a); } else if (e.t > 25) e.on = false; }
   };
   run.pose = t => { if (stairs.visible) { stairs.beam.material.opacity = 0.13 + 0.06 * Math.sin(t * 3); if (g.calm) stairs.beam.material.opacity = 0.16; else stairs.beam.rotation.y = t * 0.4; } for (const e of embers) { e.o.visible = e.on; if (e.on) e.o.position.set(e.x, 0.55 + Math.sin(e.t * 3) * 0.12, e.z); } };
-  run.down = fallen; run.menu = menu; run.begin = begin; run.startFloor = startFloor; run.stairs = stairs; run.keep = keep; run.choose = choose; run.feats = feats;
+  run.pad = pad; run.down = fallen; run.menu = menu; run.begin = begin; run.startFloor = startFloor; run.stairs = stairs; run.keep = keep; run.choose = choose; run.feats = feats;
   run.reset = () => { save = fresh(); };
   return run;
 }

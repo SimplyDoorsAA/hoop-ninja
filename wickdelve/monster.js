@@ -95,7 +95,7 @@ export class Shellback {
     this.bar = new T.Group(); scene.add(this.bar); this.bars = [[0x0a0f14, 1.16, 0.17], [0xe2603c, 1.08, 0.09]].map(([c, w, h], i) => { const q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: i ? 1 : 0.8, depthTest: false, depthWrite: false, toneMapped: false })); q.scale.set(w, h, 1); q.renderOrder = 10 + i; this.bar.add(q); return q; }); this.bar.visible = false;
   }
   get alive() { return this.on && this.state !== 'die'; }
-  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, state: 'rise', st: 1, cd: 1.2 + wait, bite: 0, hp: SHELL.hp, top: SHELL.hp, spec: SHELL, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, tipX: 0, tipZ: 0, tvX: 0, tvZ: 0, cut: -1, hitT: 0, J: {}, seen: false, long: 0, age: Math.random() * 9 }); }
+  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, state: 'rise', st: 1, cd: 1.2 + wait, bite: 0, hp: SHELL.hp, top: SHELL.hp, spec: SHELL, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, tipX: 0, tipZ: 0, tvX: 0, tvZ: 0, cut: -1, hitT: 0, J: {}, seen: false, long: 0, age: Math.random() * 9 }); }
   gone() { this.on = false; this.root.visible = this.lane.visible = this.bar.visible = false; }
   set(state, st) { this.state = state; this.st = this.st0 = st; }
   /* damage from the hero at (hx, hz). Returns what landed. */
@@ -111,6 +111,7 @@ export class Shellback {
     const sx = Math.sin(this.face), sz = Math.cos(this.face), max = SHELL.charge * SHELL.chargeFor; for (let d = 0.1; d < max; d += 0.1) if (w.blocked(this.x + sx * d, this.z + sz * d, this.r)) return d; return max;
   }
   step(dt, w) {
+    this.w = w;
     if (!this.on) return; const { P } = w, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1, want = Math.atan2(dx, dz), off = turnTo(want, this.face); this.age += dt; this.st -= dt; this.cd -= dt; this.bite -= dt; this.hitT -= dt;
     let go = 0; const s = this.state;
     if (s === 'die') { if (this.st <= 0) this.gone(); if (Math.random() < 0.25 && this.st < 0.9) w.puff(this.x, this.z, 0, 0, 1); }
@@ -147,7 +148,8 @@ export class Shellback {
     this.bod.position.y = 0.5 + e('y', y, rate); this.bod.rotation.set(e('pitch', pitch, rate) + this.tipX, 0, e('roll', roll, rate) + this.tipZ);
     this.head.rotation.set(e('hp', hp, rate), e('hy', hy, rate), e('hr', hr, rate)); this.head.position.z = 0.52 + e('hz', hz, rate); this.tail.rotation.set(-0.1, e('tail', tail, 8), 0);
     this.legs.forEach((l, i) => { const sd = i % 2 ? -1 : 1; l.rotation.set(e('l' + i, L[i], rate), 0, sd * e('o' + i, O[i], rate)); l.position.y = 0.42 + (s === 'die' ? 0 : -y); });   // feet stay down while the body moves
-    this.root.scale.setScalar(s === 'die' ? Math.max(0.001, 1 - soft((2.4 - this.st - 1.5) / 0.85)) : 1);   // a dead one shrinks away into dust instead of sinking
+    if (s === 'die' && !this.popped && 2.4 - this.st > 0.85 && this.w && this.w.fx) { this.popped = true; this.w.fx.death(this.x, this.z, 0x6f8f7a, 2.2, false); }
+    this.root.scale.setScalar(s === 'die' ? (this.popped ? 0.001 : 1) : 1);   // a dead one shrinks away into dust instead of sinking
     if (s !== 'rise') {   // lift it so that its lowest point rests on the floor
       this.root.position.y = 0; this.root.updateMatrixWorld(true); let low = 0; const dip = (pts, o) => { for (const q of pts) low = Math.min(low, V0.copy(q).applyMatrix4(o.matrixWorld).y); };
       for (const l of this.legs) dip(FEET, l); dip(HULL, this.shell); dip(FACE, this.head); this.root.position.y = -low * 1.5 + (s === 'die' ? 0.07 * soft((2.4 - this.st) / 0.5) : 0);
