@@ -17,7 +17,7 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#06090f;color:#eaf2f4;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%}
-#stage{position:fixed;inset:0;touch-action:none}#vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(0,0,0,.5) 100%)}
+#stage{position:fixed;inset:0;touch-action:none}#vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 55%,transparent 58%,rgba(0,0,0,.3) 100%)}
 canvas{display:block;width:100%;height:100%}
 #top{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 12px calc(16px + env(safe-area-inset-left));display:flex;justify-content:space-between;gap:16px;pointer-events:none;text-shadow:0 1px 3px #000}
 h1{margin:0;font-size:19px;line-height:1.2}
@@ -78,13 +78,13 @@ let renderer;
 try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('msg').textContent = 'This browser can’t show 3D, so the test can’t run here.'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.38;
 $('stage').appendChild(renderer.domElement);
 
 const scene = new T.Scene(); scene.background = new T.Color(0x05080d); scene.fog = new T.Fog(0x05080d, 24, 46);
 const cam = new T.PerspectiveCamera(34, 1, 0.1, 80);
-const ambient = new T.HemisphereLight(0x7fa6c0, 0x1a1410, 0.42); scene.add(ambient);
-const moon = new T.DirectionalLight(0x86b4d6, 0.35); moon.position.set(-5, 12, 4); scene.add(moon);
+const ambient = new T.HemisphereLight(0x7fa6c0, 0x1a1410, 0.66); scene.add(ambient);
+const moon = new T.DirectionalLight(0x86b4d6, 0.52); moon.position.set(-5, 12, 4); scene.add(moon);
 
 const mat = (c, rough = 0.85, metal = 0, extra = {}) => new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: metal, ...extra });
 function mesh(geo, m, parent, x = 0, y = 0, z = 0, cast = true) {
@@ -172,7 +172,7 @@ const puffTex = (() => { const c = document.createElement('canvas'); c.width = c
 const DUST = 28, dust = Array.from({ length: DUST }, () => { const o = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: puffTex, color: 0xb9a88c, transparent: true, opacity: 0, depthWrite: false })); o.visible = false; scene.add(o); return { o, t: 0 }; }); let dustAt = 0;
 function puff(x, z, vx, vz, n) { for (let i = 0; i < n; i++) { const d = dust[dustAt++ % DUST]; d.t = d.life = 0.35 + Math.random() * 0.25; d.o.position.set(x + (Math.random() - 0.5) * 0.4, 0.08, z + (Math.random() - 0.5) * 0.4); d.vx = vx + (Math.random() - 0.5) * 1.6; d.vz = vz + (Math.random() - 0.5) * 1.6; } }
 /* The light follows the hero but doesn't swing with the arm, so shadows stay steady. */
-const lamp = new T.PointLight(0xffcf98, 15, 13, 1.5); lamp.castShadow = true; lamp.shadow.mapSize.set(768, 768); lamp.shadow.bias = -0.004; lamp.shadow.normalBias = 0.05; lamp.shadow.radius = 5; lamp.shadow.camera.near = 0.25; lamp.shadow.camera.far = 15; scene.add(lamp);
+const lamp = new T.PointLight(0xffcf98, 17, 16, 1.5); lamp.castShadow = true; lamp.shadow.mapSize.set(768, 768); lamp.shadow.bias = -0.004; lamp.shadow.normalBias = 0.05; lamp.shadow.radius = 5; lamp.shadow.camera.near = 0.25; lamp.shadow.camera.far = 15; scene.add(lamp);
 let motes; if (!calm) { const p = new Float32Array(360); for (let i = 0; i < 360; i += 3) { p[i] = (rnd() * 2 - 1) * ROOM.w; p[i + 1] = 0.3 + rnd() * 3; p[i + 2] = (rnd() * 2 - 1) * ROOM.d; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); motes = new T.Points(g, new T.PointsMaterial({ color: 0xffdca0, size: 0.045, transparent: true, opacity: 0.5, depthWrite: false })); scene.add(motes); }
 
 /* ---------- controls ---------- */
@@ -581,7 +581,7 @@ function pose(dt) {
   if (lifeWas !== P.hp) { lifeWas = P.hp; $('life').firstChild.style.transform = `scaleX(${P.hp / delve.maxLife()})`; $('life').lastChild.textContent = P.hp; $('life').setAttribute('aria-label', `Life ${P.hp} of ${delve.maxLife()}`); }
   const glow = (P.ouch / 0.36 * 0.6).toFixed(2); if (glow !== glowWas) $('hurt').style.opacity = glowWas = glow;
   const fl = calm ? 1 : 1 + Math.sin(P.t * 11) * 0.03 + Math.sin(P.t * 17.3) * 0.025;
-  K.flame.scale.set(1, fl * fl, 1); lamp.intensity = 15 * fl + Math.min(14, fx.glow * 0.4); lamp.position.set(P.x + Math.sin(P.face + 0.75) * 0.7, 2.5, P.z + Math.cos(P.face + 0.75) * 0.7);
+  K.flame.scale.set(1, fl * fl, 1); lamp.intensity = 17 * fl + Math.min(14, fx.glow * 0.4); lamp.position.set(P.x + Math.sin(P.face + 0.75) * 0.7, 2.5, P.z + Math.cos(P.face + 0.75) * 0.7);
   const skin = K.head.children[0].material, red = P.down ? 0 : P.ouch / 0.36; skin.emissive.setRGB(1, 1 - red * 0.7, 1 - red * 0.8); skin.emissiveIntensity = 0.1 + red * 0.9; hero.visible = !(P.safe > 0 && !P.ouch && !P.down && !calm && P.hp < 100 && Math.sin(P.t * 40) > 0.55);
   lamp.intensity *= 1 - 0.6 * ease('dim', P.down ? 1 : 0, 3, dt);
   let lights = 0; for (const b of braziers) { lights += b.t; b.l.intensity = 20 * b.t * (calm ? 1 : 1 + Math.sin(P.t * 9 + b.x) * 0.05); b.f.scale.setScalar(b.t * fl); }
