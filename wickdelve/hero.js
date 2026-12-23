@@ -62,7 +62,7 @@ export function makeHero(skin) {
   const hip = pt(300, HIP, 775), neck = pt(300, 282, 790), chest = pt(300, 470, 775);
   K.body = group(rig, hip); K.chest = group(K.body, chest, hip); K.head = group(K.chest, neck, chest);
   add(K.body, loft(COAT, { pivot: hip, hem: c => 628 + 15 * Math.max(0, c), under: [220, 262] }));
-  add(K.chest, loft(CAPELET, { pivot: chest, seam: 63, back: 117, hem: c => 403 + 36 * Math.abs(c) ** 1.3, under: [165, 215] }));
+  K.capelet = add(K.chest, loft(CAPELET, { pivot: chest, seam: 63, back: 117, hem: c => 403 + 36 * Math.abs(c) ** 1.3, under: [165, 215] }));
   add(K.head, loft(HEAD, { pivot: neck, seam: 63, back: 117, nose: true, cap: 1 }));
   // eyelids: hidden until a blink
   const lidM = new T.MeshStandardMaterial({ color: 0x8f5a40, roughness: 1 }), lash = new T.MeshBasicMaterial({ color: 0x2a1812 });
@@ -100,7 +100,7 @@ export class Cape {
     const g = this.geo = new T.PlaneGeometry(1, 1, CW - 1, CH - 1); g.setAttribute('position', new T.BufferAttribute(this.p, 3)); g.attributes.position.setUsage(T.DynamicDrawUsage);
     const front = new T.Mesh(g, new T.MeshStandardMaterial({ map: tex, roughness: 0.85, side: T.FrontSide, shadowSide: T.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.1 }));
     const lining = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x1b333a, roughness: 1, side: T.BackSide }));
-    front.castShadow = true; front.receiveShadow = lining.receiveShadow = true; front.frustumCulled = lining.frustumCulled = false; scene.add(front, lining);
+    front.castShadow = true; front.receiveShadow = lining.receiveShadow = true; front.frustumCulled = lining.frustumCulled = false; scene.add(front, lining); this.cloth = [front, lining];
     this.v = new T.Vector3(); this.inv = new T.Matrix4(); this.fresh = true;
   }
   step(dt, chest) {
