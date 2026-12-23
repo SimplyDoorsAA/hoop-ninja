@@ -15,7 +15,10 @@ export const BLESSINGS = [
   { id: 'keen', name: 'Keen Edge', text: '+8% chance of a double-strength hit' },
   { id: 'breath', name: 'Deep Breath', text: 'Fills your Life right now' },
   { id: 'thirst', name: 'Ember Thirst', text: '+3 Life for every monster you beat' },
-  { id: 'glow', name: 'Wide Glow', text: '+25% experience' }
+  { id: 'glow', name: 'Wide Glow', text: '+25% experience' },
+  { id: 'swift', name: 'Swift Feet', text: 'You run 10% faster' },
+  { id: 'mind', name: 'Clear Mind', text: 'Your Art comes back 25% faster' },
+  { id: 'coin', name: 'Lucky Coin', text: '+30% Glints from every floor' }
 ];
 const XP = { mud: 5, moth: 3, frog: 6, puff: 5, shell: 9, tick: 4, chant: 10, soot: 9, dig: 10, mire: 140, warden: 220, bell: 300, eel: 380, twin: 8, dim: 460, bellows: 540, wright: 620, astro: 700, pilgrim: 780, tide: 900 };
 const NAMES = { mud: 'Mudlings', moth: 'Lamp Moths', frog: 'Frog Archers', puff: 'Puffcaps', shell: 'Shellbacks', tick: 'Fuse Ticks' };
@@ -75,6 +78,7 @@ export function makeRun(g) {
     power: () => (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15) * (1 + own('warden') * 0.1),
     crit: () => Math.random() < has('keen') * 0.08 + own('wright') * 0.06,
     haste: () => 1 / (1 + has('flick') * 0.1 + own('bellows') * 0.08),
+    speedK: () => 1 + has('swift') * 0.1, artK: () => 1 / (1 + has('mind') * 0.25),
     dashK: () => 1 / (1 + has('wick') * 0.25 + own('eel') * 0.2),
     taken: dmg => Math.max(1, Math.round(dmg * DIFF[save.diff].dmg * Math.pow(1.08, Math.min(R.floor, 20) - 1) * Math.pow(1.03, Math.max(0, R.floor - 20)) * Math.pow(0.92, has('wax') + own('bell')))),
     hpMul: (f = R.floor) => Math.pow(1.12, Math.min(f, 20) - 1) * Math.pow(1.04, Math.max(0, f - 20)) * DIFF[save.diff].hp   // past floor 20 life and damage grow more slowly, so deep floors stay playable
@@ -131,7 +135,7 @@ export function makeRun(g) {
     say(`Floor ${f}, wave ${R.wave} of ${R.waves}. ${newKinds.map(k => TIPS[k]).join(' ')}`); R.phase = 'fight';
   }
   function cleared() {
-    const f = R.floor, boss = isBoss(f), pay = boss ? 40 + f * 2 : 6 + f * 2; save.glints += pay; if (f > save.best) save.best = f; if (boss) save.gate = Math.max(save.gate, f + 1); keep();
+    const f = R.floor, boss = isBoss(f), pay = Math.round((boss ? 40 + f * 2 : 6 + f * 2) * (1 + has('coin') * 0.3)); save.glints += pay; if (f > save.best) save.best = f; if (boss) save.gate = Math.max(save.gate, f + 1); keep();
     P.hp = Math.min(run.maxLife(), P.hp + Math.round(run.maxLife() * 0.15)); sfx('clear'); R.phase = 'clear'; stairs.visible = true; R.boss = null; paint();
     const found = R.found ? ` You found the ${R.found[0]}: ${R.found[1]}. It is yours to keep.` : ''; R.found = null;
     say(`${boss ? 'The guardian is beaten!' : 'Floor cleared.'}${found} +${pay} Glints. Step onto the glowing stairs in the middle of the hall.`);
@@ -141,6 +145,7 @@ export function makeRun(g) {
     R.phase = 'pick'; show(`Floor ${R.floor} cleared`, ['Pick a blessing. It lasts until you fall.'], [three.map(b => btn(b.name, b.text + (has(b.id) ? ` (you have ${has(b.id)})` : ''), () => { R.bless[b.id] = has(b.id) + 1; if (b.id === 'tallow') P.hp = Math.min(run.maxLife(), P.hp + 25); if (b.id === 'breath') { P.hp = run.maxLife(); R.bless.breath = 0; } sfx('pick'); hide(); startFloor(R.floor + 1); }, 'pick'))]);
   }
   function fallen() { sfx('fall'); R.phase = 'dead'; keep(); show('You fell', [`You reached floor ${R.floor}. Your level and Glints are kept.`], [[btn('Back to the start', '', menu, 'main')]]); }
+  { let t = -1e9; pause.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || performance.now() - t < 700) return; t = performance.now(); pause.click(); }); }   // Pause answers on touch-down, so it works while another finger is on the stick
   pause.addEventListener('click', () => { if (R.paused || P.down) return; const prev = R.phase; show('Paused', [`Floor ${R.floor} \u00b7 Level ${save.level}`, Object.keys(R.bless).filter(has).map(id => BLESSINGS.find(b => b.id === id).name + (has(id) > 1 ? ' x' + has(id) : '')).join(', ') || 'No blessings yet.'], [[btn('Keep playing', '', hide, 'main'), btn('Give up this run', 'back to the start', menu), sound()]]); R.phase = prev; R.pausedBy = true; });
   addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); if (R.pausedBy && (k === 'p' || k === 'escape')) { e.preventDefault(); hide(); } else if (k === 'p') pause.click(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && !R.paused && !P.down) pause.click(); });
