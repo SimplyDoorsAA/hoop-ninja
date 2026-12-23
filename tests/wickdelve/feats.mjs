@@ -4,10 +4,10 @@ const k=await boot();const out={};let bad=0;const ok=(n,c,x='')=>{console.log((c
 const KEY='wickdelve_save_v1';
 // 1 fresh player
 {const {p,errs}=await page(k,1180,820,null);
- const m=await p.evaluate(()=>({btn:document.querySelector('[data-feats]')?.textContent,toast:document.getElementById('feat').hidden}));
+ const m=await p.evaluate(()=>({btn:document.querySelector('[data-feats]')?.textContent,toast:!document.getElementById('feat').classList.contains('on')}));
  ok('fresh: menu has Feats 0 of 18',/Feats: 0 of 18/.test(m.btn),m);ok('fresh: no toast',m.toast);
  await p.click('[data-feats]');const f=await p.evaluate(()=>({t:document.getElementById('sheetTitle').textContent,n:document.querySelectorAll('ul.feats li').length,got:document.querySelectorAll('ul.feats li.got').length,focus:document.activeElement.textContent,line:document.querySelector('.card p').textContent}));
- ok('fresh: Feats screen lists 18, none earned, focus on Back',f.t==='Feats'&&f.n===18&&f.got===0&&f.focus==='Back'&&f.line==='0 of 18 earned',f);
+ ok('fresh: Feats screen lists 18, none earned, focus on Back',f.t==='Feats'&&f.n===18&&f.got===0&&f.focus==='Back'&&f.line.startsWith('0 of 18 earned'),f);
  await p.screenshot({path:'/tmp/pw/feats_fresh_1180.jpg',type:'jpeg',quality:70});
  await p.waitForTimeout(700);await p.keyboard.press('Enter');await p.waitForTimeout(700);const fo=await p.evaluate(()=>document.activeElement.dataset.feats);ok('fresh: focus back on the Feats button',fo==='1',fo);await p.keyboard.press('Enter');
  const b=await p.evaluate(()=>({t:document.getElementById('sheetTitle').textContent}));ok('fresh: Back returns to menu, focus on Feats button (pressing it reopens)',b.t==='Feats',b);
@@ -15,13 +15,13 @@ const KEY='wickdelve_save_v1';
 // 2 old save with no feats field
 {const old={v:1,level:16,xp:5,best:12,gate:11,glints:310,rank:5,diff:'gentle',kills:150,mute:true,art:'ward',beaten:{mire:2,warden:1,mud:40}};
  const {p,errs}=await page(k,1180,820,JSON.stringify(old));await p.waitForTimeout(300);
- const r=await p.evaluate(K=>({s:JSON.parse(localStorage[K]),toast:document.getElementById('feat').textContent+document.getElementById('feat').className,hid:document.getElementById('feat').hidden,btn:document.querySelector('[data-feats]').textContent}),KEY);
+ const r=await p.evaluate(K=>({s:JSON.parse(localStorage[K]),toast:document.getElementById('feat').textContent,hid:!document.getElementById('feat').classList.contains('on'),btn:document.querySelector('[data-feats]').textContent}),KEY);
  const want=['step','f10','boss1','k100','l10','rank5'];ok('old save: gets its 6 feats at once',JSON.stringify(Object.keys(r.s.feats).sort())===JSON.stringify(want.sort()),r.s.feats);
- ok('old save: one summary toast',!r.hid&&/6 Feats earned.*low$/.test(r.toast),r.toast);ok('old save: menu count',/6 of 18/.test(r.btn),r.btn);
+ ok('old save: one summary toast',!r.hid&&/6 Feats earned/.test(r.toast),r.toast);ok('old save: menu count',/6 of 18/.test(r.btn),r.btn);
  const kept=['level','xp','best','gate','glints','rank','diff','kills','mute','art'].every(q=>r.s[q]===old[q])&&r.s.beaten.mire===2&&r.s.beaten.warden===1&&r.s.beaten.mud===40;ok('old save: every old value kept',kept,r.s);
  await p.screenshot({path:'/tmp/pw/feats_toast_menu.jpg',type:'jpeg',quality:70});
- await p.waitForTimeout(3400);ok('old save: the pop-up goes away by itself',await p.evaluate(()=>document.getElementById('feat').hidden));
- await p.reload();await p.waitForFunction(()=>window.test);await p.waitForTimeout(300);const r2=await p.evaluate(()=>document.getElementById('feat').hidden);ok('old save: no toast again on next open',r2);
+ await p.waitForTimeout(3400);ok('old save: the pop-up goes away by itself',await p.evaluate(()=>!document.getElementById('feat').classList.contains('on')&&!document.getElementById('feat').textContent));
+ await p.reload();await p.waitForFunction(()=>window.test);await p.waitForTimeout(300);const r2=await p.evaluate(()=>!document.getElementById('feat').classList.contains('on'));ok('old save: no toast again on next open',r2);
  await p.click('[data-feats]');await p.screenshot({path:'/tmp/pw/feats_some_1180.jpg',type:'jpeg',quality:70});
  ok('old save: no errors',!errs.length,errs);await p.close()}
 // 3 damaged feats
@@ -43,7 +43,9 @@ for(const [n,f] of [['junk object',{step:true,junk:1,f50:'yes',hard:true}],['str
   o.bless=Object.values(R.bless).reduce((a,b)=>a+b,0);o.fb=F();
   // pause screen
   document.getElementById('pause').click();o.pause=[...document.querySelectorAll('.sheet button')].map(b=>b.textContent);[...document.querySelectorAll('.sheet button')].find(b=>/^Feats/.test(b.textContent)).click();o.pf=document.getElementById('sheetTitle').textContent;document.querySelector('.sheet button.main').click();o.pb=document.getElementById('sheetTitle').textContent;o.paused=R.paused;o.phase=R.phase;document.querySelector('.sheet button.main').click();o.resumed=!R.paused&&document.querySelector('.sheet').hidden;
-  // escape from Feats opened in pause resumes
+  { const key=(k)=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:k,code:'K'+k,bubbles:true,cancelable:true}));dispatchEvent(new KeyboardEvent('keyup',{key:k,code:'K'+k}))};const title=()=>document.getElementById('sheetTitle').textContent;const feat=()=>[...document.querySelectorAll('.sheet button')].find(b=>/^Feats/.test(b.textContent)).click();
+   document.getElementById('pause').click();feat();const ul=document.querySelector('ul.feats');ul.style.maxHeight='120px';key('PageDown');o.kscroll=ul.scrollTop;key('Escape');o.escPause=title()+'/'+R.paused;await new Promise(r=>setTimeout(r,600));feat();key('p');o.pPause=title()+'/'+R.paused;await new Promise(r=>setTimeout(r,600));
+   [...document.querySelectorAll('.sheet button')].find(b=>/^Give up/.test(b.textContent)).click();document.querySelector('[data-feats]').click();key('Escape');o.escMenu=title()+'/'+R.paused+'/'+!document.querySelector('.sheet').hidden;key('Escape');o.escMenu2=R.paused+'/'+!document.querySelector('.sheet').hidden; }
   o.saved=Object.keys(JSON.parse(localStorage[K])).sort().join();return o},KEY);
  ok('floor 1 clear gives First Steps only',r.p1==='clear'&&r.f1==='step',r);
  ok('floor 3 while hurt does not give Untouched',r.p3==='clear'&&!/clean/.test(r.f3hit),r.f3hit);
@@ -52,6 +54,7 @@ for(const [n,f] of [['junk object',{step:true,junk:1,f50:'yes',hard:true}],['str
  ok('guardian unhurt gives Flawless',/flawless/.test(r.f5b),r.f5b);
  ok('five blessings gives Well Blessed',r.bless>=5&&/bless5/.test(r.fb),[r.bless,r.fb]);
  ok('Pause has Feats, Back returns to Paused, then play resumes',r.pause.some(b=>/^Feats/.test(b))&&r.pf==='Feats'&&r.pb==='Paused'&&r.paused&&r.phase!=='menu'&&r.resumed,r);
+ ok('keys: Page Down scrolls the list; Escape and P go Back to Paused; Escape on the menu never starts play',r.kscroll>0&&r.escPause==='Paused/true'&&r.pPause==='Paused/true'&&r.escMenu==='Wickdelve/true/true'&&r.escMenu2==='true/true',r);
  ok('save fields are the old ones plus feats',r.saved==='art,beaten,best,diff,feats,gate,glints,kills,level,mute,rank,v,xp',r.saved);
  ok('play: no errors',!errs.length,errs);await p.close()}
 // 5 sizes

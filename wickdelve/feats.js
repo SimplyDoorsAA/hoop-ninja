@@ -24,15 +24,15 @@ export const FEATS = [
   { id: 'clean', name: 'Untouched', how: 'Clear floor 3 or deeper without being hurt' },
   { id: 'flawless', name: 'Flawless', how: 'Beat a guardian without being hurt' },
   { id: 'hard', name: 'Hard Road', how: 'Beat a guardian on Hard' },
-  { id: 'bless5', name: 'Well Blessed', how: 'Hold 5 blessings in one run' }
+  { id: 'bless5', name: 'Well Blessed', how: 'Hold 5 blessings at once in one run' }
 ];
 const BY_ID = Object.fromEntries(FEATS.map(f => [f.id, f]));
 
 const CSS = `
-#feat{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;max-width:min(92vw,460px);padding:10px 18px;border-radius:22px;border:2px solid #ffcf6b;background:rgba(20,16,6,.94);color:#ffe7ae;font-weight:700;font-size:16px;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000}
-#feat.low{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}
-.card ul.feats{list-style:none;margin:0;padding:4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;text-align:left;max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px);min-height:110px;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.card ul.feats:focus-visible{outline:2px solid #9fd8e0;outline-offset:2px}
+#feat{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;top:calc(76px + env(safe-area-inset-top));z-index:30;max-width:min(92vw,460px);opacity:0;padding:10px 18px;border-radius:22px;border:2px solid #ffcf6b;background:rgba(20,16,6,.94);color:#ffe7ae;font-weight:700;font-size:16px;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000}
+#feat.on{opacity:1}
+@media(max-width:600px){#feat{top:calc(132px + env(safe-area-inset-top))}}
+.card ul.feats{list-style:none;margin:0;padding:4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;text-align:left;max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px);min-height:110px;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#ffcf6b #141d22}
 .card ul.feats li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:9px 12px;border-radius:14px;border:1px solid #4a5c62;background:#141d22;color:#b9c7cc;font-size:15px}
 .card ul.feats li b{color:#d6e3e7;font-size:16px}
 .card ul.feats li i{grid-row:span 2;font-style:normal;font-size:22px;width:26px;text-align:center}
@@ -53,12 +53,12 @@ export function makeFeats(g) {
   const { R, P } = g, sfx = g.sfx || (() => {});
   const el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
   document.head.append(el('style', { textContent: CSS }));
-  const toast = el('div', { id: 'feat', hidden: true }); toast.setAttribute('role', 'status'); document.body.append(toast);
+  const toast = el('div', { id: 'feat' });   /* always on the page and filled when needed, so screen readers announce it */
+  toast.setAttribute('role', 'status'); document.body.append(toast);
   const queue = []; let showing = false;
   function nextToast() {
-    if (!queue.length) { showing = false; toast.hidden = true; return; }
-    showing = true; toast.textContent = queue.shift(); toast.hidden = false;
-    toast.classList.toggle('low', !!document.querySelector('.sheet:not([hidden])'));   // over a screen it sits at the bottom, clear of the title
+    if (!queue.length) { showing = false; toast.classList.remove('on'); toast.textContent = ''; return; }
+    showing = true; toast.textContent = queue.shift(); toast.classList.add('on');
     setTimeout(nextToast, 3200);
   }
   const tell = text => { queue.push(text); if (!showing) { showing = true; setTimeout(nextToast, 0); } };   // a moment later, so a screen that is just opening is already up
@@ -98,7 +98,7 @@ export function makeFeats(g) {
   /* The Feats screen. `show` and `btn` are the game's own screen and button makers, `back` is where Back goes */
   function open(show, btn, back) {
     check();
-    const s = g.save(), list = el('ul', { className: 'feats', tabIndex: 0 }); list.setAttribute('aria-label', 'All feats');
+    const s = g.save(), list = el('ul', { className: 'feats' }); list.setAttribute('aria-label', 'All feats');
     for (const f of FEATS) {
       const got = !!s.feats[f.id];
       list.append(el('li', { className: got ? 'got' : '' }, [el('i', { textContent: got ? '\u2605' : '\u2606' }), el('b', { textContent: f.name }), el('span', { textContent: (got ? 'Earned: ' : 'To earn: ') + f.how })]));
@@ -106,6 +106,13 @@ export function makeFeats(g) {
     }
     show('Feats', [`${count()} of ${FEATS.length} earned`], [[btn('Back', '', back, 'main')]]);
     const card = document.querySelector('.sheet .card'); card.lastElementChild.before(list);
+    if (list.scrollHeight > list.clientHeight + 4) card.querySelector('p').textContent += ' \u00b7 scroll for more';
+    /* keys: arrows and Page keys scroll the list; Escape or P goes Back (and must not reach the game, which would resume play) */
+    card.addEventListener('keydown', e => {
+      const k = e.key, page = list.clientHeight * 0.8, by = { ArrowDown: 70, ArrowUp: -70, PageDown: page, PageUp: -page, Home: -1e6, End: 1e6 }[k];
+      if (by) { e.preventDefault(); list.scrollTop += by; }
+      else if (k === 'Escape' || k.toLowerCase() === 'p') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) back(); }
+    });
   }
   return { tick, check, open, count, total: FEATS.length, grant: id => { grant(id); announce(); } };
 }

@@ -110,7 +110,7 @@ export function makeRun(g) {
   }
   /* ----- screens ----- */
   function menu() {
-    keep(); world.tint(0); R.found = null; R.phase = 'menu'; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
+    keep(); world.tint(0); R.found = null; R.phase = 'menu'; R.pausedBy = false; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
     const d = btnDiff(), lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`, 'Fight down through the halls. A guardian waits on every fifth floor.'];
     { const got = Object.keys(FINDS).filter(own); lines.push(got.length && (innerHeight < 500 || (innerWidth < 500 && got.length > 3)) ? `Fabled finds: ${got.length} of 10` : got.length ? `Fabled finds (${got.length} of 10): ` + got.map(k => `${FINDS[k][0]}, ${FINDS[k][1]}`).join(' \u00b7 ') : 'Each guardian drops a Fabled find the first time you beat it.'); }
     if (!canSave) lines.push('This browser is not keeping saves, so progress lasts only until you close the page.');
@@ -119,7 +119,7 @@ export function makeRun(g) {
     rows.push(d, [btn(`Sharpen weapons (rank ${save.rank})`, `+5% damage for ${rankCost()} Glints`, () => { if (save.glints >= rankCost()) { save.glints -= rankCost(); save.rank++; keep(); menu(); const q = sheet.querySelector('[data-sharpen]:not(:disabled)') || sheet.querySelector('button.main'); q.focus(); } })]); rows[rows.length - 1][0].dataset.sharpen = '1'; rows[rows.length - 1].push(sound());
     { const open = artsOpen(), cur = run.art(), next = Object.keys(ARTS).find(k => ARTS[k].lvl > save.level), b = btn(`Art: ${cur.name}`, innerHeight < 500 ? (open.length > 1 ? 'tap to change' : `next at level ${ARTS[next].lvl}`) : cur.text + (open.length > 1 ? ' Tap to change.' : '') + (next ? ` Next Art at level ${ARTS[next].lvl}.` : ''), () => { save.art = open[(open.indexOf(cur.id) + 1) % open.length]; keep(); menu(); const q = sheet.querySelector('[data-art]'); if (q) q.focus(); }); b.dataset.art = '1'; (innerHeight < 500 ? rows[rows.length - 1] : rows[rows.push([]) - 1]).push(b); }
     feats.check();
-    { const b = btn(`Feats: ${feats.count()} of ${feats.total}`, innerHeight < 500 ? '' : 'badges you have earned', () => feats.open(show, btn, () => { menu(); const q = sheet.querySelector('[data-feats]'); if (q) q.focus(); })); b.dataset.feats = '1'; rows[rows.length - 1].push(b); }
+    { const b = btn(`Feats: ${feats.count()} of ${feats.total}`, innerHeight < 500 || innerWidth < 500 ? '' : 'badges you have earned', () => feats.open(show, btn, () => { menu(); const q = sheet.querySelector('[data-feats]'); if (q) q.focus(); })); b.dataset.feats = '1'; rows[rows.length - 1].push(b); }
     show('Wickdelve', lines, rows); const sharpen = sheet.querySelector('[data-sharpen]'); sharpen.disabled = save.glints < rankCost();
     if (g.home) sheet.querySelector('.card').append(el('div', { className: 'row' }, [el('a', { href: g.home, textContent: 'All games', className: 'homelink' })]));
   }
