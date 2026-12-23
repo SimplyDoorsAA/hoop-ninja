@@ -73,7 +73,13 @@ export function makeRun(g) {
   const { T, scene, P, mobs, world, say, pop, spark, SPOTS } = g, $ = id => document.getElementById(id), el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
   document.head.append(el('style', { textContent: CSS }));
   /* ----- the save ----- */
-  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare', hero: 0, cls: 'blade', outfit: 'plain', own: {}, tree: {}, feats: {}, pad: null, calm: false, daily: null, featPaid: 0 });
+  /* Epic items: every beaten guardian drops one at random. You own all you find, but wear only one charm, one ring and one relic. */
+  const EPICS = {
+    emberheart: ['Emberheart Charm', 'charm', '+40 life'], moonveil: ['Moonveil Charm', 'charm', '12% less damage taken'], quickwick: ['Quickwick Charm', 'charm', 'dashes come back 30% faster'], cinderbloom: ['Cinderbloom Charm', 'charm', 'Arts are ready 25% sooner'],
+    fang: ['Gloamfang Ring', 'ring', '+18% damage'], twinspark: ['Twinspark Ring', 'ring', '+12% chance of a double hit'], gale: ['Galeband', 'ring', 'attacks 14% faster'], giant: ['Giantbane Ring', 'ring', '+35% damage to guardians'],
+    stride: ['Lantern of Strides', 'relic', 'move 12% faster'], purse: ['Glintfinder Purse', 'relic', '+40% Glints from floors'], idol: ['Hale Idol', 'relic', '+20 life and 6% less damage taken'], horn: ['Stormcaller Horn', 'relic', '+10% damage and attacks 8% faster'] };
+  const SLOTS = { charm: 'Charm', ring: 'Ring', relic: 'Relic' }, ep = id => (save.wear && save.wear[EPICS[id][1]] === id ? 1 : 0);
+  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare', hero: 0, cls: 'blade', outfit: 'plain', own: {}, tree: {}, feats: {}, pad: null, calm: false, daily: null, featPaid: 0, epics: {}, wear: {} });
   let save = fresh(), canSave = true;
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1) save = Object.assign(fresh(), o); } } catch (e) { canSave = false; }
   { const num = (v, lo, hi) => { v = typeof v === 'number' || typeof v === 'string' ? Math.floor(Number(v)) : NaN; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };   // a save that was damaged or edited must still load
@@ -83,7 +89,7 @@ export function makeRun(g) {
       const t = {}, ts = save.tree && typeof save.tree === 'object' && !Array.isArray(save.tree) ? save.tree : {}; for (const k of Object.keys(TREE)) if (k !== 'sharpen') { const v = num(ts[k], 0, TREE[k].max); if (v) t[k] = v; } save.tree = t;
       save.hero = num(save.hero, 0, HEROES.length - 1); if (typeof save.cls !== 'string' || !Object.prototype.hasOwnProperty.call(CLASSES, save.cls)) save.cls = 'blade';
       if (typeof save.outfit !== 'string' || !Object.prototype.hasOwnProperty.call(OUTFITS, save.outfit) || (save.outfit !== 'plain' && !save.own['fit_' + save.outfit])) save.outfit = 'plain'; }
-    const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; cleanFeats(save); save.pad = cleanPad(save.pad); save.calm = save.calm === true; save.featPaid = num(save.featPaid, 0, 999);
+    const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; cleanFeats(save); save.pad = cleanPad(save.pad); save.calm = save.calm === true; { const e = {}, w = {}; if (save.epics && typeof save.epics === 'object') for (const k of Object.keys(EPICS)) if (save.epics[k] === true) e[k] = true; if (save.wear && typeof save.wear === 'object') for (const s of Object.keys(SLOTS)) { const id = save.wear[s]; if (typeof id === 'string' && e[id] && EPICS[id][1] === s) w[s] = id; } save.epics = e; save.wear = w; } save.featPaid = num(save.featPaid, 0, 999);
     { const d = save.daily && typeof save.daily === 'object' && !Array.isArray(save.daily) ? save.daily : {}, ok = v => (typeof v === 'string' && DAY.test(v) && Number.isFinite(dayNum(v)) ? v : ''); save.daily = { day: ok(d.day), best: num(d.best, 0, 9999), paid: d.paid === true, streak: num(d.streak, 0, 9999), last: ok(d.last) }; } }
   const keep = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); canSave = true; } catch (e) { canSave = false; } };
   const pad = makePad({ get: () => save.pad, set: p => { save.pad = p; keep(); }, freeze: () => g.freeze() }), controls = back => btn('Controls', 'move and resize them', () => { sheet.hidden = true; pad.open(() => { sheet.hidden = false; back(); }); });
@@ -93,6 +99,7 @@ export function makeRun(g) {
   const R = { floor: 1, wave: 0, waves: 2, phase: 'menu', t: 0, bless: {}, boss: null, queue: [], paused: true, mendT: 0, met: {} };
   /* Fabled finds: each guardian drops one the first time you beat it, and it stays for good. Owning one is simply having beaten that guardian, so the save needs nothing new */
   const FINDS = { mire: ['Mire Heart', '+20 life'], warden: ['Warden’s Wick', '+10% damage'], bell: ['Hushed Bell', '8% less damage taken'], eel: ['Eelskin Boots', 'dashes come back 20% faster'], dim: ['Snuffer’s Hood', '+1 life each second'], bellows: ['Bellows Lung', 'attacks 8% faster'], wright: ['Spindle Ring', '+6% chance of a double hit'], astro: ['Star Lens', '+20% experience'], pilgrim: ['Glass Flame', '+2 life for each monster beaten'], tide: ['Tide Pearl', '+30 life'] };
+  const dropEpic = () => { const left = Object.keys(EPICS).filter(k => !save.epics[k]); if (!left.length) { save.glints += 80; return ['the guardian\u2019s hoard', '', '+80 Glints']; } const id = left[Math.random() * left.length | 0], e = EPICS[id]; save.epics[id] = true; let worn = false; if (!save.wear[e[1]]) { save.wear[e[1]] = id; worn = true; } return [e[0], worn ? 'You are wearing it.' : `Wear it from the Hero tab (${SLOTS[e[1]]}).`, e[2]]; };
   const own = k => (save.beaten[k] > 0 ? 1 : 0);
   const tr = k => save.tree[k] || 0;
   const has = id => R.bless[id] || 0, artsOpen = () => Object.keys(ARTS).filter(k => ARTS[k].lvl <= save.level), rankCost = () => 30 + save.rank * 25;
@@ -100,13 +107,13 @@ export function makeRun(g) {
     R, get save() { return save; }, get paused() { return R.paused; },
     art: () => { const id = typeof save.art === 'string' && Object.prototype.hasOwnProperty.call(ARTS, save.art) && ARTS[save.art].lvl <= save.level ? save.art : 'flare'; return Object.assign({ id }, ARTS[id]); },
     secondWind: () => { if (!tr('wind') || R.windUsed) return false; R.windUsed = true; return true; }, look: () => look(),
-    maxLife: () => 100 + (R.daily === 'hale' ? 40 : 0) + tr('tough') * 10 + (save.level - 1) * 5 + has('tallow') * 25 + own('mire') * 20 + own('tide') * 30,
-    power: m => (m && m.boss ? 1 + tr('finisher') * 0.15 : 1) * (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15) * (1 + own('warden') * 0.1),
-    crit: () => Math.random() < tr('blows') * 0.04 + has('keen') * 0.08 + own('wright') * 0.06,
-    haste: () => 1 / (1 + has('flick') * 0.1 + own('bellows') * 0.08),
-    speedK: () => 1 + has('swift') * 0.1, artK: () => 1 / (1 + has('mind') * 0.25 + tr('hands') * 0.08),
-    dashK: () => 1 / (1 + has('wick') * 0.25 + own('eel') * 0.2),
-    taken: dmg => Math.max(1, Math.round(dmg * (R.daily === 'glass' ? 1.25 : 1) * DIFF[save.diff].dmg * Math.pow(1.08, Math.min(R.floor, 20) - 1) * Math.pow(1.03, Math.max(0, R.floor - 20)) * Math.pow(0.92, has('wax') + own('bell')) * Math.pow(0.96, tr('hide')))),
+    maxLife: () => 100 + (R.daily === 'hale' ? 40 : 0) + tr('tough') * 10 + (save.level - 1) * 5 + has('tallow') * 25 + own('mire') * 20 + own('tide') * 30 + ep('emberheart') * 40 + ep('idol') * 20,
+    power: m => (m && m.boss ? 1 + tr('finisher') * 0.15 : 1) * (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15) * (1 + own('warden') * 0.1) * (1 + ep('fang') * 0.18 + ep('horn') * 0.1) * (m && m.boss ? 1 + ep('giant') * 0.35 : 1),
+    crit: () => Math.random() < tr('blows') * 0.04 + has('keen') * 0.08 + own('wright') * 0.06 + ep('twinspark') * 0.12,
+    haste: () => 1 / (1 + has('flick') * 0.1 + own('bellows') * 0.08 + ep('gale') * 0.14 + ep('horn') * 0.08),
+    speedK: () => 1 + has('swift') * 0.1 + ep('stride') * 0.12, artK: () => 1 / (1 + has('mind') * 0.25 + tr('hands') * 0.08 + ep('cinderbloom') * 0.25),
+    dashK: () => 1 / (1 + has('wick') * 0.25 + own('eel') * 0.2 + ep('quickwick') * 0.3),
+    taken: dmg => Math.max(1, Math.round(dmg * (R.daily === 'glass' ? 1.25 : 1) * DIFF[save.diff].dmg * Math.pow(1.08, Math.min(R.floor, 20) - 1) * Math.pow(1.03, Math.max(0, R.floor - 20)) * Math.pow(0.92, has('wax') + own('bell')) * Math.pow(0.96, tr('hide')) * (1 - ep('moonveil') * 0.12) * (1 - ep('idol') * 0.06))),
     hpMul: (f = R.floor) => Math.pow(1.12, Math.min(f, 20) - 1) * Math.pow(1.04, Math.max(0, f - 20)) * DIFF[save.diff].hp * (R.daily === 'glass' ? 0.65 : 1)   // past floor 20 life and damage grow more slowly, so deep floors stay playable
   };
   const feats = makeFeats({ R, P, save: () => save, keep, sfx });
@@ -160,6 +167,8 @@ export function makeRun(g) {
       rows.push(HEROES.map((h, i) => { const b = btn((save.hero === i ? '\u2713 ' : '') + h.name, h.what, () => { save.hero = i; keep(); menu(); refocus(`[data-h="${i}"]`); }, 'pick'); b.dataset.h = i; b.setAttribute('aria-pressed', String(save.hero === i)); return b; }));
       rows.push(Object.keys(CLASSES).map(k => { const c = CLASSES[k], b = btn((save.cls === k ? '\u2713 ' : '') + c.name, c.what, () => { save.cls = k; keep(); menu(); refocus(`[data-c=${k}]`); }, 'pick'); b.dataset.c = k; b.setAttribute('aria-pressed', String(save.cls === k)); return b; }));
       rows.push(Object.keys(OUTFITS).filter(k => k === 'plain' || save.own['fit_' + k]).map(k => { const b = btn((save.outfit === k ? '\u2713 ' : '') + OUTFITS[k].name, 'outfit', () => { save.outfit = k; keep(); menu(); refocus(`[data-o=${k}]`); }); b.dataset.o = k; b.setAttribute('aria-pressed', String(save.outfit === k)); return b; }));
+      { const mine = Object.keys(EPICS).filter(k => save.epics[k]); lines.push(mine.length ? 'Epic items: wear one charm, one ring and one relic. Guardians drop them.' : 'Epic items: beat a guardian to find your first.');
+        for (const s of Object.keys(SLOTS)) { const list = mine.filter(k => EPICS[k][1] === s); if (list.length) rows.push(list.map(k => { const on = save.wear[s] === k, b = btn((on ? '\u2713 ' : '') + EPICS[k][0], `${SLOTS[s]} \u00b7 ${EPICS[k][2]}`, () => { save.wear[s] = k; keep(); menu(); refocus(`[data-e=${k}]`); }, 'pick'); b.dataset.e = k; b.setAttribute('aria-pressed', String(on)); return b; })); } }
     } else if (tab === 'shop') {
       lines.push('Everything here is bought with Glints you earn by clearing floors. Nothing costs real money.');
       const sell = (id, name, small, price) => { const b = btn(name, `${small} \u00b7 ${price} Glints`, () => { if (save.own[id] || save.glints < price || performance.now() - boughtAt < 600) return; boughtAt = performance.now(); save.glints -= price; save.own[id] = 1; keep(); sfx('level'); menu(); refocus('[data-shop]:not(:disabled)'); }); b.dataset.shop = id; b.disabled = save.glints < price; return b; };
@@ -180,7 +189,7 @@ export function makeRun(g) {
     dailyPrize = (d, day = today()) => 40 + 10 * Math.min(6, (d.last && dayNum(day) - dayNum(d.last) === 1 ? d.streak : 0) + 1);
   function begin(f, daily) { R.daily = typeof daily === 'string' ? daily : null; R.dailyDay = R.daily ? today() : ''; R.dailyPaid = false; R.rush = R.daily === 'rush' && !rollDaily().paid; R.bless = {}; if (R.daily === 'gift') { const bag = BLESSINGS.filter(b => b.id !== 'breath'); for (let i = 0; i < 2; i++) { const b = bag.splice(Math.random() * bag.length | 0, 1)[0]; R.bless[b.id] = 1; } } R.met = {}; g.resetHero(); look(); P.hp = run.maxLife(); hide(); startFloor(f); }
   function startFloor(f) { if (world.fx) world.fx.clear();
-    R.floor = f; R.wave = 0; R.waves = isBoss(f) ? 1 : f < 3 ? 2 : 3; R.phase = 'in'; R.t = 1.4; R.windUsed = false; R.boss = null; stairs.visible = false; for (const e of embers) e.on = false; world.layout(f, isBoss(f), R.waves + 1); R.told = false; g.homeHero(); world.tint(Math.floor((f - 1) / 5)); if (isBoss(f) && bossFor(f) === 'dim') world.unlight();
+    R.floor = f; R.wave = 0; R.waves = isBoss(f) ? 1 : f < 3 ? 2 : 3; R.phase = 'in'; R.t = 1.4; R.windUsed = false; R.boss = null; stairs.visible = false; for (const e of embers) e.on = false; world.layout(f, isBoss(f), R.waves + 1); R.told = false; R.epic = ''; g.homeHero(); world.tint(Math.floor((f - 1) / 5)); if (isBoss(f) && bossFor(f) === 'dim') world.unlight();
     if (isBoss(f)) { const k = bossFor(f); say(`Floor ${f}. A guardian is waking\u2026`); R.tip = BOSS_TIPS[k]; } else say(`Floor ${f}. Something is under the floor\u2026`);
     paint();
   }
@@ -194,10 +203,10 @@ export function makeRun(g) {
   }
   function cleared() {
     if (world.fx) { world.fx.ring(P.x, P.z, 5, 0xffe08a, 0.8); world.fx.ring(P.x, P.z, 2.5, 0xfff0c8, 0.5); world.fx.beam(P.x, P.z, 0.6, 0xffe08a, 0.9); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; world.fx.wisp(P.x + Math.sin(a) * 5, 1.5, P.z + Math.cos(a) * 5, 1); } }   /* the floor's reward flies in from all sides */
-    const f = R.floor, boss = isBoss(f), pay = Math.round((boss ? 40 + f * 2 : 6 + f * 2) * (1 + has('coin') * 0.3 + tr('pockets') * 0.1) * (R.rush ? 2 : 1)); save.glints += pay; let prize = 0; if (R.daily) { const day = R.dailyDay, d = rollDaily(day);   /* the run counts for the day it began on, and pays once */
+    const f = R.floor, boss = isBoss(f), pay = Math.round((boss ? 40 + f * 2 : 6 + f * 2) * (1 + has('coin') * 0.3 + tr('pockets') * 0.1 + (boss ? 0 : ep('purse') * 0.4)) * (R.rush ? 2 : 1)); save.glints += pay; let prize = 0; if (R.daily) { const day = R.dailyDay, d = rollDaily(day);   /* the run counts for the day it began on, and pays once */
       if (d.day === day) d.best = Math.max(d.best, f); if (f >= DAILY_FLOORS && !R.dailyPaid && (!d.last || dayNum(day) > dayNum(d.last))) { prize = dailyPrize(d, day); d.streak = d.last && dayNum(day) - dayNum(d.last) === 1 ? d.streak + 1 : 1; d.last = day; R.dailyPaid = true; rollDaily(); save.glints += prize; pop(P.x, 3.2, P.z, 'Daily prize! +' + prize, '#ffd27a', true); sfx('level'); } } if (f > save.best) save.best = f; if (boss) save.gate = Math.max(save.gate, f + 1); keep();
     P.hp = Math.min(run.maxLife(), P.hp + Math.round(run.maxLife() * 0.15)); sfx('clear'); R.phase = 'clear'; { const [x, z] = world.exit(); stairs.position.set(x, 0, z); } stairs.visible = true; R.boss = null; paint();
-    const found = R.found ? ` You found the ${R.found[0]}: ${R.found[1]}. It is yours to keep.` : ''; R.found = null;
+    let found = R.found ? ` You found the ${R.found[0]}: ${R.found[1]}. It is yours to keep.` : ''; R.found = null; if (R.epic) { found += R.epic; R.epic = ''; if (world.fx && !world.fx.calm) world.fx.slow = Math.max(world.fx.slow, 0.5); }
     say(`${boss ? 'The guardian is beaten!' : 'Floor cleared.'}${found} +${pay} Glints.${prize ? ` Daily prize: +${prize} Glints!` : ''} Step onto the glowing stairs${world.maps.on ? '' : ' in the middle of the hall'}.`);
   }
   function choose() {
@@ -214,6 +223,7 @@ export function makeRun(g) {
   run.gain = (m) => {   // a monster was beaten
     { const now = performance.now(); R.streak = now - (R.streakAt || 0) < 2600 ? (R.streak || 0) + 1 : 1; R.streakAt = now; if (R.streak >= 3 && !m.boss) R.streakShow = 0.22; }   /* quick kills one after another are called out */
     save.kills++; const first = !save.beaten[m.kind]; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; if (first && FINDS[m.kind]) { R.found = FINDS[m.kind]; pop(m.x, 2.6, m.z, FINDS[m.kind][0] + '!', '#ffd27a'); sfx('level'); }
+    if (m.boss) { const e = dropEpic(); R.epic = ` Epic find: ${e[0]}${e[2] ? ` (${e[2]})` : ''}. ${e[1]}`; pop(m.x, 3.2, m.z, e[0] + '!', '#c9a0ff'); keep(); }   /* the drop is yours the moment the guardian falls */
     const sip = 3 * has('thirst') + 2 * own('pilgrim'); if (sip && !P.down) P.hp = Math.min(run.maxLife(), P.hp + sip);
     if (!m.boss && Math.random() < (save.own.pouch ? 0.22 : 0.14)) dropEmber(m.x, m.z);
     if (save.level < MAX_LEVEL) { save.xp += Math.round((XP[m.kind] || 4) * (1 + 0.1 * (R.floor - 1)) * (1 + has('glow') * 0.25) * (1 + own('astro') * 0.2) * (1 + tr('scholar') * 0.1)); while (save.level < MAX_LEVEL && save.xp >= xpNeed(save.level)) { save.xp -= xpNeed(save.level); save.level++; P.hp = Math.min(run.maxLife(), P.hp + 5); sfx('level'); if (world.fx) { world.fx.ring(P.x, P.z, 2.6, 0x9fe8ff, 0.6); world.fx.beam(P.x, P.z, 0.7, 0x9fe8ff, 0.8); world.fx.kick(P.x, 1.5, P.z, 0x9fe8ff, 30); } pop(P.x, 2.3, P.z, 'Level ' + save.level + '!', '#8fd6ff', true); spark(P.x, 1.2, P.z, 0, 0, 18, 0x8fd6ff); } if (save.level >= MAX_LEVEL) save.xp = 0; }
@@ -221,7 +231,7 @@ export function makeRun(g) {
   };
   run.tick = dt => {
     if (R.streakShow > 0 && (R.streakShow -= dt) <= 0) pop(P.x, 3.1, P.z, R.streak + ' in a row!', R.streak >= 6 ? '#ff9a5a' : '#ffe08a', true);   /* one call-out for a burst of kills, with the final count */
-    if (R.phase === 'in') { if ((R.t -= dt) <= 0) { if (world.ready(R.wave + 1)) spawnWave(); else if (!R.told) { R.told = true; say(R.wave ? 'This chamber is clear. Follow the golden marks to the next one.' : `Floor ${R.floor}. Follow the golden marks to the first chamber.`); } } }
+    if (R.phase === 'in') { if ((R.t -= dt) <= 0) { if (world.ready(R.wave + 1)) spawnWave(); else if (!R.told) { R.told = true; say(R.wave ? 'This chamber is clear. Follow the golden marks to the next one.' : `${world.maps.name} \u00b7 Floor ${R.floor}. Follow the golden marks to the first chamber.`); } } }
     else if (R.phase === 'fight') { if (!mobs.some(m => m.alive)) { if (world.fx && !world.fx.calm) world.fx.slow = Math.max(world.fx.slow, 0.45); if (R.wave < R.waves) { R.phase = 'in'; R.t = world.maps.on ? 0.6 : 1.6; R.told = false; if (!world.maps.on) say('More are coming\u2026'); } else cleared(); } else if (R.boss) paint(); }
     else if (R.phase === 'clear') { if (!P.down && Math.hypot(P.x - stairs.position.x, P.z - stairs.position.z) < 1) choose(); }
     if ((has('mend') || own('dim')) && !P.down && P.hp < run.maxLife() && (R.mendT += dt * (has('mend') + own('dim'))) >= 1) { R.mendT = 0; P.hp++; }
