@@ -25,7 +25,7 @@ export class Mob {
   }
   part(geo, up, x = 0, y = 0, z = 0, mt = this.m) { const o = new T.Mesh(geo, mt); o.position.set(x, y, z); o.castShadow = o.receiveShadow = mt === this.m; up.add(o); return o; }
   lane(col) {   // a warning strip on the floor that fills up
-    const L = new T.Group(); this.scene.add(L); L.visible = false; L.q = [0.25, 0.7].map((o, i) => { const q = new T.Mesh(this.kit.flat, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, toneMapped: false })); q.rotation.x = -PI / 2; q.position.y = 0.03 + i * 0.012; q.renderOrder = 2 + i; L.add(q); return q; }); return L;
+    const L = new T.Group(); this.scene.add(L); L.visible = false; L.q = [0.16, 0.42].map((o, i) => { const q = new T.Mesh(this.kit.flat, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, toneMapped: false })); q.rotation.x = -PI / 2; q.position.y = 0.03 + i * 0.012; q.renderOrder = 2 + i; L.add(q); return q; }); return L;
   }
   showLane(L, on, wide, long, fill) { L.visible = on; if (!on) return; L.position.set(this.x, 0, this.z); L.rotation.y = this.face; L.q.forEach((o, i) => { const l = Math.max(0.05, long * (i ? fill : 1)); o.scale.set(wide, l, 1); o.position.z = l / 2; }); }
   disc(col, col2 = col) {   // a warning circle on the floor that fills up
@@ -39,7 +39,7 @@ export class Mob {
   set(state, st) { this.state = state; this.st = this.st0 = st; }
   hit(dmg, hx, hz, kb) {
     this.hp -= dmg; this.flash = 1; this.seen = true; this.reel = 0.28; const d = Math.hypot(this.x - hx, this.z - hz) || 1; this.kx += (this.x - hx) / d * kb * this.push; this.kz += (this.z - hz) / d * kb * this.push;
-    if (this.hp <= 0) { this.set('die', 1.5); this.fell?.(); const still = this.boss || this.kind === 'puff' || this.kind === 'twin', v = still ? 0 : 3.2 + Math.min(4, kb) * 0.9, nx = (this.x - hx) / d, nz = (this.z - hz) / d, f = nx * Math.sin(this.face) + nz * Math.cos(this.face), sd = nx * Math.cos(this.face) - nz * Math.sin(this.face); this.kx = this.kz = 0; this.dvx = nx * v; this.dvz = nz * v; this.dvy = still ? 0 : 5.4; this.dy = 0; this.hits = 0; this.spx = -f * 9 - 2; this.spz = -sd * 9; this.tum = still ? 0 : 1; }   /* the killing blow throws the body: it flies back from the hit, tumbling, and bursts when it lands the second time */ else this.hurt?.(); return { dmg, front: false, dead: this.hp <= 0 };
+    if (this.hp <= 0) { this.set('die', 1.5); this.fell?.(); const still = this.boss || this.kind === 'puff' || this.kind === 'twin', v = still ? 0 : 4.6 + Math.min(4, kb) * 0.9, nx = (this.x - hx) / d, nz = (this.z - hz) / d, f = nx * Math.sin(this.face) + nz * Math.cos(this.face), sd = nx * Math.cos(this.face) - nz * Math.sin(this.face); this.kx = this.kz = 0; this.dvx = nx * v; this.dvz = nz * v; this.dvy = still ? 0 : 6.2; this.dy = 0; this.hits = 0; this.spx = -f * 9 - 2; this.spz = -sd * 9; this.tum = still ? 0 : 1; }   /* the killing blow throws the body: it flies back from the hit, tumbling, and bursts when it lands the second time */ else this.hurt?.(); return { dmg, front: false, dead: this.hp <= 0 };
   }
   tick(dt, w) { this.w = w; const P = w.P, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1; this.age += dt; this.st -= dt; this.cd -= dt; this.reel -= dt; return { P, d, off: turnTo(Math.atan2(dx, dz), this.face) }; }
   go(dt, w, vx, vz) { this.x += (vx + this.kx) * dt; this.z += (vz + this.kz) * dt; const k = Math.exp(-7 * dt); this.kx *= k; this.kz *= k; w.keepIn(this); }

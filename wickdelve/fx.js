@@ -31,9 +31,9 @@ export function makeFx(T, scene, tex) {
   /* a monster is beaten: pieces, a ring, a flash, a mark on the floor and the wisps */
   fx.death = (x, z, hex, size = 1, boss = false) => {
     const y = 0.5 * size + 0.2;
-    fx.burst(x, y, z, hex, boss ? 60 : Math.round(12 + 6 * size), boss ? 1.5 : 1, boss ? 1.7 : 0.8 + 0.25 * size); fx.burst(x, y, z, 0xfff0c8, boss ? 14 : 4, boss ? 1.8 : 1.2, 0.6);
-    fx.ring(x, z, boss ? 6 : 1.5 + size * 0.6, boss ? 0xffe6b0 : hex, boss ? 0.7 : 0.38);   /* a small monster's ring is its own colour, so it is not mistaken for a yellow warning */ if (boss) { fx.ring(x, z, 3.5, hex, 0.5); fx.beam(x, z, 1.4, 0xfff0c8, 0.9); }
-    fx.flash(x, y, z, 0xfff2d0, boss ? 7 : 2.2 + size, boss ? 0.4 : 0.2); fx.scorch(x, z, boss ? 2.2 : 0.5 + size * 0.35); fx.wisp(x, y, z, boss ? 12 : 3); fx.kick(x, 1.4, z, 0xffd9a0, boss ? 60 : 22);
+    fx.burst(x, y, z, hex, boss ? 60 : Math.round(20 + 8 * size), boss ? 1.5 : 1.15, boss ? 1.9 : 1.25 + 0.3 * size); fx.burst(x, y, z, 0xfff0c8, boss ? 14 : 4, boss ? 1.8 : 1.2, 0.6);
+    fx.ring(x, z, boss ? 6 : 2 + size * 0.7, boss ? 0xffe6b0 : hex, boss ? 0.7 : 0.38);   /* a small monster's ring is its own colour, so it is not mistaken for a yellow warning */ if (boss) { fx.ring(x, z, 3.5, hex, 0.5); fx.beam(x, z, 1.4, 0xfff0c8, 0.9); }
+    fx.flash(x, y, z, 0xfff2d0, boss ? 7 : 2.8 + size, boss ? 0.4 : 0.2); fx.scorch(x, z, boss ? 2.2 : 0.5 + size * 0.35); fx.wisp(x, y, z, boss ? 12 : 3); fx.kick(x, 1.4, z, 0xffd9a0, boss ? 60 : 22);
     if (boss && !fx.calm) fx.slow = Math.max(fx.slow, 0.9);
   };
   /* dt is real time; hx, hy, hz is where the wisps fly to */

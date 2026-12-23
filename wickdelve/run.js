@@ -200,6 +200,7 @@ export function makeRun(g) {
   document.addEventListener('visibilitychange', () => { if (document.hidden && !R.paused && !P.down) pause.click(); });
   /* ----- called by the game ----- */
   run.gain = (m) => {   // a monster was beaten
+    { const now = performance.now(); R.streak = now - (R.streakAt || 0) < 2600 ? (R.streak || 0) + 1 : 1; R.streakAt = now; if (R.streak >= 3 && !m.boss) pop(P.x, 2.7, P.z, R.streak + ' in a row!', R.streak >= 6 ? '#ff9a5a' : '#ffe08a', true); }   /* quick kills one after another are called out */
     save.kills++; const first = !save.beaten[m.kind]; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; if (first && FINDS[m.kind]) { R.found = FINDS[m.kind]; pop(m.x, 2.6, m.z, FINDS[m.kind][0] + '!', '#ffd27a'); sfx('level'); }
     const sip = 3 * has('thirst') + 2 * own('pilgrim'); if (sip && !P.down) P.hp = Math.min(run.maxLife(), P.hp + sip);
     if (!m.boss && Math.random() < (save.own.pouch ? 0.22 : 0.14)) dropEmber(m.x, m.z);
