@@ -210,6 +210,8 @@ if not PREVIEW:
     sys.path.insert(0, HERE)
     import heat_edits
     html = heat_edits.apply(html)  # house button, one offline helper for all of Heat Games
+    import pad_edits
+    html = pad_edits.apply(html)  # the controller reaches every button
 
 # ---- 4. end of page: offline setup, status, update notice, offline check panel ----
 foot = open(os.path.join(HERE, 'backup.js'), encoding='utf-8').read() + open(os.path.join(HERE, 'offline.js'), encoding='utf-8').read()
