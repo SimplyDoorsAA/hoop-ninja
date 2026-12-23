@@ -1,5 +1,6 @@
 /* The run: floors that go down, waves, guardians on every fifth floor, levels, blessings and the save.
    The save is this game's own (key SAVE_KEY). It never reads or writes another game's saves. */
+import { makeFeats, cleanFeats } from './feats.js';
 const SAVE_KEY = 'wickdelve_save_v1';
 /* Two heroes, a boy and a girl, and four classes. A class is a kind of weapon, chosen on the title screen and kept for the whole run. The girl wears her own picture on the boy's model, a little slimmer */
 export const HEROES = [{ name: 'Wren', what: 'the boy', tint: 0xffffff, size: [1, 1] }, { name: 'Sorrel', what: 'the girl', tint: 0xffffff, size: [0.94, 0.97] }];
@@ -67,7 +68,7 @@ export function makeRun(g) {
   const { T, scene, P, mobs, world, say, pop, spark, SPOTS } = g, $ = id => document.getElementById(id), el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
   document.head.append(el('style', { textContent: CSS }));
   /* ----- the save ----- */
-  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare', hero: 0, cls: 'blade', outfit: 'plain', own: {}, tree: {} });
+  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare', hero: 0, cls: 'blade', outfit: 'plain', own: {}, tree: {}, feats: {} });
   let save = fresh(), canSave = true;
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1) save = Object.assign(fresh(), o); } } catch (e) { canSave = false; }
   { const num = (v, lo, hi) => { v = typeof v === 'number' || typeof v === 'string' ? Math.floor(Number(v)) : NaN; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };   // a save that was damaged or edited must still load
@@ -77,7 +78,7 @@ export function makeRun(g) {
       const t = {}, ts = save.tree && typeof save.tree === 'object' && !Array.isArray(save.tree) ? save.tree : {}; for (const k of Object.keys(TREE)) if (k !== 'sharpen') { const v = num(ts[k], 0, TREE[k].max); if (v) t[k] = v; } save.tree = t;
       save.hero = num(save.hero, 0, HEROES.length - 1); if (typeof save.cls !== 'string' || !Object.prototype.hasOwnProperty.call(CLASSES, save.cls)) save.cls = 'blade';
       if (typeof save.outfit !== 'string' || !Object.prototype.hasOwnProperty.call(OUTFITS, save.outfit) || (save.outfit !== 'plain' && !save.own['fit_' + save.outfit])) save.outfit = 'plain'; }
-    const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; }
+    const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; cleanFeats(save); }
   const keep = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); canSave = true; } catch (e) { canSave = false; } };
   const sfx = g.sfx || (() => {}), sound = () => btn(save.mute ? 'Sound: off' : 'Sound: on', 'tap to change', e => { save.mute = !save.mute; keep(); if (g.setMuted) g.setMuted(save.mute); const b = e.currentTarget; b.firstChild.textContent = save.mute ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!save.mute)); sfx('pick'); }); if (g.setMuted) g.setMuted(save.mute);
   /* ----- what the hero has this run ----- */
@@ -100,6 +101,7 @@ export function makeRun(g) {
     taken: dmg => Math.max(1, Math.round(dmg * DIFF[save.diff].dmg * Math.pow(1.08, Math.min(R.floor, 20) - 1) * Math.pow(1.03, Math.max(0, R.floor - 20)) * Math.pow(0.92, has('wax') + own('bell')) * Math.pow(0.96, tr('hide')))),
     hpMul: (f = R.floor) => Math.pow(1.12, Math.min(f, 20) - 1) * Math.pow(1.04, Math.max(0, f - 20)) * DIFF[save.diff].hp   // past floor 20 life and damage grow more slowly, so deep floors stay playable
   };
+  const feats = makeFeats({ R, P, save: () => save, keep, sfx });
   /* ----- things on the floor: the stairs down, and healing embers ----- */
   const glowTex = g.puffTex, stairs = new T.Group(); scene.add(stairs); stairs.visible = false;
   { const slab = new T.Mesh(new T.BoxGeometry(1.7, 0.06, 1.7), new T.MeshStandardMaterial({ color: 0x12161c, roughness: 0.9 })); slab.position.y = 0.03; stairs.add(slab);
@@ -130,7 +132,7 @@ export function makeRun(g) {
   const refocus = sel => { const q = sheet.querySelector(sel) || sheet.querySelector('[data-tab][aria-pressed=true]'); if (q) q.focus({ preventScroll: true }); };
   let boughtAt = -1e9;   // a double tap must not buy the next thing that slides under the finger
   function menu(to) {
-    if (typeof to === 'string') tab = to; else if (to) tab = 'play'; /* a button hands over its click, which must not become the tab */ keep(); world.tint(0); R.found = null; R.phase = 'menu'; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint(); look();
+    if (typeof to === 'string') tab = to; else if (to) tab = 'play'; /* a button hands over its click, which must not become the tab */ keep(); world.tint(0); R.found = null; R.phase = 'menu'; R.pausedBy = false; feats.check(); for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint(); look();
     const tabs = [['play', 'Play'], ['hero', 'Hero'], ['shop', 'Shop'], ['tree', 'Upgrades']].map(([k, n]) => { const b = btn(n, '', () => { menu(k); refocus(`[data-tab=${k}]`); }, 'tab'); b.dataset.tab = k; b.setAttribute('aria-pressed', String(tab === k)); return b; });
     const lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`], rows = [tabs]; let after = null;
     if (tab === 'play') {
@@ -142,6 +144,7 @@ export function makeRun(g) {
       if (save.gate > 1) rows[1].push(btn('Start at floor 1', 'from the top', () => begin(1)));
       rows.push(d, [sound()]);
       { const open = artsOpen(), cur = run.art(), next = Object.keys(ARTS).find(k => ARTS[k].lvl > save.level), b = btn(`Art: ${cur.name}`, innerHeight < 500 ? (open.length > 1 ? 'tap to change' : `next at level ${ARTS[next].lvl}`) : cur.text + (open.length > 1 ? ' Tap to change.' : '') + (next ? ` Next Art at level ${ARTS[next].lvl}.` : ''), () => { save.art = open[(open.indexOf(cur.id) + 1) % open.length]; keep(); menu(); refocus('[data-art]'); }); b.dataset.art = '1'; rows[rows.length - 1].push(b); }
+      { const b = btn(`Feats: ${feats.count()} of ${feats.total}`, innerHeight < 500 || innerWidth < 500 ? '' : 'badges you have earned', () => feats.open(show, btn, () => { menu('play'); refocus('[data-feats]'); })); b.dataset.feats = '1'; rows[rows.length - 1].push(b); }
     } else if (tab === 'hero') {
       lines.push('Pick your hero and a class. The class is your weapon for the whole run. Outfits are in the Shop.');
       rows.push(HEROES.map((h, i) => { const b = btn((save.hero === i ? '\u2713 ' : '') + h.name, h.what, () => { save.hero = i; keep(); menu(); refocus(`[data-h="${i}"]`); }, 'pick'); b.dataset.h = i; b.setAttribute('aria-pressed', String(save.hero === i)); return b; }));
@@ -188,7 +191,8 @@ export function makeRun(g) {
   }
   function fallen() { sfx('fall'); R.phase = 'dead'; keep(); show('You fell', [`You reached floor ${R.floor}. Your level and Glints are kept.`], [[btn('Back to the start', '', menu, 'main')]]); }
   { let t = -1e9; pause.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || performance.now() - t < 700) return; t = performance.now(); pause.click(); }); }   // Pause answers on touch-down, so it works while another finger is on the stick
-  pause.addEventListener('click', () => { if (R.paused || P.down) return; const prev = R.phase; show('Paused', [`Floor ${R.floor} \u00b7 Level ${save.level}`, Object.keys(R.bless).filter(has).map(id => BLESSINGS.find(b => b.id === id).name + (has(id) > 1 ? ' x' + has(id) : '')).join(', ') || 'No blessings yet.'], [[btn('Keep playing', '', hide, 'main'), btn('Give up this run', 'back to the start', menu), sound()]]); R.phase = prev; R.pausedBy = true; });
+  function paused() { const prev = R.phase; show('Paused', [`Floor ${R.floor} \u00b7 Level ${save.level}`, Object.keys(R.bless).filter(has).map(id => BLESSINGS.find(b => b.id === id).name + (has(id) > 1 ? ' x' + has(id) : '')).join(', ') || 'No blessings yet.'], [[btn('Keep playing', '', hide, 'main'), btn('Give up this run', 'back to the start', menu), sound(), btn('Feats', `${feats.count()} of ${feats.total}`, () => feats.open(show, btn, paused))]]); R.phase = prev; R.pausedBy = true; }
+  pause.addEventListener('click', () => { if (R.paused || P.down) return; paused(); });
   addEventListener('keydown', e => { if (e.repeat) return; const k = e.key.toLowerCase(); if (R.pausedBy && (k === 'p' || k === 'escape')) { e.preventDefault(); hide(); } else if (k === 'p') pause.click(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && !R.paused && !P.down) pause.click(); });
   /* ----- called by the game ----- */
@@ -204,10 +208,11 @@ export function makeRun(g) {
     else if (R.phase === 'fight') { if (!mobs.some(m => m.alive)) { if (R.wave < R.waves) { R.phase = 'in'; R.t = 1.6; say('More are coming\u2026'); } else cleared(); } else if (R.boss) paint(); }
     else if (R.phase === 'clear') { if (!P.down && Math.hypot(P.x - stairs.position.x, P.z - stairs.position.z) < 1) choose(); }
     if ((has('mend') || own('dim')) && !P.down && P.hp < run.maxLife() && (R.mendT += dt * (has('mend') + own('dim'))) >= 1) { R.mendT = 0; P.hp++; }
+    feats.tick();
     for (const e of embers) if (e.on) { e.t += dt; if (!P.down && Math.hypot(P.x - e.x, P.z - e.z) < 0.9) { e.on = false; const h = Math.min(run.maxLife() - P.hp, 20); P.hp += h; sfx('heal'); pop(P.x, 2, P.z, '+' + h + ' Life', '#8ee59a', true); spark(e.x, 0.7, e.z, 0, 0, 10, 0x8ee59a); } else if (e.t > 25) e.on = false; }
   };
   run.pose = t => { if (stairs.visible) { stairs.beam.material.opacity = 0.13 + 0.06 * Math.sin(t * 3); if (g.calm) stairs.beam.material.opacity = 0.16; else stairs.beam.rotation.y = t * 0.4; } for (const e of embers) { e.o.visible = e.on; if (e.on) e.o.position.set(e.x, 0.55 + Math.sin(e.t * 3) * 0.12, e.z); } };
-  run.down = fallen; run.menu = menu; run.begin = begin; run.startFloor = startFloor; run.stairs = stairs; run.keep = keep; run.choose = choose;
+  run.down = fallen; run.menu = menu; run.begin = begin; run.startFloor = startFloor; run.stairs = stairs; run.keep = keep; run.choose = choose; run.feats = feats;
   run.reset = () => { save = fresh(); };
   return run;
 }
