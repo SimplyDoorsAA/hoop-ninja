@@ -61,11 +61,12 @@ export function cleanBuild(save, points) {
   const web = {}, ws = obj(save.web); for (const k of Object.keys(WEB)) if (k !== 'wick' && ws[k] === true) web[k] = true;
   { const ok = { wick: true }; let grew = true; while (grew) { grew = false; for (const k of Object.keys(web)) if (!ok[k] && WEB[k].to.some(t => ok[t])) { ok[k] = true; grew = true; } } for (const k of Object.keys(web)) if (!ok[k]) delete web[k]; }   /* every light must reach the Wick */
   if (Object.keys(web).length > points) for (const k of Object.keys(web)) delete web[k];   /* more lights than the hero has earned: all are handed back */
+  save.twists = Array.isArray(save.twists) ? [...new Set(save.twists.filter(k => ['shells', 'claws', 'dry', 'pack'].includes(k)))] : [];
   save.web = web; save.b19 = save.b19 === true;
 }
 
 export function makeBuild(o) {
-  const { T, scene, P, mobs, pop, spark, world, sfx, show, btn, el, keep, R, sheet, guardians, maxLife } = o, S = () => o.save();
+  const { T, scene, P, mobs, pop, spark, world, sfx, show, hide, btn, el, keep, R, sheet, guardians, maxLife, say } = o, S = () => o.save();
   let sums = null; const dirty = () => { sums = null; };
   const B = {
     /* everything gear and the Web add up to, worked out once and kept until something changes */
@@ -82,9 +83,10 @@ export function makeBuild(o) {
   const mat = (k, n, x, z) => { S().mats[k] += n; pop(x, 2.8, z, `+${n} ${{ dust: 'Wickdust', shuffle: n === 1 ? 'Shuffle Stone' : 'Shuffle Stones', kindle: n === 1 ? 'Kindle Stone' : 'Kindle Stones' }[k]}`, '#c9f0ff', true); };
   const newMote = (x, z) => { const s = S(), left = Object.keys(MOTES).filter(k => !s.motes[k]); if (!left.length) return false; const id = left[Math.random() * left.length | 0]; s.motes[id] = true; pop(x, 3.6, z, MOTES[id][0] + '!', '#9ff5d0', true); sfx('level'); R.moteNote = (R.moteNote || '') + ` New Mote: ${MOTES[id][0]} (${MOTES[id][1]}). Slot it in on the Motes tab.`; return true; };
   /* a monster was beaten */
-  B.kill = m => { const f = R.floor, s = S(), luck = 1 + B.sum().find / 100;
+  B.kill = m => { const f = R.floor, s = S(), luck = (1 + B.sum().find / 100) * (1 + (R.loot || 0));
+    if (m.rare) { drop(makeItem(f, Math.max(1, rollTier(f, 1))), m.x, m.z); mat('dust', 2, m.x, m.z); const n = 5 + f; s.glints += n; pop(m.x, 2, m.z, `+${n} Glints`, '#ffd27a'); if (world.fx) world.fx.ring(m.x, m.z, 2.2, 0xffd95a, 0.5); }
     if (m.boss) { drop(makeItem(f, Math.max(1, rollTier(f, 1))), m.x, m.z); drop(makeItem(f, rollTier(f, 1)), m.x, m.z); mat(Math.random() < 0.5 ? 'kindle' : 'shuffle', 1, m.x, m.z); newMote(m.x, m.z); keep(); return; }
-    if (Math.random() < 0.085 * luck) drop(makeItem(f, rollTier(f)), m.x, m.z);
+    if (Math.random() < 0.085 * luck) drop(makeItem(f, rollTier(f, (R.loot || 0) >= 0.6 ? 0.5 : 0)), m.x, m.z);
     const x = Math.random(); if (x < 0.012) mat('shuffle', 1, m.x, m.z); else if (x < 0.02) mat('kindle', 1, m.x, m.z); else if (x < 0.07) mat('dust', 1, m.x, m.z); else if (x < 0.078 && Object.keys(s.motes).length < 3) newMote(m.x, m.z);
     if (R.src && B.has(R.src, 'gilt') && Math.random() < 0.3) { const n = 2 + Math.floor(f / 5); s.glints += n; pop(m.x, 2, m.z, `+${n} Glints`, '#ffd27a'); }
     if (R.src && B.has(R.src, 'burst') && !R.inMote) { R.inMote = true; const src = R.src; if (world.fx) world.fx.ring(m.x, m.z, 2.4, 0xff9a50, 0.35); for (const q of mobs) if (q !== m && q.alive && q.state !== 'rise' && Math.hypot(q.x - m.x, q.z - m.z) < 2.4) { R.src = ''; const r = q.hit(8, m.x, m.z, 3); if (r.dmg) pop(q.x, 1.5, q.z, String(r.dmg), '#ff9a50'); } R.src = src; R.inMote = false; } };
@@ -100,9 +102,35 @@ export function makeBuild(o) {
   let regenT = 0;
   B.tick = dt => { const rg = B.sum().regen; if (rg && !P.down && P.hp < maxLife() && (regenT += dt * rg / 10) >= 1) { regenT = 0; P.hp++; }
     for (const q of orbs) if (q.on) { q.t += dt; if (!P.down && q.t > 0.5 && Math.hypot(P.x - q.x, P.z - q.z) < 1) { q.on = false; give(q.it, q.x, q.z); spark(q.x, 0.7, q.z, 0, 0, 8, TIERS[q.it.r][2]); } } };
-  B.pose = t => { for (const q of orbs) { q.grp.visible = q.on; if (q.on) { q.grp.position.set(q.x, 0, q.z); q.ball.position.y = 0.6 + Math.sin(q.t * 3) * 0.1; q.ball.rotation.y = t * 2; } } };
+  /* ----- surprises on a floor: a rare monster, a chest in a side nook, a shrine by the entrance ----- */
+  const chest = new T.Group(), shrine = new T.Group(); scene.add(chest, shrine); chest.visible = shrine.visible = false;
+  { const wood = new T.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.8 }), gold = new T.MeshBasicMaterial({ color: 0xffcf6b, toneMapped: false }); const box = new T.Mesh(new T.BoxGeometry(0.9, 0.5, 0.6), wood); box.position.y = 0.25; const lid = new T.Mesh(new T.BoxGeometry(0.96, 0.16, 0.66), gold); lid.position.y = 0.58; const lock = new T.Mesh(new T.BoxGeometry(0.16, 0.2, 0.05), gold); lock.position.set(0, 0.36, 0.32);
+    const beam = new T.Mesh(new T.CylinderGeometry(0.1, 0.3, 3, 10, 1, true), new T.MeshBasicMaterial({ color: 0xffcf6b, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending })); beam.position.y = 1.7; chest.add(box, lid, lock, beam); chest.lid = lid; chest.beam = beam;
+    const stone = new T.Mesh(new T.CylinderGeometry(0.34, 0.46, 0.9, 8), new T.MeshStandardMaterial({ color: 0x5a5f72, roughness: 0.9 })); stone.position.y = 0.45; const gem = new T.Mesh(new T.OctahedronGeometry(0.26), new T.MeshBasicMaterial({ color: 0xc9a0ff, toneMapped: false })); gem.position.y = 1.4; shrine.add(stone, gem); shrine.gem = gem; }
+  const SHRINES = { glass: ['Shrine of Thorns', 'Until this floor is cleared, monsters hit 30% harder.', 'Reward: a Gleaming or Radiant piece of gear and a Kindle Stone.'], giant: ['Shrine of Giants', 'Until this floor is cleared, monsters have 40% more life.', 'Reward: double Glints for this floor and a Shuffle Stone.'] };
+  B.floor = (f, boss) => { chest.visible = shrine.visible = false; R.chest = R.shrine = null; R.curse = '';
+    const M = world.maps; if (boss || !M || !M.on) return;
+    if (M.nook) { const [x, z] = M.freeNear(M.nook[0], M.nook[1]); R.chest = { x, z, open: false }; chest.position.set(x, 0, z); chest.lid.visible = chest.beam.visible = true; chest.visible = true; }
+    if (f >= 2 && Math.random() < 0.35) { const [x, z] = M.freeNear(M.start[0] + 2.4, M.start[1]); if (Math.hypot(x - M.start[0], z - M.start[1]) > 1.6) { R.shrine = { x, z, used: false, kind: Math.random() < 0.5 ? 'glass' : 'giant' }; shrine.position.set(x, 0, z); shrine.gem.visible = true; shrine.visible = true; } } };
+  B.rare = m => { m.rare = true; m.hp = m.top = Math.round(m.top * 2.6); m.seen = true; pop(m.x, 2.8, m.z, 'A rare one!', '#ffd95a', true); };
+  let rareT = 0;
+  B.surprises = dt => { if (P.down) return;
+    if ((rareT += dt) > 0.7) { rareT = 0; if (world.fx && !world.fx.calm) for (const m of mobs) if (m.rare && m.alive) world.fx.ring(m.x, m.z, 1.1, 0xffd95a, 0.3); }
+    const c = R.chest; if (c && !c.open && Math.hypot(P.x - c.x, P.z - c.z) < 1.3) { c.open = true; chest.lid.visible = chest.beam.visible = false; const f = R.floor, n = 10 + f * 2; S().glints += n; sfx('level'); if (world.fx) { world.fx.ring(c.x, c.z, 2, 0xffcf6b, 0.5); world.fx.beam(c.x, c.z, 0.6, 0xffcf6b, 0.7); } pop(c.x, 2.2, c.z, `Treasure! +${n} Glints`, '#ffd27a', true); drop(makeItem(f, Math.max(1, rollTier(f, 1))), c.x, c.z); if (Math.random() < 0.5) drop(makeItem(f, rollTier(f, 1)), c.x, c.z); if (Math.random() < 0.3) mat(Math.random() < 0.5 ? 'kindle' : 'shuffle', 1, c.x, c.z); keep(); }
+    const h = R.shrine; if (h && !h.used && R.wave === 0 && R.phase === 'in' && Math.hypot(P.x - h.x, P.z - h.z) < 1) { h.used = true; shrine.gem.visible = false; const d = SHRINES[h.kind]; show(d[0], [d[1], d[2]], [[btn('Walk away', 'nothing changes', () => { hide(); }, 'main'), btn('Take the dare', '', () => { R.curse = h.kind; sfx('boss'); hide(); say(`${d[0]}: ${d[1]} ${d[2]}`); })]]); }
+    if (h && !h.used && R.wave > 0) { h.used = true; shrine.gem.visible = false; } };   /* a dare is only on offer before the first chamber */
+  /* the floor is cleared: a dare that was taken pays out */
+  B.reward = () => { const k = R.curse, f = R.floor; R.curse = ''; if (!k) return ''; if (k === 'glass') { drop(makeItem(f, Math.random() < 0.3 ? 3 : 2), P.x, P.z); mat('kindle', 1, P.x, P.z); return ' The Shrine of Thorns pays out.'; } mat('shuffle', 1, P.x, P.z); return ' The Shrine of Giants pays out: Glints doubled.'; };
+  /* Twisted Delves: harder rules you pick yourself, for more and better loot */
+  const TWISTS = { shells: ['Hard Shells', 'monsters have 50% more life', 0.3], claws: ['Sharp Claws', 'monsters hit 35% harder', 0.3], dry: ['No Embers', 'no healing embers drop', 0.2], pack: ['Rare Packs', 'three times as many rare monsters', 0.2] };
+  B.TWISTS = TWISTS; B.lootOf = ids => ids.reduce((n, k) => n + (TWISTS[k] ? TWISTS[k][2] : 0), 0);
+  B.twisted = (back, start) => { const s = S(), again = k => { B.twisted(back, start); focusOn(`[data-tw=${k}]`); }, on = s.twists, bonus = Math.round(B.lootOf(on) * 100);
+    const rows = [Object.keys(TWISTS).map(k => { const t = TWISTS[k], b = btn((on.includes(k) ? '\u2713 ' : '') + t[0], `${t[1]} \u00b7 +${Math.round(t[2] * 100)}% loot`, () => { s.twists = on.includes(k) ? on.filter(q => q !== k) : on.concat(k); keep(); sfx('pick'); again(k); }, 'pick'); b.dataset.tw = k; b.setAttribute('aria-pressed', String(on.includes(k))); return b; })];
+    const go = btn(`Start at floor ${s.gate}`, on.length ? `${bonus}% more gear and ${Math.round(bonus / 2)}% more Glints` : 'pick at least one twist', () => { if (s.twists.length) start(s.twists.slice()); }, on.length ? 'main' : ''); go.disabled = !on.length; rows.push([go, btn('Back', '', back)]);
+    show('Twisted Delve', ['Pick the twists you dare. Each one makes the delve harder and the loot better.' + (bonus >= 60 ? ' With this many, gear also comes in brighter colours.' : '')], rows); };
+  B.pose = t => { if (chest.visible && chest.beam.visible) chest.beam.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (shrine.visible && shrine.gem.visible) { shrine.gem.position.y = 1.4 + Math.sin(t * 2) * 0.1; shrine.gem.rotation.y = t * 1.5; } for (const m of mobs) if (m.rare && m.alive && m.root) { const sc = m.root.scale; if (m.rareK !== sc.x) { sc.multiplyScalar(1.28); m.rareK = sc.x; } }   /* each kind keeps its own size, times 1.28, and a size that was not set afresh is not grown twice */ for (const q of orbs) { q.grp.visible = q.on; if (q.on) { q.grp.position.set(q.x, 0, q.z); q.ball.position.y = 0.6 + Math.sin(q.t * 3) * 0.1; q.ball.rotation.y = t * 2; } } };
   B.sweep = () => { for (const q of orbs) if (q.on) { q.on = false; give(q.it, P.x, P.z); } };   /* gear left on the floor comes with you */
-  B.clear = () => { for (const q of orbs) q.on = false; };
+  B.clear = () => { for (const q of orbs) q.on = false; chest.visible = shrine.visible = false; };
   B.drop = drop; B.give = give; B.orbs = orbs;
 
   /* ----- screens ----- */
@@ -154,12 +182,12 @@ export function makeBuild(o) {
     for (const k of Object.keys(WEB)) { const n = WEB[k], b = el('button', { type: 'button', className: `node a${n.arm} b${n.big}${lit(k) ? ' lit' : can(k) ? ' can' : ''}` }); b.textContent = k === 'wick' ? '' : GLYPH[Object.keys(n.add).sort((p, q) => n.add[q] / STATS[q][1] - n.add[p] / STATS[p][1])[0]] || ''; b.style.left = n.x + '%'; b.style.top = n.y + '%'; b.dataset.w = k; b.setAttribute('aria-label', (n.name || sumText(n.add) || 'The Wick') + (lit(k) ? ', lit' : '')); b.setAttribute('aria-pressed', String(chosen === k));
       b.addEventListener('click', () => { if (chosen === k && can(k)) { take.click(); return; } chosen = k; for (const q of board.querySelectorAll('.node')) q.setAttribute('aria-pressed', String(q.dataset.w === k)); say(); }); board.append(b); }
     const reset = btn('Take back every light', 'free, as often as you like', () => { s.web = {}; chosen = ''; dirty(); keep(); sfx('pick'); P.hp = Math.min(P.hp, maxLife()); again(); }); reset.disabled = !B.spent();
-    card.append(el('div', { className: 'webbar' }, [info, el('div', { className: 'row' }, [take, reset])]), wrap); say(); };
+    card.append(el('div', { className: 'webbar' }, [info, el('div', { className: 'row' }, [take, reset])]), wrap); wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2; say(); };
   return B;
 }
 export const BUILD_CSS = `
 .card button.gear{flex:1 1 150px;font-size:15px}.card button.gear small{color:#d6e3e7}
-.webwrap{overflow:auto;max-width:100%}.web{container-type:inline-size;position:relative;width:100%;min-width:500px;aspect-ratio:1/1;margin:0 auto}
+.webwrap{overflow:auto;max-width:100%}@media(max-width:520px){.web{min-width:640px!important}}.web{container-type:inline-size;position:relative;width:100%;min-width:500px;aspect-ratio:1/1;margin:0 auto}
 .web svg{position:absolute;inset:0;width:100%;height:100%}.web line{stroke:#3a4a52;stroke-width:.7}.web line.on{stroke:#ffcf6b;stroke-width:1.1}
 .card .web button.node{position:absolute;transform:translate(-50%,-50%);min-height:0;width:5.6%;height:5.6%;padding:0;border-radius:50%;border:2px solid #56686f;background:#141d22;color:#9fb2b9;font-size:12px;font-size:2.5cqw;line-height:1;font-weight:700;display:grid;place-items:center}
 .card .web button.node.b1{width:7.6%;height:7.6%}.card .web button.node.b2{width:9.4%;height:9.4%;border-radius:22%}

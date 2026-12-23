@@ -71,7 +71,7 @@ export function makeMaps(T, scene, brick) {
       const a = M.rooms[k - 1], b = M.rooms[k], first = r() < 0.5, mi = first ? b.ci : a.ci, mj = first ? a.cj : b.cj;
       carve(Math.min(a.ci, mi) - 1, Math.min(a.cj, mj) - 1, Math.max(a.ci, mi) + 1, Math.max(a.cj, mj) + 1); carve(Math.min(b.ci, mi) - 1, Math.min(b.cj, mj) - 1, Math.max(b.ci, mi) + 1, Math.max(b.cj, mj) + 1);
     }
-    if (n > 2 && r() < 0.6) { const a = M.rooms[ri(0, n - 1)], len = ri(3, 5), s = r() < 0.5 ? -1 : 1; carve(a.ci - 1, s < 0 ? a.j0 - len : a.j1, a.ci + 1, s < 0 ? a.j0 : a.j1 + len); }   /* a dead-end nook */
+    M.nook = null; if (n > 2 && r() < 0.6) { const a = M.rooms[ri(1, n - 1)], len = ri(3, 5), s = r() < 0.5 ? -1 : 1; carve(a.ci - 1, s < 0 ? a.j0 - len : a.j1, a.ci + 1, s < 0 ? a.j0 : a.j1 + len); M.nook = [cx(a.ci), cz(s < 0 ? a.j0 - len + 1 : a.j1 + len - 1)]; }   /* a dead-end nook */
     for (const q of M.rooms) carve(q.ci - 1, q.cj - 1, q.ci + 1, q.cj + 1);
     M.start = [M.rooms[0].x, M.rooms[0].z];
     draw(place, r); M.on = true; root.visible = true; heroAt = -1; flow(M.start[0], M.start[1]); goalAt = -1; anyAt = -1; return M;
