@@ -34,7 +34,7 @@ button:focus-visible{outline:3px solid #ffcf6b;outline-offset:3px}
 #more{bottom:calc(134px + env(safe-area-inset-bottom))}#menu{bottom:calc(192px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,96px);gap:8px}
 #more button,#menu button{height:48px;padding:0 16px;border-radius:24px;font-size:15px}#menu button{padding:0 6px}
 button[aria-pressed=true],button[aria-expanded=true]{background:#3f7482}
-#dash,#throw{width:78px;height:78px}#throw.wait,#dash.wait{opacity:.45}#pips{display:block;margin-top:5px;font-size:10px;letter-spacing:3px;color:#ffcf6b}#throw.ready{border-color:#ffcf6b;border-width:4px;background:#7a5a1e;box-shadow:0 0 18px 5px #ffb347}#swing{width:98px;height:98px;border-color:#ffcf6b}
+#dash,#throw{width:78px;height:78px}#throw.wait,#dash.wait,#art.wait{opacity:.45}#art{border-color:#8fd6ff}#pips{display:block;margin-top:5px;font-size:10px;letter-spacing:3px;color:#ffcf6b}#throw.ready{border-color:#ffcf6b;border-width:4px;background:#7a5a1e;box-shadow:0 0 18px 5px #ffb347}#swing{width:98px;height:98px;border-color:#ffcf6b}
 #msg{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
 #life{position:relative;width:170px;height:18px;margin-top:8px;border-radius:9px;background:rgba(10,15,20,.8);border:1px solid #6f8b93;overflow:hidden}
 #life i{position:absolute;inset:0;background:#c9472f;transform-origin:0 0}#life b{position:absolute;inset:0;text-align:center;font-size:12px;line-height:16px;color:#fff}
@@ -51,7 +51,7 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#3f7482}
 <div id="top"><div><h1>Wickdelve</h1><p id="goal" role="status">Something is under the floor…</p><div id="life" role="img" aria-label="Life"><i></i><b>100</b></div></div><span id="fps"></span></div>
 <div id="stick" hidden><i></i></div>
 <div id="menu" role="group" aria-label="Emotes" hidden></div>
-<div id="more"><button id="emote" type="button" aria-expanded="false" aria-controls="menu">Emotes</button><button id="wpn" type="button">Bow</button><button id="close" type="button" aria-pressed="false">Close-up</button></div>
+<div id="more"><button id="art" type="button">Flare</button><button id="emote" type="button" aria-expanded="false" aria-controls="menu">Emotes</button><button id="wpn" type="button">Bow</button><button id="close" type="button" aria-pressed="false">Close-up</button></div>
 <div id="btns"><button id="throw" type="button">Throw</button><button id="dash" type="button">Dash<span id="pips" aria-hidden="true">●●●</span></button><button id="swing" type="button">Swing</button></div>
 <div id="hurt"></div><div id="end" hidden><p></p><button id="again" type="button">Try again</button></div>
 <div id="msg">Opening the hall…</div>
@@ -169,18 +169,18 @@ const lamp = new T.PointLight(0xffcf98, 15, 13, 1.5); lamp.castShadow = true; la
 let motes; if (!calm) { const p = new Float32Array(360); for (let i = 0; i < 360; i += 3) { p[i] = (rnd() * 2 - 1) * ROOM.w; p[i + 1] = 0.3 + rnd() * 3; p[i + 2] = (rnd() * 2 - 1) * ROOM.d; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); motes = new T.Points(g, new T.PointsMaterial({ color: 0xffdca0, size: 0.045, transparent: true, opacity: 0.5, depthWrite: false })); scene.add(motes); }
 
 /* ---------- controls ---------- */
-const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }; let wantSwing = false, wantDash = false, wantThrow = false, padWas = 0;
+const keys = new Set(), stick = { id: null, x0: 0, y0: 0, x: 0, y: 0 }; let wantSwing = false, wantDash = false, wantThrow = false, wantArt = false, padWas = 0;
 const stage = $('stage'), knob = $('stick');
 stage.addEventListener('pointerdown', e => { if (stick.id !== null && e.pointerType === 'mouse' && e.button !== 0) return; stick.id = e.pointerId;   // a new touch always takes the stick, so a lost finger-lift can never leave it stuck
   stick.x0 = e.clientX; stick.y0 = e.clientY; stick.x = stick.y = 0; try { stage.setPointerCapture(e.pointerId); } catch (_) {} knob.hidden = false; knob.style.left = e.clientX + 'px'; knob.style.top = e.clientY + 'px'; knob.firstChild.style.transform = ''; });
 stage.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; let x = (e.clientX - stick.x0) / 46, y = (e.clientY - stick.y0) / 46; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; knob.firstChild.style.transform = `translate(${x * 40}px,${y * 40}px)`; });
 const letGo = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.hidden = true; } };
 stage.addEventListener('pointerup', letGo); stage.addEventListener('pointercancel', letGo); stage.addEventListener('lostpointercapture', letGo);
-const dropAll = () => { keys.clear(); held = false; wantSwing = wantDash = wantThrow = false; stick.id = null; stick.x = stick.y = 0; knob.hidden = true; };   // let go of everything: when a screen opens, or the app goes to the background
+const dropAll = () => { keys.clear(); held = false; wantSwing = wantDash = wantThrow = wantArt = false; stick.id = null; stick.x = stick.y = 0; knob.hidden = true; };   // let go of everything: when a screen opens, or the app goes to the background
 addEventListener('blur', dropAll); addEventListener('pagehide', dropAll); document.addEventListener('visibilitychange', () => { if (document.hidden) dropAll(); });
 for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });   // no pinch or double-tap zoom of the page
 { let lastEnd = 0; document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastEnd < 350 && !e.target.closest('button,a')) e.preventDefault(); lastEnd = now; }, { passive: false }); }
-for (const [id, f] of [['swing', () => wantSwing = true], ['dash', () => wantDash = true], ['throw', () => wantThrow = true]]) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); f(); }); $(id).addEventListener('click', e => { if (e.detail === 0) f(); }); }
+for (const [id, f] of [['swing', () => wantSwing = true], ['dash', () => wantDash = true], ['throw', () => wantThrow = true], ['art', () => wantArt = true]]) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); f(); }); $(id).addEventListener('click', e => { if (e.detail === 0) f(); }); }
 const EMOTES = [['wave', 'Wave', 2.8], ['cheer', 'Cheer', 2.6], ['bow', 'Bow down', 2.6], ['dance', 'Dance', 6.4], ['twirl', 'Twirl', 1.7], ['sit', 'Sit', Infinity]];
 const showMenu = on => { $('menu').hidden = !on; $('emote').setAttribute('aria-expanded', on); };
 $('emote').addEventListener('click', () => showMenu($('menu').hidden));
@@ -189,7 +189,7 @@ $('wpn').addEventListener('click', () => nextWeapon());
 let held = false; { const b = $('throw'); b.addEventListener('pointerdown', e => { held = true; try { b.setPointerCapture(e.pointerId); } catch (_) {} }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => held = false); }   // the bow draws for as long as the button is held
 const holding = () => held || keys.has('l') || keys.has('e') || (padWas & 4) > 0;
 $('close').addEventListener('click', e => { near = !near; e.currentTarget.setAttribute('aria-pressed', near); });
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || delve.paused) return; const k = e.key.toLowerCase(); if (/^arrow|^ $/.test(k) && e.target.tagName !== 'BUTTON') e.preventDefault(); keys.add(k); if (e.repeat) return; if (k === 'escape') showMenu(false); if (k >= '1' && k <= '6') startEmote(EMOTES[k - 1][0]); if (k === 'j' || (k === ' ' && e.target.tagName !== 'BUTTON')) wantSwing = true; if (k === 'k' || k === 'shift') wantDash = true; if (k === 'l' || k === 'e') wantThrow = true; if (k === 'q') nextWeapon(); });
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || delve.paused) return; const k = e.key.toLowerCase(); if (/^arrow|^ $/.test(k) && e.target.tagName !== 'BUTTON') e.preventDefault(); keys.add(k); if (e.repeat) return; if (k === 'escape') showMenu(false); if (k >= '1' && k <= '6') startEmote(EMOTES[k - 1][0]); if (k === 'j' || (k === ' ' && e.target.tagName !== 'BUTTON')) wantSwing = true; if (k === 'k' || k === 'shift') wantDash = true; if (k === 'l' || k === 'e') wantThrow = true; if (k === 'f') wantArt = true; if (k === 'q') nextWeapon(); });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { keys.clear(); held = false; });
 document.addEventListener('contextmenu', e => e.preventDefault());
 function input() {
@@ -225,6 +225,7 @@ function spark(x, y, z, dx, dz, n, col) { const c = new T.Color(col); for (let i
 const world = {
   P, puff, blocked, calmDown: false,
   hurt(dmg, x, z, push) {
+    if (P.ward > 0 && !P.down) { spark(P.x, 1, P.z, P.x - x, P.z - z, 6, 0x9fd8ff); return false; }   // the Ward Art: nothing can hurt you while it lasts
     const big = dmg > 10; dmg = delve.taken(dmg);
     if (P.dash > 0 && !P.down && !P.pd && P.safe <= 0) {   // a perfect dodge: a hit that would have landed while you were dashing. It charges the special move
       P.pd = true; P.power = POWER; P.safe = Math.max(P.safe, 0.3); hold = 0.1; pop(P.x, 2.05, P.z, 'Perfect dodge!', '#ffe08a', true); spark(P.x, 1, P.z, 0, 0, 16, 0xffe08a); say(`Perfect dodge! Your next ${NAMES[P.rod ? 'rod' : P.weapon][2]} is powered up.`); }
@@ -257,7 +258,17 @@ function startRound(n) { W.n = n; W.state = 'on'; const far = SPOTS.map(q => [..
 const who = list => Object.keys(KINDS).filter(k => list.includes(k)).map(k => { const c = list.filter(q => q === k).length; return c > 1 ? `${c} ${KINDS[k][2]}` : `a ${KINDS[k][1]}`; }).join(', ');
 const TIPS = ['Step out of the yellow ring before the Mudling slams.', 'The Shellback\u2019s front is armour. Hit its side or back.', 'Frog Archers aim along a red line. Step off it, or dash through.', 'All of them at once.'];
 function resetHero() { for (const m of mobs) m.gone(); home(); for (const o of arrows) o.on = false; P.draw = P.shot = 0; P.full = false; P.hp = delve.maxLife(); P.down = 0; P.safe = 1.2; P.swing = P.dash = P.throw = P.tq = P.power = P.scool = P.gt = P.dq = P.dfill = 0; P.dashes = DASHES_MAX; world.calmDown = false; W.state = 'on'; $('end').hidden = true; }
-function homeHero() { world.slowT = 0; P.x = 0; P.z = 1; P.vx = P.vz = 0; P.safe = 1.2; for (const o of arrows) o.on = false; }
+/* Arts: one chosen special move with its own button and wait. Which one is chosen lives in the save (run.js) */
+function useArt() {
+  const a = delve.art(), near = mobs.filter(m => m.alive && m.state !== 'rise' && Math.hypot(m.x - P.x, m.z - P.z) < 3.2 + m.r);
+  if (a.id === 'flare' ? !near.length : a.id === 'rush' ? P.dashes >= DASHES_MAX : a.id === 'mend' ? P.hp >= delve.maxLife() : false) { pop(P.x, 2.3, P.z, 'Not needed yet', '#b8c4cc'); return; }   // an Art with nothing to do is not spent
+  P.acool = a.cd; sfx('pick'); pop(P.x, 2.3, P.z, a.name + '!', '#8fd6ff');
+  if (a.id === 'flare') { world.cloud(P.x, P.z, 3.2, 0xffe08a); world.slam(P.x, P.z); for (const m of near) m.hit(26, P.x, P.z, 8); }
+  else if (a.id === 'ward') P.ward = 3;
+  else if (a.id === 'rush') { P.dashes = DASHES_MAX; P.dfill = 0; }
+  else if (a.id === 'mend') { P.hp = Math.min(delve.maxLife(), P.hp + Math.round(delve.maxLife() * 0.25)); sfx('heal'); world.cloud(P.x, P.z, 0.9, 0x9fe8a0); }
+}
+function homeHero() { world.slowT = 0; P.acool = 0; P.ward = 0; wantArt = false; P.x = 0; P.z = 1; P.vx = P.vz = 0; P.safe = 1.2; for (const o of arrows) o.on = false; }
 function restart() { delve.menu(); }
 function ending(text, button) { $('end').firstChild.textContent = text; $('again').textContent = button; $('end').hidden = false; }
 $('again').addEventListener('click', restart);
@@ -337,6 +348,8 @@ function setWeapon(w, tell, rod = false) {   // only between moves, and never wh
 function step(dt) {
   if (hold > 0) { hold -= dt; return; }   // a tiny freeze makes a hit feel heavy
   P.t += dt; P.safe -= dt; P.ouch = Math.max(0, P.ouch - dt); let [ix, iz] = input(); const ox = P.vx, oz = P.vz;
+  P.acool = Math.max(0, (P.acool || 0) - dt); if ((P.ward = Math.max(0, (P.ward || 0) - dt)) > 0 && (P.wardT = (P.wardT || 0) + dt) > 0.18) { P.wardT = 0; const a = Math.random() * 6.3; spark(P.x + Math.sin(a) * 0.6, 0.4 + Math.random() * 1.2, P.z + Math.cos(a) * 0.6, 0, 0, 2, 0x9fd8ff); }
+  if (wantArt) { wantArt = false; if (!P.down && P.acool <= 0 && delve.R.phase === 'fight') useArt(); }
   if (P.down) { ix = iz = 0; if (wantSwing && P.down > 1.5) restart(); wantDash = wantSwing = wantThrow = false; P.tq = 0; } else if (P.ouch > 0.12) { ix = iz = 0; wantDash = false; P.dq = 0; }
   if (wantDash) P.dq = 0.18; P.dq -= dt; if (P.down) P.dq = 0; if ((P.dfill -= dt) <= 0) P.dashes = DASHES_MAX;
   if (P.dq > 0 && P.cool <= 0.75 - DA && P.dashes > 0) { sfx('dash'); P.dq = 0; P.dashes--; P.dfill = DASH_BACK[P.dashes ? 0 : 1] * delve.dashK(); P.pd = false; if (P.throw > THROW.let) P.throw = 0; P.draw = 0; P.full = false; P.dash = DA; P.cool = 0.75; P.swing = 0; const m = Math.hypot(ix, iz); P.dx = m ? ix / m : Math.sin(P.face); P.dz = m ? iz / m : Math.cos(P.face); puff(P.x, P.z, -P.dx * 2, -P.dz * 2, 7); }
@@ -485,7 +498,7 @@ const DO = {   // the emotes; u is the time since it began, in seconds
   twirl(t, u) { const a = bump(u, 0, 1.7, 0.3); Object.assign(t, { rx: mix(-0.1, -1.15, a), rz: mix(0.16, -0.1, a), re: mix(-0.3, -0.5, a), headX: 0.08 * a, headY: -0.25 * a, chestY: 0.15 * a, lz: -0.3 * a - 0.1, drop: -0.03 * a, ll: -0.15 * a, rl: 0.15 * a, blade: mix(2.1, 1.0, a), roll: soft((u - 0.2) / 1.15) * PI * 6 }); },
   sit(t, u) { const a = soft(u / 0.7), b = calm ? 0 : Math.sin(P.t * 1.6); Object.assign(t, { drop: -0.6 * a, bend: -0.06 * a, chestX: 0.2 * a + b * 0.025, headX: -0.06 + b * 0.02, headY: calm ? 0 : Math.sin(P.t * 0.5) * 0.35 * a, ll: -2.3 * a, lk: 2.12 * a, rl: -1.52 * a, rk: 0.06 * a, lz2: 0.22 * a, rz2: -0.2 * a, lx: mix(-0.28, -0.95, a), lz: mix(-0.1, 0.15, a), le: mix(-0.45, -0.35, a), rx: mix(-0.1, -0.35, a), rz: mix(0.16, 0.5, a), re: -0.35, blade: mix(2.1, 1.62, a) }); }
 };
-let lifeWas = 100, glowWas = '0.00', btnWas = '', pipsWas = -1;
+let lifeWas = 100, glowWas = '0.00', btnWas = '', artWas = '', pipsWas = -1;
 function pose(dt) {
   const sp = Math.hypot(P.vx, P.vz), run = clamp(sp / 4.3, 0, 1), dash = P.dash > 0, swing = P.swing > 0, q = swing ? 1 - P.swing / P.dur : -1; P.walk += Math.min(sp, 5) * dt * mix(3.5, 2.45, clamp((sp - 1.5) / 2.5, 0, 1));
   const t = { ...REST }; let rate = 16;
@@ -518,6 +531,7 @@ function pose(dt) {
     if (bow && pl > 0.01) { K.R.hand.getWorldPosition(Vb); K.bow.worldToLocal(Vb); n.lerp(Vb, Math.min(1, pl * 4)); } sp.setXYZ(1, n.x, n.y, n.z); sp.needsUpdate = true;
     a.visible = P.draw > 0; if (a.visible) { Vb.set(0, 0, 0.03).sub(n).normalize(); a.quaternion.setFromUnitVectors(AHEAD, Vb); a.position.copy(n).addScaledVector(Vb, 0.31); } }
   const hot = P.power > 0 || P.full || (A.pow && A.state !== 'hand') || (P.sup && swing), pw = ease('pw', hot ? 1 : 0, 12, dt); K.steel.emissive.setRGB(1, 0.42, 0.06).multiplyScalar(pw * (calm ? 0.45 : 0.4 + Math.sin(P.t * 14) * 0.12)); K.steel2.emissive.copy(K.steel.emissive); K.bowM.emissive.copy(K.steel.emissive);   // a charged weapon glows
+  { const a = delve.art(), k = a.name + (P.acool > 0 ? '|wait' : ''); if (k !== artWas) { artWas = k; const o = $('art'); o.textContent = a.name; o.className = P.acool > 0 ? 'wait' : ''; o.setAttribute('aria-label', `Art: ${a.name}. ${a.text}`); o.setAttribute('aria-disabled', P.acool > 0); } }
   const btn = P.power > 0 ? 'ready' : P.scool > 0 ? 'wait' : ''; if (btn !== btnWas) { const o = $('throw'); o.className = btnWas = btn; if (btn === 'ready') o.setAttribute('aria-label', o.textContent + ', powered up'); else o.removeAttribute('aria-label'); o.setAttribute('aria-disabled', btn === 'wait'); }
   if (P.dashes !== pipsWas) { pipsWas = P.dashes; $('pips').textContent = '●'.repeat(pipsWas) + '○'.repeat(DASHES_MAX - pipsWas); $('dash').className = pipsWas ? '' : 'wait'; $('dash').setAttribute('aria-label', `Dash, ${pipsWas} of ${DASHES_MAX} left`); }
   const held = ax ? K.axR : K.sword, arc = ax ? q > (P.hit === 2 ? 0.34 : 0.27) && q < 0.58 : q > (P.sup ? 0.1 : 0.24) && q < (P.hit === 2 ? 0.74 : 0.6);
@@ -543,7 +557,7 @@ function pose(dt) {
   for (const o of pillars) if (o.tall) { const behind = q => Math.abs(q.x - o.x) < 1.3 && q.z < o.z && q.z > o.z - 3.4, hide = behind(P) || mobs.some(m => m.on && behind(m)); o.m.opacity += ((hide ? 0.35 : 1) - o.m.opacity) * Math.min(1, dt * 8); }
 }
 let far = 17, dist = 17, near = false, tilt = 0.78, sharp = 1, top = 1;
-function aim(dt) { const k = 1 - Math.exp(-(near ? 11 : 6) * dt); dist += ((near ? far * 0.3 : far) - dist) * k; tilt += ((near ? 0.42 : 0.78) - tilt) * k; const rx = near ? 11 : 6, rz = near ? 8 : 4.2; look.x += (clamp(P.x, -rx, rx) - look.x) * k; look.z += (clamp(P.z, -rz, rz) - look.z) * k; cam.position.set(look.x, dist * tilt + (near ? 0.4 : 0), look.z + dist * Math.sqrt(1 - tilt * tilt)); cam.lookAt(look.x, near ? 0.95 : 0.6, look.z); if (shake > 0) { shake -= dt; if (!calm) { const s = shake * 0.55; cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s; } } }
+function aim(dt) { const k = 1 - Math.exp(-(near ? 11 : 6) * dt); dist += ((near ? far * 0.3 : far) - dist) * k; tilt += ((near ? 0.42 : 0.78) - tilt) * k; const rx = near ? 11 : cam.aspect < 1 ? 9.5 : 6, rz = near ? 8 : 4.2; look.x += (clamp(P.x, -rx, rx) - look.x) * k; look.z += (clamp(P.z, -rz, rz) - look.z) * k; cam.position.set(look.x, dist * tilt + (near ? 0.4 : 0), look.z + dist * Math.sqrt(1 - tilt * tilt)); cam.lookAt(look.x, near ? 0.95 : 0.6, look.z); if (shake > 0) { shake -= dt; if (!calm) { const s = shake * 0.55; cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s; } } }
 function size() { const w = innerWidth, h = innerHeight; top = Math.min(devicePixelRatio || 1, 2, 2000 / Math.max(w, h, 1)); renderer.setPixelRatio(top * sharp); renderer.setSize(w, h, false); cam.aspect = w / h; far = w < h ? 22 : 17; cam.updateProjectionMatrix(); renderer.render(scene, cam); }   // draw at once: resizing wipes the picture
 function keepSmooth(fps) { if (document.hidden) return; if (fps < 56 && sharp > 0.5) { sharp = Math.max(0.5, sharp - 0.12); size(); } }   // trades a little sharpness for speed
 addEventListener('resize', size); size(); renderer.compile(scene, cam);

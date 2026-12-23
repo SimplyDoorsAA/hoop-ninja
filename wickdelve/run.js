@@ -1,6 +1,8 @@
 /* The run: floors that go down, waves, guardians on every fifth floor, levels, blessings and the save.
    The save is this game's own (key SAVE_KEY). It never reads or writes another game's saves. */
 const SAVE_KEY = 'wickdelve_save_v1';
+/* Arts: one chosen special move on its own button. They open by level, which the save already holds */
+export const ARTS = { flare: { name: 'Flare', lvl: 1, cd: 8, text: 'A burst of light hits every monster near you.' }, ward: { name: 'Ward', lvl: 5, cd: 14, text: 'Nothing can hurt you for 3 seconds.' }, rush: { name: 'Rush', lvl: 10, cd: 10, text: 'All three dashes come back at once.' }, mend: { name: 'Mend', lvl: 15, cd: 20, text: 'Heals a quarter of your life.' } };
 export const DIFF = { gentle: { hp: 0.8, dmg: 0.6, label: 'Gentle' }, normal: { hp: 1, dmg: 1, label: 'Normal' }, hard: { hp: 1.25, dmg: 1.35, label: 'Hard' } };
 export const MAX_LEVEL = 40;
 export const BLESSINGS = [
@@ -51,12 +53,12 @@ export function makeRun(g) {
   const { T, scene, P, mobs, world, say, pop, spark, SPOTS } = g, $ = id => document.getElementById(id), el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
   document.head.append(el('style', { textContent: CSS }));
   /* ----- the save ----- */
-  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0 });
+  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare' });
   let save = fresh(), canSave = true;
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1) save = Object.assign(fresh(), o); } } catch (e) { canSave = false; }
   { const num = (v, lo, hi) => { v = Math.floor(Number(v)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };   // a save that was damaged or edited must still load
     if (!Object.prototype.hasOwnProperty.call(DIFF, save.diff)) save.diff = 'normal'; save.level = num(save.level, 1, MAX_LEVEL); save.xp = num(save.xp, 0, xpNeed(save.level) - 1); save.best = num(save.best, 0, 9999); save.gate = num(save.gate, 1, 9999); save.gate = Math.min(save.gate, Math.floor(save.best / 5) * 5 + 1); save.glints = num(save.glints, 0, 9999999); save.rank = num(save.rank, 0, 200); save.kills = num(save.kills, 0, 1e9);
-    save.mute = save.mute === true;
+    save.mute = save.mute === true; if (typeof save.art !== 'string' || !Object.prototype.hasOwnProperty.call(ARTS, save.art) || ARTS[save.art].lvl > save.level) save.art = 'flare';
     const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; }
   const keep = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); canSave = true; } catch (e) { canSave = false; } };
   const sfx = g.sfx || (() => {}), sound = () => btn(save.mute ? 'Sound: off' : 'Sound: on', 'tap to change', e => { save.mute = !save.mute; keep(); if (g.setMuted) g.setMuted(save.mute); const b = e.currentTarget; b.firstChild.textContent = save.mute ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!save.mute)); sfx('pick'); }); if (g.setMuted) g.setMuted(save.mute);
@@ -65,9 +67,10 @@ export function makeRun(g) {
   /* Fabled finds: each guardian drops one the first time you beat it, and it stays for good. Owning one is simply having beaten that guardian, so the save needs nothing new */
   const FINDS = { mire: ['Mire Heart', '+20 life'], warden: ['Warden’s Wick', '+10% damage'], bell: ['Hushed Bell', '8% less damage taken'], eel: ['Eelskin Boots', 'dashes come back 20% faster'], dim: ['Snuffer’s Hood', '+1 life each second'], bellows: ['Bellows Lung', 'attacks 8% faster'], wright: ['Spindle Ring', '+6% chance of a double hit'], astro: ['Star Lens', '+20% experience'], pilgrim: ['Glass Flame', '+2 life for each monster beaten'], tide: ['Tide Pearl', '+30 life'] };
   const own = k => (save.beaten[k] > 0 ? 1 : 0);
-  const has = id => R.bless[id] || 0, rankCost = () => 30 + save.rank * 25;
+  const has = id => R.bless[id] || 0, artsOpen = () => Object.keys(ARTS).filter(k => ARTS[k].lvl <= save.level), rankCost = () => 30 + save.rank * 25;
   const run = {
     R, get save() { return save; }, get paused() { return R.paused; },
+    art: () => { const id = typeof save.art === 'string' && Object.prototype.hasOwnProperty.call(ARTS, save.art) && ARTS[save.art].lvl <= save.level ? save.art : 'flare'; return Object.assign({ id }, ARTS[id]); },
     maxLife: () => 100 + (save.level - 1) * 5 + has('tallow') * 25 + own('mire') * 20 + own('tide') * 30,
     power: () => (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15) * (1 + own('warden') * 0.1),
     crit: () => Math.random() < has('keen') * 0.08 + own('wright') * 0.06,
@@ -103,11 +106,12 @@ export function makeRun(g) {
   function menu() {
     keep(); world.tint(0); R.found = null; R.phase = 'menu'; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
     const d = btnDiff(), lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`, 'Fight down through the halls. A guardian waits on every fifth floor.'];
-    { const got = Object.keys(FINDS).filter(own); lines.push(got.length && innerHeight < 500 ? `Fabled finds: ${got.length} of 10` : got.length ? `Fabled finds (${got.length} of 10): ` + got.map(k => `${FINDS[k][0]}, ${FINDS[k][1]}`).join(' \u00b7 ') : 'Each guardian drops a Fabled find the first time you beat it.'); }
+    { const got = Object.keys(FINDS).filter(own); lines.push(got.length && (innerHeight < 500 || (innerWidth < 500 && got.length > 3)) ? `Fabled finds: ${got.length} of 10` : got.length ? `Fabled finds (${got.length} of 10): ` + got.map(k => `${FINDS[k][0]}, ${FINDS[k][1]}`).join(' \u00b7 ') : 'Each guardian drops a Fabled find the first time you beat it.'); }
     if (!canSave) lines.push('This browser is not keeping saves, so progress lasts only until you close the page.');
     const rows = [[btn(save.gate > 1 ? `Start at floor ${save.gate}` : 'Start', save.gate > 1 ? 'past the last guardian you beat' : 'floor 1', () => begin(save.gate), 'main')]];
     if (save.gate > 1) rows[0].push(btn('Start at floor 1', 'from the top', () => begin(1)));
     rows.push(d, [btn(`Sharpen weapons (rank ${save.rank})`, `+5% damage for ${rankCost()} Glints`, () => { if (save.glints >= rankCost()) { save.glints -= rankCost(); save.rank++; keep(); menu(); const q = sheet.querySelector('[data-sharpen]:not(:disabled)') || sheet.querySelector('button.main'); q.focus(); } })]); rows[rows.length - 1][0].dataset.sharpen = '1'; rows[rows.length - 1].push(sound());
+    { const open = artsOpen(), cur = run.art(), next = Object.keys(ARTS).find(k => ARTS[k].lvl > save.level), b = btn(`Art: ${cur.name}`, innerHeight < 500 ? (open.length > 1 ? 'tap to change' : `next at level ${ARTS[next].lvl}`) : cur.text + (open.length > 1 ? ' Tap to change.' : '') + (next ? ` Next Art at level ${ARTS[next].lvl}.` : ''), () => { save.art = open[(open.indexOf(cur.id) + 1) % open.length]; keep(); menu(); const q = sheet.querySelector('[data-art]'); if (q) q.focus(); }); b.dataset.art = '1'; (innerHeight < 500 ? rows[rows.length - 1] : rows[rows.push([]) - 1]).push(b); }
     show('Wickdelve', lines, rows); const sharpen = sheet.querySelector('[data-sharpen]'); sharpen.disabled = save.glints < rankCost();
     if (g.home) sheet.querySelector('.card').append(el('div', { className: 'row' }, [el('a', { href: g.home, textContent: 'All games', className: 'homelink' })]));
   }
