@@ -20,7 +20,7 @@ export const FEATS = [
   { id: 'l10', name: 'Bright Wick', how: 'Reach level 10', test: s => s.level >= 10 },
   { id: 'l20', name: 'Steady Flame', how: 'Reach level 20', test: s => s.level >= 20 },
   { id: 'l40', name: 'Full Blaze', how: 'Reach level 40, the top', test: s => s.level >= 40 },
-  { id: 'rank5', name: 'Keen Blade', how: 'Sharpen weapons to rank 5', test: s => s.rank >= 5 },
+  { id: 'rank5', name: 'Keen Blade', how: 'Raise Sharpen to rank 5 in Upgrades', test: s => s.rank >= 5 },
   { id: 'clean', name: 'Untouched', how: 'Clear floor 3 or deeper without being hurt' },
   { id: 'flawless', name: 'Flawless', how: 'Beat a guardian without being hurt' },
   { id: 'hard', name: 'Hard Road', how: 'Beat a guardian on Hard' },

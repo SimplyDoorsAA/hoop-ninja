@@ -55,7 +55,7 @@ for(const [n,f] of [['junk object',{step:true,junk:1,f50:'yes',hard:true}],['str
  ok('five blessings gives Well Blessed',r.bless>=5&&/bless5/.test(r.fb),[r.bless,r.fb]);
  ok('Pause has Feats, Back returns to Paused, then play resumes',r.pause.some(b=>/^Feats/.test(b))&&r.pf==='Feats'&&r.pb==='Paused'&&r.paused&&r.phase!=='menu'&&r.resumed,r);
  ok('keys: Page Down scrolls the list; Escape and P go Back to Paused; Escape on the menu never starts play',r.kscroll>0&&r.escPause==='Paused/true'&&r.pPause==='Paused/true'&&r.escMenu==='Wickdelve/true/true'&&r.escMenu2==='true/true',r);
- ok('save fields are the old ones plus feats',r.saved==='art,beaten,best,diff,feats,gate,glints,kills,level,mute,rank,v,xp',r.saved);
+ ok('save fields are the old ones plus feats',r.saved==='art,beaten,best,cls,diff,feats,gate,glints,hero,kills,level,mute,outfit,own,rank,tree,v,xp',r.saved);
  ok('play: no errors',!errs.length,errs);await p.close()}
 // 5 sizes
 for(const [w,h] of [[1180,820],[844,390],[390,844],[1024,768],[667,375]]){const all={v:1,level:40,xp:0,best:50,gate:51,glints:10,rank:6,diff:'normal',kills:2000,beaten:Object.fromEntries('mud moth frog puff shell tick chant soot dig twin mire warden bell eel dim bellows wright astro pilgrim tide'.split(' ').map(q=>[q,3]))};

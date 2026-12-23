@@ -2,6 +2,17 @@
    The save is this game's own (key SAVE_KEY). It never reads or writes another game's saves. */
 import { makeFeats, cleanFeats } from './feats.js';
 const SAVE_KEY = 'wickdelve_save_v1';
+/* Two heroes, a boy and a girl, and four classes. A class is a kind of weapon, chosen on the title screen and kept for the whole run. The girl wears her own picture on the boy's model, a little slimmer */
+export const HEROES = [{ name: 'Wren', what: 'the boy', tint: 0xffffff, size: [1, 1] }, { name: 'Sorrel', what: 'the girl', tint: 0xffffff, size: [0.94, 0.97] }];
+export const CLASSES = { blade: { name: 'Blade', what: 'sword', weapon: 'sword' }, reaver: { name: 'Reaver', what: 'twin axes', weapon: 'axes' }, archer: { name: 'Archer', what: 'bow', weapon: 'bow' }, mage: { name: 'Mage', what: 'rods: bolt, frost, ember, storm', weapon: 'rod', magic: ['bolt', 'frost', 'ember', 'storm'] } };
+export const OUTFITS = { plain: { name: 'Plain', tint: 0xffffff, price: 0 }, moss: { name: 'Moss', tint: 0x8fd88a, price: 60 }, ember: { name: 'Ember', tint: 0xff4a30, price: 60 }, dusk: { name: 'Dusk', tint: 0xa08cff, price: 90 }, frost: { name: 'Frost', tint: 0xa8e8ff, price: 90 }, gold: { name: 'Gold', tint: 0xffe23a, price: 150 }, shadow: { name: 'Shadow', tint: 0x60687a, price: 150 } };
+const EXTRAS = { pouch: { name: 'Ember Pouch', text: 'healing embers drop more often', price: 120 } };
+/* The upgrade tree: three rows, each opening from left to right. Sharpen is the old 'Sharpen weapons' rank, kept in save.rank */
+const TREE = {
+  sharpen: { branch: 'might', name: 'Sharpen', text: '+5% damage', c0: 30, c1: 25 }, blows: { branch: 'might', name: 'Heavy Blows', text: '+4% double hits', max: 3, needs: 'sharpen', c0: 80, c1: 50 }, finisher: { branch: 'might', name: 'Giant Slayer', text: '+15% damage to guardians', max: 3, needs: 'blows', c0: 150, c1: 80 },
+  tough: { branch: 'guard', name: 'Tough', text: '+10 life', max: 5, c0: 40, c1: 30 }, hide: { branch: 'guard', name: 'Thick Hide', text: '4% less damage taken', max: 3, needs: 'tough', c0: 80, c1: 50 }, wind: { branch: 'guard', name: 'Second Wind', text: 'once a floor, a blow that would fell you leaves 1 life', max: 1, needs: 'hide', c0: 200, c1: 0 },
+  hands: { branch: 'wits', name: 'Quick Hands', text: 'Art returns 8% faster', max: 3, c0: 40, c1: 30 }, pockets: { branch: 'wits', name: 'Deep Pockets', text: '+10% Glints', max: 3, needs: 'hands', c0: 80, c1: 50 }, scholar: { branch: 'wits', name: 'Scholar', text: '+10% experience', max: 3, needs: 'pockets', c0: 150, c1: 80 }
+};
 /* Arts: one chosen special move on its own button. They open by level, which the save already holds */
 export const ARTS = { flare: { name: 'Flare', lvl: 1, cd: 8, text: 'A burst of light hits every monster near you.' }, ward: { name: 'Ward', lvl: 5, cd: 14, text: 'Nothing can hurt you for 3 seconds.' }, rush: { name: 'Rush', lvl: 10, cd: 10, text: 'All three dashes come back at once.' }, mend: { name: 'Mend', lvl: 15, cd: 20, text: 'Heals a quarter of your life.' } };
 export const DIFF = { gentle: { hp: 0.8, dmg: 0.6, label: 'Gentle' }, normal: { hp: 1, dmg: 1, label: 'Normal' }, hard: { hp: 1.25, dmg: 1.35, label: 'Hard' } };
@@ -41,7 +52,7 @@ const CSS = `
 .card button{touch-action:manipulation;min-height:52px;padding:8px 20px;border-radius:26px;font-size:17px;line-height:1.25}
 .card button.main{border-color:#ffcf6b;background:#6b4f17;font-size:19px;min-height:58px}
 .card button small{display:block;font-weight:500;font-size:14px;color:#d6e3e7;margin-top:3px}
-.card button.pick{flex:1 1 150px;border-radius:18px;padding:14px 10px}
+.card button.tab{min-height:44px;padding:6px 16px;font-size:16px;border-radius:22px}.card button.pick{flex:1 1 150px;border-radius:18px;padding:14px 10px}
 .card button:disabled{color:#8fa0a6;border-color:#4a5c62;background:#141d22}.card button:disabled small{color:#8fa0a6}.card button[aria-pressed=true]{border-color:#ffcf6b;border-width:3px}
 .card a.homelink{display:inline-block;min-height:44px;padding:11px 18px;color:#9fd8e0;font-weight:700;font-size:16px}
 #runhud{margin-top:6px;font-size:14px;color:#e6eff2;font-weight:600}
@@ -57,12 +68,16 @@ export function makeRun(g) {
   const { T, scene, P, mobs, world, say, pop, spark, SPOTS } = g, $ = id => document.getElementById(id), el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
   document.head.append(el('style', { textContent: CSS }));
   /* ----- the save ----- */
-  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare', feats: {} });
+  const fresh = () => ({ v: 1, mute: false, level: 1, xp: 0, best: 0, gate: 1, glints: 0, rank: 0, diff: 'normal', beaten: {}, kills: 0, art: 'flare', hero: 0, cls: 'blade', outfit: 'plain', own: {}, tree: {}, feats: {} });
   let save = fresh(), canSave = true;
   try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 1) save = Object.assign(fresh(), o); } } catch (e) { canSave = false; }
-  { const num = (v, lo, hi) => { v = Math.floor(Number(v)); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };   // a save that was damaged or edited must still load
-    if (!Object.prototype.hasOwnProperty.call(DIFF, save.diff)) save.diff = 'normal'; save.level = num(save.level, 1, MAX_LEVEL); save.xp = num(save.xp, 0, xpNeed(save.level) - 1); save.best = num(save.best, 0, 9999); save.gate = num(save.gate, 1, 9999); save.gate = Math.min(save.gate, Math.floor(save.best / 5) * 5 + 1); save.glints = num(save.glints, 0, 9999999); save.rank = num(save.rank, 0, 200); save.kills = num(save.kills, 0, 1e9);
+  { const num = (v, lo, hi) => { v = typeof v === 'number' || typeof v === 'string' ? Math.floor(Number(v)) : NaN; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };   // a save that was damaged or edited must still load
+    if (typeof save.diff !== 'string' || !Object.prototype.hasOwnProperty.call(DIFF, save.diff)) save.diff = 'normal'; save.level = num(save.level, 1, MAX_LEVEL); save.xp = num(save.xp, 0, xpNeed(save.level) - 1); save.best = num(save.best, 0, 9999); save.gate = num(save.gate, 1, 9999); save.gate = Math.min(save.gate, Math.floor(save.best / 5) * 5 + 1); save.glints = num(save.glints, 0, 9999999); save.rank = num(save.rank, 0, 200); save.kills = num(save.kills, 0, 1e9);
     save.mute = save.mute === true; if (typeof save.art !== 'string' || !Object.prototype.hasOwnProperty.call(ARTS, save.art) || ARTS[save.art].lvl > save.level) save.art = 'flare';
+    { const ok = {}, src = save.own && typeof save.own === 'object' && !Array.isArray(save.own) ? save.own : {}; for (const k of [...Object.keys(OUTFITS).filter(k => k !== 'plain').map(k => 'fit_' + k), ...Object.keys(EXTRAS)]) if (src[k]) ok[k] = 1; save.own = ok;
+      const t = {}, ts = save.tree && typeof save.tree === 'object' && !Array.isArray(save.tree) ? save.tree : {}; for (const k of Object.keys(TREE)) if (k !== 'sharpen') { const v = num(ts[k], 0, TREE[k].max); if (v) t[k] = v; } save.tree = t;
+      save.hero = num(save.hero, 0, HEROES.length - 1); if (typeof save.cls !== 'string' || !Object.prototype.hasOwnProperty.call(CLASSES, save.cls)) save.cls = 'blade';
+      if (typeof save.outfit !== 'string' || !Object.prototype.hasOwnProperty.call(OUTFITS, save.outfit) || (save.outfit !== 'plain' && !save.own['fit_' + save.outfit])) save.outfit = 'plain'; }
     const b = {}; if (save.beaten && typeof save.beaten === 'object') for (const k of Object.keys(XP)) b[k] = num(save.beaten[k], 0, 1e9); save.beaten = b; cleanFeats(save); }
   const keep = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); canSave = true; } catch (e) { canSave = false; } };
   const sfx = g.sfx || (() => {}), sound = () => btn(save.mute ? 'Sound: off' : 'Sound: on', 'tap to change', e => { save.mute = !save.mute; keep(); if (g.setMuted) g.setMuted(save.mute); const b = e.currentTarget; b.firstChild.textContent = save.mute ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!save.mute)); sfx('pick'); }); if (g.setMuted) g.setMuted(save.mute);
@@ -71,17 +86,19 @@ export function makeRun(g) {
   /* Fabled finds: each guardian drops one the first time you beat it, and it stays for good. Owning one is simply having beaten that guardian, so the save needs nothing new */
   const FINDS = { mire: ['Mire Heart', '+20 life'], warden: ['Warden’s Wick', '+10% damage'], bell: ['Hushed Bell', '8% less damage taken'], eel: ['Eelskin Boots', 'dashes come back 20% faster'], dim: ['Snuffer’s Hood', '+1 life each second'], bellows: ['Bellows Lung', 'attacks 8% faster'], wright: ['Spindle Ring', '+6% chance of a double hit'], astro: ['Star Lens', '+20% experience'], pilgrim: ['Glass Flame', '+2 life for each monster beaten'], tide: ['Tide Pearl', '+30 life'] };
   const own = k => (save.beaten[k] > 0 ? 1 : 0);
+  const tr = k => save.tree[k] || 0;
   const has = id => R.bless[id] || 0, artsOpen = () => Object.keys(ARTS).filter(k => ARTS[k].lvl <= save.level), rankCost = () => 30 + save.rank * 25;
   const run = {
     R, get save() { return save; }, get paused() { return R.paused; },
     art: () => { const id = typeof save.art === 'string' && Object.prototype.hasOwnProperty.call(ARTS, save.art) && ARTS[save.art].lvl <= save.level ? save.art : 'flare'; return Object.assign({ id }, ARTS[id]); },
-    maxLife: () => 100 + (save.level - 1) * 5 + has('tallow') * 25 + own('mire') * 20 + own('tide') * 30,
-    power: () => (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15) * (1 + own('warden') * 0.1),
-    crit: () => Math.random() < has('keen') * 0.08 + own('wright') * 0.06,
+    secondWind: () => { if (!tr('wind') || R.windUsed) return false; R.windUsed = true; return true; }, look: () => look(),
+    maxLife: () => 100 + tr('tough') * 10 + (save.level - 1) * 5 + has('tallow') * 25 + own('mire') * 20 + own('tide') * 30,
+    power: m => (m && m.boss ? 1 + tr('finisher') * 0.15 : 1) * (1 + (save.level - 1) * 0.03 + save.rank * 0.05) * (1 + has('coals') * 0.15) * (1 + own('warden') * 0.1),
+    crit: () => Math.random() < tr('blows') * 0.04 + has('keen') * 0.08 + own('wright') * 0.06,
     haste: () => 1 / (1 + has('flick') * 0.1 + own('bellows') * 0.08),
-    speedK: () => 1 + has('swift') * 0.1, artK: () => 1 / (1 + has('mind') * 0.25),
+    speedK: () => 1 + has('swift') * 0.1, artK: () => 1 / (1 + has('mind') * 0.25 + tr('hands') * 0.08),
     dashK: () => 1 / (1 + has('wick') * 0.25 + own('eel') * 0.2),
-    taken: dmg => Math.max(1, Math.round(dmg * DIFF[save.diff].dmg * Math.pow(1.08, Math.min(R.floor, 20) - 1) * Math.pow(1.03, Math.max(0, R.floor - 20)) * Math.pow(0.92, has('wax') + own('bell')))),
+    taken: dmg => Math.max(1, Math.round(dmg * DIFF[save.diff].dmg * Math.pow(1.08, Math.min(R.floor, 20) - 1) * Math.pow(1.03, Math.max(0, R.floor - 20)) * Math.pow(0.92, has('wax') + own('bell')) * Math.pow(0.96, tr('hide')))),
     hpMul: (f = R.floor) => Math.pow(1.12, Math.min(f, 20) - 1) * Math.pow(1.04, Math.max(0, f - 20)) * DIFF[save.diff].hp   // past floor 20 life and damage grow more slowly, so deep floors stay playable
   };
   const feats = makeFeats({ R, P, save: () => save, keep, sfx });
@@ -109,24 +126,48 @@ export function makeRun(g) {
     const b = R.boss && R.boss.alive ? R.boss : null; bossbar.hidden = !b; if (b) { bossbar.firstChild.textContent = b.name; bossbar.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, b.hp / b.top)})`; bossbar.setAttribute('aria-label', `${b.name}: ${Math.max(0, Math.round(b.hp / b.top * 100))}% life`); }
   }
   /* ----- screens ----- */
-  function menu() {
-    keep(); world.tint(0); R.found = null; R.phase = 'menu'; R.pausedBy = false; for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint();
-    const d = btnDiff(), lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`, 'Fight down through the halls. A guardian waits on every fifth floor.'];
-    { const got = Object.keys(FINDS).filter(own); lines.push(got.length && (innerHeight < 500 || (innerWidth < 500 && got.length > 3)) ? `Fabled finds: ${got.length} of 10` : got.length ? `Fabled finds (${got.length} of 10): ` + got.map(k => `${FINDS[k][0]}, ${FINDS[k][1]}`).join(' \u00b7 ') : 'Each guardian drops a Fabled find the first time you beat it.'); }
-    if (!canSave) lines.push('This browser is not keeping saves, so progress lasts only until you close the page.');
-    const rows = [[btn(save.gate > 1 ? `Start at floor ${save.gate}` : 'Start', save.gate > 1 ? 'past the last guardian you beat' : 'floor 1', () => begin(save.gate), 'main')]];
-    if (save.gate > 1) rows[0].push(btn('Start at floor 1', 'from the top', () => begin(1)));
-    rows.push(d, [btn(`Sharpen weapons (rank ${save.rank})`, `+5% damage for ${rankCost()} Glints`, () => { if (save.glints >= rankCost()) { save.glints -= rankCost(); save.rank++; keep(); menu(); const q = sheet.querySelector('[data-sharpen]:not(:disabled)') || sheet.querySelector('button.main'); q.focus(); } })]); rows[rows.length - 1][0].dataset.sharpen = '1'; rows[rows.length - 1].push(sound());
-    { const open = artsOpen(), cur = run.art(), next = Object.keys(ARTS).find(k => ARTS[k].lvl > save.level), b = btn(`Art: ${cur.name}`, innerHeight < 500 ? (open.length > 1 ? 'tap to change' : `next at level ${ARTS[next].lvl}`) : cur.text + (open.length > 1 ? ' Tap to change.' : '') + (next ? ` Next Art at level ${ARTS[next].lvl}.` : ''), () => { save.art = open[(open.indexOf(cur.id) + 1) % open.length]; keep(); menu(); const q = sheet.querySelector('[data-art]'); if (q) q.focus(); }); b.dataset.art = '1'; (innerHeight < 500 ? rows[rows.length - 1] : rows[rows.push([]) - 1]).push(b); }
-    feats.check();
-    { const b = btn(`Feats: ${feats.count()} of ${feats.total}`, innerHeight < 500 || innerWidth < 500 ? '' : 'badges you have earned', () => feats.open(show, btn, () => { menu(); const q = sheet.querySelector('[data-feats]'); if (q) q.focus(); })); b.dataset.feats = '1'; rows[rows.length - 1].push(b); }
-    show('Wickdelve', lines, rows); const sharpen = sheet.querySelector('[data-sharpen]'); sharpen.disabled = save.glints < rankCost();
-    if (g.home) sheet.querySelector('.card').append(el('div', { className: 'row' }, [el('a', { href: g.home, textContent: 'All games', className: 'homelink' })]));
+  let tab = 'play';
+  const cost = (k) => { const n = TREE[k], r = k === 'sharpen' ? save.rank : save.tree[k] || 0; return n.c0 + n.c1 * r; };
+  const rankOf = k => (k === 'sharpen' ? save.rank : save.tree[k] || 0), openNode = k => !TREE[k].needs || rankOf(TREE[k].needs) > 0;
+  const refocus = sel => { const q = sheet.querySelector(sel) || sheet.querySelector('[data-tab][aria-pressed=true]'); if (q) q.focus({ preventScroll: true }); };
+  let boughtAt = -1e9;   // a double tap must not buy the next thing that slides under the finger
+  function menu(to) {
+    if (typeof to === 'string') tab = to; else if (to) tab = 'play'; /* a button hands over its click, which must not become the tab */ keep(); world.tint(0); R.found = null; R.phase = 'menu'; R.pausedBy = false; feats.check(); for (const m of mobs) m.gone(); stairs.visible = false; for (const e of embers) e.on = false; R.boss = null; paint(); look();
+    const tabs = [['play', 'Play'], ['hero', 'Hero'], ['shop', 'Shop'], ['tree', 'Upgrades']].map(([k, n]) => { const b = btn(n, '', () => { menu(k); refocus(`[data-tab=${k}]`); }, 'tab'); b.dataset.tab = k; b.setAttribute('aria-pressed', String(tab === k)); return b; });
+    const lines = [`Level ${save.level} \u00b7 Deepest floor: ${save.best || 'none yet'} \u00b7 Glints: ${save.glints}`], rows = [tabs]; let after = null;
+    if (tab === 'play') {
+      const d = btnDiff(), h = HEROES[save.hero], c = CLASSES[save.cls]; lines.push(`${h.name} the ${c.name} (${c.what}). A guardian waits on every fifth floor.`);
+      if (innerHeight >= 500 || !Object.keys(FINDS).some(own)) { const got = Object.keys(FINDS).filter(own); lines.push(got.length && (innerHeight < 500 || (innerWidth < 500 && got.length > 3)) ? `Fabled finds: ${got.length} of 10` : got.length ? `Fabled finds (${got.length} of 10): ` + got.map(k => `${FINDS[k][0]}, ${FINDS[k][1]}`).join(' \u00b7 ') : 'Each guardian drops a Fabled find the first time you beat it.'); }
+      else lines[lines.length - 1] += ` Fabled finds: ${Object.keys(FINDS).filter(own).length} of 10.`;
+      if (!canSave) lines.push('This browser is not keeping saves, so progress lasts only until you close the page.');
+      rows.push([btn(save.gate > 1 ? `Start at floor ${save.gate}` : 'Start', save.gate > 1 ? 'past the last guardian you beat' : 'floor 1', () => begin(save.gate), 'main')]);
+      if (save.gate > 1) rows[1].push(btn('Start at floor 1', 'from the top', () => begin(1)));
+      rows.push(d, [sound()]);
+      { const open = artsOpen(), cur = run.art(), next = Object.keys(ARTS).find(k => ARTS[k].lvl > save.level), b = btn(`Art: ${cur.name}`, innerHeight < 500 ? (open.length > 1 ? 'tap to change' : `next at level ${ARTS[next].lvl}`) : cur.text + (open.length > 1 ? ' Tap to change.' : '') + (next ? ` Next Art at level ${ARTS[next].lvl}.` : ''), () => { save.art = open[(open.indexOf(cur.id) + 1) % open.length]; keep(); menu(); refocus('[data-art]'); }); b.dataset.art = '1'; rows[rows.length - 1].push(b); }
+      { const b = btn(`Feats: ${feats.count()} of ${feats.total}`, innerHeight < 500 || innerWidth < 500 ? '' : 'badges you have earned', () => feats.open(show, btn, () => { menu('play'); refocus('[data-feats]'); })); b.dataset.feats = '1'; rows[rows.length - 1].push(b); }
+    } else if (tab === 'hero') {
+      lines.push('Pick your hero and a class. The class is your weapon for the whole run. Outfits are in the Shop.');
+      rows.push(HEROES.map((h, i) => { const b = btn((save.hero === i ? '\u2713 ' : '') + h.name, h.what, () => { save.hero = i; keep(); menu(); refocus(`[data-h="${i}"]`); }, 'pick'); b.dataset.h = i; b.setAttribute('aria-pressed', String(save.hero === i)); return b; }));
+      rows.push(Object.keys(CLASSES).map(k => { const c = CLASSES[k], b = btn((save.cls === k ? '\u2713 ' : '') + c.name, c.what, () => { save.cls = k; keep(); menu(); refocus(`[data-c=${k}]`); }, 'pick'); b.dataset.c = k; b.setAttribute('aria-pressed', String(save.cls === k)); return b; }));
+      rows.push(Object.keys(OUTFITS).filter(k => k === 'plain' || save.own['fit_' + k]).map(k => { const b = btn((save.outfit === k ? '\u2713 ' : '') + OUTFITS[k].name, 'outfit', () => { save.outfit = k; keep(); menu(); refocus(`[data-o=${k}]`); }); b.dataset.o = k; b.setAttribute('aria-pressed', String(save.outfit === k)); return b; }));
+    } else if (tab === 'shop') {
+      lines.push('Everything here is bought with Glints you earn by clearing floors. Nothing costs real money.');
+      const sell = (id, name, small, price) => { const b = btn(name, `${small} \u00b7 ${price} Glints`, () => { if (save.own[id] || save.glints < price || performance.now() - boughtAt < 600) return; boughtAt = performance.now(); save.glints -= price; save.own[id] = 1; keep(); sfx('level'); menu(); refocus('[data-shop]:not(:disabled)'); }); b.dataset.shop = id; b.disabled = save.glints < price; return b; };
+      const hs = [], os = Object.keys(OUTFITS).filter(k => k !== 'plain' && !save.own['fit_' + k]).map(k => sell('fit_' + k, OUTFITS[k].name + ' outfit', 'a new look', OUTFITS[k].price));
+      const ex = Object.keys(EXTRAS).filter(k => !save.own[k]).map(k => sell(k, EXTRAS[k].name, EXTRAS[k].text, EXTRAS[k].price));
+      if (hs.length) rows.push(hs); if (os.length) rows.push(os); if (ex.length) rows.push(ex); if (!hs.length && !os.length && !ex.length) lines.push('You own everything in the Shop.');
+    } else {
+      lines.push('Spend Glints on lasting upgrades. Each row opens from left to right.');
+      for (const branch of ['might', 'guard', 'wits']) rows.push(Object.keys(TREE).filter(k => TREE[k].branch === branch).map(k => { const n = TREE[k], r = rankOf(k), full = n.max && r >= n.max, b = btn(`${n.name} ${n.max ? r + '/' + n.max : 'rank ' + r}`, !openNode(k) ? `needs ${TREE[n.needs].name}` : full ? n.text + ' \u00b7 full' : `${n.text} \u00b7 ${cost(k)} Glints`, () => { if (!openNode(k) || (n.max && rankOf(k) >= n.max) || save.glints < cost(k)) return; save.glints -= cost(k); if (k === 'sharpen') save.rank++; else save.tree[k] = rankOf(k) + 1; keep(); sfx('pick'); menu(); refocus(`[data-n=${k}]`); }, 'pick'); b.dataset.n = k; b.disabled = !openNode(k) || full || save.glints < cost(k); return b; }));
+    }
+    show('Wickdelve', lines, rows); const cur = sheet.querySelector('button.main'); if (!cur) refocus('[data-tab][aria-pressed=true]');
+    if (g.home && tab === 'play') sheet.querySelector('.card').append(el('div', { className: 'row' }, [el('a', { href: g.home, textContent: 'All games', className: 'homelink' })]));
   }
+  function look() { const h = HEROES[save.hero], c = CLASSES[save.cls], o = OUTFITS[save.outfit] || OUTFITS.plain; if (g.setLook) g.setLook({ hero: save.hero, weapon: c.weapon, magic: c.magic || null, tint: h.tint, size: h.size, cape: o.tint }); }
   function btnDiff() { return Object.keys(DIFF).map(k => { const b = btn(DIFF[k].label, k === 'gentle' ? 'softer monsters' : k === 'hard' ? 'tougher monsters' : 'as designed', () => { save.diff = k; keep(); menu(); sheet.querySelector(`[data-d=${k}]`).focus(); }); b.dataset.d = k; b.setAttribute('aria-pressed', String(save.diff === k)); if (save.diff === k) b.prepend('\u2713 '); return b; }); }
-  function begin(f) { R.bless = {}; R.met = {}; g.resetHero(); P.hp = run.maxLife(); hide(); startFloor(f); }
+  function begin(f) { R.bless = {}; R.met = {}; g.resetHero(); look(); P.hp = run.maxLife(); hide(); startFloor(f); }
   function startFloor(f) {
-    R.floor = f; R.wave = 0; R.waves = isBoss(f) ? 1 : f < 3 ? 2 : 3; R.phase = 'in'; R.t = 1.4; R.boss = null; stairs.visible = false; g.homeHero(); world.tint(Math.floor((f - 1) / 5)); if (isBoss(f) && bossFor(f) === 'dim') world.unlight();
+    R.floor = f; R.wave = 0; R.waves = isBoss(f) ? 1 : f < 3 ? 2 : 3; R.phase = 'in'; R.t = 1.4; R.windUsed = false; R.boss = null; stairs.visible = false; g.homeHero(); world.tint(Math.floor((f - 1) / 5)); if (isBoss(f) && bossFor(f) === 'dim') world.unlight();
     if (isBoss(f)) { const k = bossFor(f); say(`Floor ${f}. A guardian is waking\u2026`); R.tip = BOSS_TIPS[k]; } else say(`Floor ${f}. Something is under the floor\u2026`);
     paint();
   }
@@ -139,7 +180,7 @@ export function makeRun(g) {
     say(`Floor ${f}, wave ${R.wave} of ${R.waves}. ${newKinds.map(k => TIPS[k]).join(' ')}`); R.phase = 'fight';
   }
   function cleared() {
-    const f = R.floor, boss = isBoss(f), pay = Math.round((boss ? 40 + f * 2 : 6 + f * 2) * (1 + has('coin') * 0.3)); save.glints += pay; if (f > save.best) save.best = f; if (boss) save.gate = Math.max(save.gate, f + 1); keep();
+    const f = R.floor, boss = isBoss(f), pay = Math.round((boss ? 40 + f * 2 : 6 + f * 2) * (1 + has('coin') * 0.3 + tr('pockets') * 0.1)); save.glints += pay; if (f > save.best) save.best = f; if (boss) save.gate = Math.max(save.gate, f + 1); keep();
     P.hp = Math.min(run.maxLife(), P.hp + Math.round(run.maxLife() * 0.15)); sfx('clear'); R.phase = 'clear'; stairs.visible = true; R.boss = null; paint();
     const found = R.found ? ` You found the ${R.found[0]}: ${R.found[1]}. It is yours to keep.` : ''; R.found = null;
     say(`${boss ? 'The guardian is beaten!' : 'Floor cleared.'}${found} +${pay} Glints. Step onto the glowing stairs in the middle of the hall.`);
@@ -158,8 +199,8 @@ export function makeRun(g) {
   run.gain = (m) => {   // a monster was beaten
     save.kills++; const first = !save.beaten[m.kind]; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; if (first && FINDS[m.kind]) { R.found = FINDS[m.kind]; pop(m.x, 2.6, m.z, FINDS[m.kind][0] + '!', '#ffd27a'); sfx('level'); }
     const sip = 3 * has('thirst') + 2 * own('pilgrim'); if (sip && !P.down) P.hp = Math.min(run.maxLife(), P.hp + sip);
-    if (!m.boss && Math.random() < 0.14) dropEmber(m.x, m.z);
-    if (save.level < MAX_LEVEL) { save.xp += Math.round((XP[m.kind] || 4) * (1 + 0.1 * (R.floor - 1)) * (1 + has('glow') * 0.25) * (1 + own('astro') * 0.2)); while (save.level < MAX_LEVEL && save.xp >= xpNeed(save.level)) { save.xp -= xpNeed(save.level); save.level++; P.hp = Math.min(run.maxLife(), P.hp + 5); sfx('level'); pop(P.x, 2.3, P.z, 'Level ' + save.level + '!', '#8fd6ff', true); spark(P.x, 1.2, P.z, 0, 0, 18, 0x8fd6ff); } if (save.level >= MAX_LEVEL) save.xp = 0; }
+    if (!m.boss && Math.random() < (save.own.pouch ? 0.22 : 0.14)) dropEmber(m.x, m.z);
+    if (save.level < MAX_LEVEL) { save.xp += Math.round((XP[m.kind] || 4) * (1 + 0.1 * (R.floor - 1)) * (1 + has('glow') * 0.25) * (1 + own('astro') * 0.2) * (1 + tr('scholar') * 0.1)); while (save.level < MAX_LEVEL && save.xp >= xpNeed(save.level)) { save.xp -= xpNeed(save.level); save.level++; P.hp = Math.min(run.maxLife(), P.hp + 5); sfx('level'); pop(P.x, 2.3, P.z, 'Level ' + save.level + '!', '#8fd6ff', true); spark(P.x, 1.2, P.z, 0, 0, 18, 0x8fd6ff); } if (save.level >= MAX_LEVEL) save.xp = 0; }
     paint(); keep();
   };
   run.tick = dt => {

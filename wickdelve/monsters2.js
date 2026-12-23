@@ -258,23 +258,25 @@ export class FrogArcher extends Mob {
 
 /* ---------- the Puffcap: a walking mushroom. It puffs a cloud of spores around itself, and leaves one last cloud when beaten ---------- */
 export const PUFF = { r: 0.45, hp: 34, walk: 1.25, near: 1.5, reach: 1.75, wind: 0.75, hit: 8, last: 0.9, lastHit: 7 };
-const capA = C(0xb45a86), capB = C(0x7e3560), capSpot = C(0xf3d9c6), stalkA = C(0xe7dcc2), stalkB = C(0xb9a888);
+const capA = C(0xc46a9c), capB = C(0x9a4a7c), capSpot = C(0xf4bfd8), stalkA = C(0xf0e4cc), stalkB = C(0xd9c9a6);
+const SPOTS_P = [[0, 1, 0, 0.15], ...[0, 1, 2, 3, 4].map(i => [Math.sin(i * 1.257 + 0.3) * 0.72, 0.69, Math.cos(i * 1.257 + 0.3) * 0.72, i % 2 ? 0.13 : 0.19]), ...[0, 1, 2, 3, 4, 5, 6].map(i => [Math.sin(i * 0.898 + 0.9) * 0.97, 0.24, Math.cos(i * 0.898 + 0.9) * 0.97, i % 2 ? 0.15 : 0.1])];   /* round pale spots on the cap: a direction and a size each */
 let puffKit = null;
 function makePuff() {
   const S = new Shape();   // the stalk, wider at the foot
-  S.grid(8, 14, (u, v) => { const a = v * PI * 2 + PI, w = mix(0.3, 0.2, soft(u)) * (1 + 0.04 * Math.sin(a * 4)); return [Math.sin(a) * w, 0.1 + u * 0.62, Math.cos(a) * w, lerp(stalkB, stalkA, 0.3 + 0.7 * u).multiplyScalar(0.9 + hash(u * 7 | 0, v * 14 | 0) * 0.15)]; }, true);
+  S.grid(8, 14, (u, v) => { const a = v * PI * 2 + PI, w = 0.2 + 0.13 * Math.exp(-(((u - 0.26) / 0.24) ** 2)) - 0.05 * Math.max(0, 0.12 - u) / 0.12; return [Math.sin(a) * w, 0.1 + u * 0.62, Math.cos(a) * w, lerp(stalkB, stalkA, 0.3 + 0.7 * u)]; }, true);   /* a round belly under a narrow neck */
+  S.grid(4, 30, (u, v) => { const a = v * PI * 2 + PI, w = 0.2 + u * 0.15; return [Math.sin(a) * w, 0.47 - u * u * 0.07 + 0.028 * u * Math.sin(a * 10), Math.cos(a) * w, lerp(stalkA, stalkB, u * 0.8)]; });   /* the frilly collar */
   for (const sd of [1, -1]) S.ball(sd * 0.17, 0.08, 0.1, 0.13, 0.08, 0.18, () => stalkB.clone().multiplyScalar(0.8), 6, 8);
   const Cp = new Shape();   // the cap: a dome with a soft rim and pale spots
-  Cp.grid(12, 22, (u, v) => { const a = v * PI * 2 + PI, t = u * PI * 0.56, w = Math.sin(t) * 0.66 * (1 + 0.03 * Math.sin(a * 7)), y = Math.cos(t) * 0.5 - 0.06, sp = hash(Math.round(u * 5), Math.round(v * 9)) > 0.72 && u > 0.12 && u < 0.85;
+  Cp.grid(34, 64, (u, v) => { const a = v * PI * 2 + PI, t = u * PI * 0.56, w = Math.sin(t) * 0.54, y = Math.cos(t) * 0.5 - 0.06, dx = Math.sin(a) * Math.sin(t), dy = Math.cos(t), dz = Math.cos(a) * Math.sin(t), sp = SPOTS_P.some(([x, yy, z, r]) => { const n = Math.hypot(x, yy, z); return Math.hypot(dx - x / n, dy - yy / n, dz - z / n) < r; });
     return [Math.sin(a) * w, y, Math.cos(a) * w, sp ? capSpot.clone() : lerp(capA, capB, u * 0.9)]; });
-  Cp.grid(3, 22, (u, v) => { const a = v * PI * 2 + PI, w = mix(0.66 * Math.sin(PI * 0.56), 0.2, u); return [Math.sin(a) * w, Math.cos(PI * 0.56) * 0.5 - 0.06 + u * 0.05, Math.cos(a) * w, lerp(stalkB, stalkA, u).multiplyScalar(0.7)]; }, true);   // the pale underside
+  Cp.grid(3, 22, (u, v) => { const a = v * PI * 2 + PI, w = mix(0.54 * Math.sin(PI * 0.56), 0.2, u); return [Math.sin(a) * w, Math.cos(PI * 0.56) * 0.5 - 0.06 + u * 0.05, Math.cos(a) * w, lerp(stalkB, stalkA, u).multiplyScalar(0.7)]; }, true);   // the pale underside
   return { stalk: S.done(), cap: Cp.done() };
 }
 export class Puffcap extends Mob {
   constructor(scene, calm) {
     super(scene, calm, PUFF, 1.75); const k = puffKit = puffKit || makePuff(); this.push = 0.8; this.glow = 0.03;
-    this.part(k.stalk, this.bod); this.cap = this.part(k.cap, this.bod, 0, 0.86, 0);
-    this.eyeM = new T.MeshBasicMaterial({ color: 0x241018, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.09, 0.4, 0.25, this.eyeM).scale.set(0.05, 0.065, 0.03);
+    this.part(k.stalk, this.bod); this.cap = this.part(k.cap, this.bod, 0, 0.92, 0);
+    this.eyeM = new T.MeshBasicMaterial({ color: 0x241018, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.085, 0.6, 0.2, this.eyeM).scale.set(0.055, 0.032, 0.03);   /* sleepy eyes */
     this.ring = this.disc(0xc86ad0, 0xe0a0e8);
   }
   gone() { super.gone(); this.ring.visible = false; }
