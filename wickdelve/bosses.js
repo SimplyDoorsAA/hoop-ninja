@@ -314,3 +314,116 @@ export class Dimkeeper extends Mob {
     this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.2);
   }
 }
+
+/* ---------- the Great Bellows: it draws you in, then slams. It blows a blast of embers where you stood and drops cinders ---------- */
+export const BELLOWS = { r: 0.95, hp: 2300, walk: 1.0, drawFor: 2.2, drawR: 5, pull: 3.2, slamR: 1.9, slamHit: 14, blastWarn: 0.9, blastWide: 2.6, blastLong: 8.5, blastHit: 13, cinders: 4, cinderR: 1.1, cinderWarn: 1.1, cinderHit: 10 };
+const hide = C(0xc08a55), hideD = C(0x7a5030), brassB = C(0xb89a50);
+let belKit = null;
+function makeBellows() {
+  const B = new Shape();   // a fat leather bag with brassB bands and a nozzle
+  B.ball(0, 0.95, 0, 0.95, 0.85, 0.85, (u, v) => lerp(hideD, hide, u).multiplyScalar(0.8 + 0.25 * Math.abs(Math.sin(v * PI * 12))), 12, 20);
+  for (const y of [0.55, 0.95, 1.35]) B.tube([0, y - 0.04, 0], [0, y + 0.04, 0], 0.9 - Math.abs(y - 0.95) * 0.5, 0.9 - Math.abs(y - 0.95) * 0.5, () => brassB.clone(), 20, 2);
+  B.tube([0, 0.95, 0.7], [0, 0.85, 1.45], 0.3, 0.13, u => lerp(brassB, C(0x4a3a1c), u), 10, 4);
+  for (const sd of [1, -1]) B.ball(sd * 0.5, 0.1, 0.1, 0.24, 0.14, 0.32, () => hideD.clone(), 5, 8);
+  return { body: B.done() };
+}
+export class GreatBellows extends Mob {
+  constructor(scene, calm) {
+    super(scene, calm, BELLOWS, 2.5, 0.8); const k = belKit = belKit || makeBellows(); this.boss = true; this.name = 'The Great Bellows'; this.push = 0.03;
+    this.part(k.body, this.bod); this.eyeM = new T.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.3, 1.45, 0.6, this.eyeM).scale.set(0.09, 0.06, 0.05);
+    this.ring = this.disc(0xffa040, 0xffd0a0); this.path = this.lane(0xff7a3a); this.drops = [0, 1, 2, 3].map(() => ({ d: this.disc(0xff7a3a, 0xffb080), x: 0, z: 0 }));
+  }
+  quiet() { this.ring.visible = this.path.visible = false; this.dropT = 0; for (const c of this.drops) c.d.visible = false; }
+  gone() { super.gone(); this.quiet(); }
+  fell() { this.quiet(); }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.turn = 0; this.quiet(); }
+  step(dt, w) {
+    if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state, mad = this.hp < this.top * 0.4; let go = 0;
+    if (w.calmDown) this.dropT = 0;
+    if (this.dropT > 0 && (this.dropT -= dt) <= 0) { for (const c of this.drops) w.cloud(c.x, c.z, BELLOWS.cinderR, 0xff7a3a); w.slam(P.x, P.z); for (const c of this.drops) if (Math.hypot(P.x - c.x, P.z - c.z) < BELLOWS.cinderR && w.hurt(BELLOWS.cinderHit, c.x, c.z, 4)) break; }
+    if (s === 'die') { if (this.st <= 0) this.gone(); }
+    else if (s === 'rise') { if (this.st <= 0) this.set('walk', 0); }
+    else if (s === 'draw') {
+      if (!P.down && d < BELLOWS.drawR && d > 1.3) { const k = Math.min(1, BELLOWS.pull * dt / d), nx = P.x + (this.x - P.x) * k, nz = P.z + (this.z - P.z) * k; if (!w.blocked(nx, nz, 0.34)) { P.x = nx; P.z = nz; } }
+      if (this.st <= 0) { w.slam(this.x, this.z); w.cloud(this.x, this.z, BELLOWS.slamR, 0xffa040); if (d < BELLOWS.slamR) w.hurt(BELLOWS.slamHit, this.x, this.z, 12); this.set('walk', 0); this.cd = mad ? 1.3 : 2.2; } }
+    else if (s === 'blast') { if (this.st <= 0) { const fx = Math.sin(this.face), fz = Math.cos(this.face), rx = P.x - this.x, rz = P.z - this.z, along = rx * fx + rz * fz, side = Math.abs(rx * fz - rz * fx); w.slam(this.x + fx * 3, this.z + fz * 3); if (along > 0 && along < BELLOWS.blastLong && side < BELLOWS.blastWide / 2) w.hurt(BELLOWS.blastHit, this.x, this.z, 9); this.set('walk', 0); this.cd = mad ? 1.3 : 2.2; } }
+    else if (s === 'drop') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 1.3 : 2.2; } }
+    else {
+      this.face += clamp(off, -2.2 * dt, 2.2 * dt); if (d > 3 && this.reel <= 0 && !w.calmDown) go = BELLOWS.walk;
+      if (!w.calmDown && this.cd <= 0 && w.inView(this)) { const n = this.turn++ % 3;
+        if (n === 0 && d < BELLOWS.drawR + 2) { this.set('draw', BELLOWS.drawFor); w.tell('The Great Bellows draws breath. Get out of the ring!'); }
+        else if (n === 1 || n === 0) { this.face += off; this.set('blast', BELLOWS.blastWarn); }
+        else { this.drops.forEach((c, i) => { const a = Math.random() * 6.3, r = i ? 1.6 + Math.random() * 1.6 : 0; c.x = clamp(P.x + Math.sin(a) * r, -10, 10); c.z = clamp(P.z + Math.cos(a) * r, -7, 7); }); this.dropT = BELLOWS.cinderWarn; this.set('drop', 0.7); } }
+    }
+    this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
+  }
+  pose(dt, cam) {
+    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm;
+    let sx = 1 + (calm ? 0 : Math.sin(t * 2) * 0.03), sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'draw') { sx = 1 + 0.07 * q; sy = 1 + 0.12 * q; } if (s === 'blast') { sx = 1.2 - 0.3 * q; } if (s === 'die') sy = 1 - 0.7 * soft((1.5 - this.st) / 0.7);
+    this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; const X = e('sx', sx, rate); this.bod.scale.set(X, e('sy', sy, rate), X);
+    this.eyeM.color.setRGB(1, 0.63, 0.25).multiplyScalar(s === 'die' ? 0 : s === 'walk' ? 0.6 : 1);
+    this.showDisc(this.ring, s === 'draw', this.x, this.z, BELLOWS.drawR, BELLOWS.slamR / BELLOWS.drawR * q);
+    this.showLane(this.path, s === 'blast', BELLOWS.blastWide, BELLOWS.blastLong, q);
+    for (const c of this.drops) this.showDisc(c.d, this.dropT > 0, c.x, c.z, BELLOWS.cinderR, 1 - this.dropT / BELLOWS.cinderWarn);
+    this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.3);
+  }
+}
+
+/* ---------- the Threadwright: rows of threads cross the hall and flare; stand in the gap. Webs slow you. It calls Ashdiggers ---------- */
+export const WRIGHT = { r: 0.75, hp: 2500, walk: 1.3, gap: 2.2, wide: 2.1, warn: 1.5, warn2: 2.0, hit: 12, webR: 1.5, webWarn: 0.8, webFor: 6 };
+const silk = C(0x8a7f9a), silkD = C(0x2c2636), pale = C(0xe6e0f0);
+let wrKit = null;
+function makeWright() {
+  const B = new Shape();   // a tall spindle wound with thread
+  B.grid(16, 16, (u, v) => { const a = v * PI * 2 + PI, w = 0.12 + 0.42 * Math.sin(u * PI) ** 0.7 * (1 + 0.06 * Math.sin(u * 60)); return [Math.sin(a) * w, 0.1 + u * 2.3, Math.cos(a) * w, lerp(silkD, silk, 0.5 + 0.5 * Math.sin(u * 60))]; }, true);
+  B.ball(0, 2.5, 0, 0.26, 0.28, 0.26, () => pale.clone(), 7, 10);
+  const arm = new Shape(); arm.tube([0, 0, 0], [0, -0.5, 0.25], 0.05, 0.04, () => silkD.clone(), 6, 2); arm.tube([0, -0.5, 0.25], [0, -0.3, 0.8], 0.04, 0.02, () => silkD.clone(), 6, 2);
+  return { body: B.done(), arm: arm.done() };
+}
+export class Threadwright extends Mob {
+  constructor(scene, calm) {
+    super(scene, calm, WRIGHT, 3.1, 0.7); const k = wrKit = wrKit || makeWright(); this.boss = true; this.name = 'The Threadwright'; this.push = 0.03;
+    this.part(k.body, this.bod); this.arms = [1, -1, 1, -1].map((sd, i) => this.part(k.arm, this.bod, sd * 0.3, i < 2 ? 1.9 : 1.4, 0.1));
+    this.eyeM = new T.MeshBasicMaterial({ color: 0xc9a8ff, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.09, 2.52, 0.24, this.eyeM).scale.set(0.04, 0.05, 0.03);
+    this.rows = [0, 1].map(() => ({ t: 0, v: false, gap: 0, L: Array.from({ length: 10 }, () => this.lane(0xc9a8ff)) }));
+    this.web = this.disc(0xd8d0e8, 0xd8d0e8); this.webs = [0, 1].map(() => ({ d: this.disc(0xe6e0f0, 0xa89ac8), t: 0, x: 0, z: 0 }));
+  }
+  quiet() { for (const R of this.rows) { R.t = 0; for (const L of R.L) L.visible = false; } this.web.visible = false; this.webT = 0; for (const b of this.webs) { b.t = 0; b.d.visible = false; } }
+  gone() { super.gone(); this.quiet(); }
+  fell() { this.quiet(); }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.turn = 0; this.called = false; this.quiet(); }
+  lines(R) { const half = R.v ? 11 : 8, out = []; for (let c = -half + 1.1, i = 0; c < half; c += WRIGHT.gap, i++) out.push(c); return out; }
+  cast(R, v, P, both) { R.v = v; R.t = R.t0 = both ? WRIGHT.warn2 : WRIGHT.warn; const cs = this.lines(R), at = v ? P.x : P.z; let near = 0; cs.forEach((c, i) => { if (Math.abs(c - at) < Math.abs(cs[near] - at)) near = i; }); R.near = near; R.gap = clamp(near + (Math.random() < 0.5 ? 1 : -1), 0, cs.length - 1); }
+  step(dt, w) {
+    if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state, mad = this.hp < this.top * 0.35; let go = 0;
+    if (w.calmDown) { for (const R of this.rows) R.t = 0; this.webT = 0; }
+    let struck = false; for (const R of this.rows) if (R.t > 0 && (R.t -= dt) <= 0) { const cs = this.lines(R), at = R.v ? P.x : P.z; w.slam(P.x, P.z); if (!struck && cs.some((c, i) => i !== R.gap && Math.abs(c - at) < WRIGHT.wide / 2)) struck = w.hurt(WRIGHT.hit, R.v ? at : P.x, R.v ? P.z : at, 3); }
+    if (this.webT > 0 && (this.webT -= dt) <= 0) { const b = this.webs.find(o => o.t <= 0) || this.webs[0]; b.x = this.webX; b.z = this.webZ; b.t = WRIGHT.webFor; }
+    for (const b of this.webs) if (b.t > 0) { b.t -= dt; if (this.alive && Math.hypot(P.x - b.x, P.z - b.z) < WRIGHT.webR) w.slowFor(0.25); }
+    if (s === 'die') { if (this.st <= 0) this.gone(); }
+    else if (s === 'rise') { if (this.st <= 0) this.set('walk', 0); }
+    else if (s === 'cast') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 1.9 : 2.5; } }
+    else {
+      this.face += clamp(off, -2.2 * dt, 2.2 * dt); if (d > 3.4 && this.reel <= 0 && !w.calmDown) go = WRIGHT.walk;
+      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('dig', this.x + sd * 2.2, this.z + 1); w.tell('The Threadwright calls its Ashdiggers!'); }
+      if (!w.calmDown && this.cd <= 0 && w.inView(this) && this.rows.every(R => R.t <= 0)) {
+        if (this.turn++ % 3 === 2 && !mad) { this.webX = P.x; this.webZ = P.z; this.webT = WRIGHT.webWarn; }
+        else { const v = Math.random() < 0.5; this.cast(this.rows[0], v, P, mad); if (mad) { const A = this.rows[0], B = this.rows[1]; this.cast(B, !v, P, true); const la = this.lines(A), lb = this.lines(B), ok = (i, j) => { if (i < 0 || j < 0 || i >= la.length || j >= lb.length) return false; const x = A.v ? la[i] : lb[j], z = A.v ? lb[j] : la[i]; return !w.blocked(x, z, 0.8) && !(Math.abs(x) > 8 && Math.abs(z) > 5); }; let best = null;   // the safe crossing is always next to where you stand, never in a pillar or a corner brazier
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [0, 0]].sort(() => Math.random() - 0.5)) if (ok(A.near + di, B.near + dj) && (!best || (di || dj))) { best = [A.near + di, B.near + dj]; if (di || dj) break; }
+          if (best) { A.gap = best[0]; B.gap = best[1]; } else { A.gap = A.near; B.gap = B.near; } } if (this.turn < 3) w.tell('Threads cross the hall. Stand in the gap!'); }
+        this.set('cast', 0.9); }
+    }
+    this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
+  }
+  pose(dt, cam) {
+    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm;
+    let sy = 1, lift = 0, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'cast') lift = Math.sin(q * PI); if (s === 'die') sy = 1 - 0.75 * soft((1.5 - this.st) / 0.7);
+    this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.set(1, e('sy', sy, rate), 1); this.bod.rotation.y = calm ? 0 : Math.sin(t * 0.8) * 0.2;
+    const L = e('lift', lift, 12); this.arms.forEach((o, i) => o.rotation.set(-0.2 - L * 1.3 + (calm ? 0 : Math.sin(t * 3 + i) * 0.08), 0, (i % 2 ? -1 : 1) * (0.5 + L * 0.5)));
+    this.eyeM.color.setRGB(0.79, 0.66, 1).multiplyScalar(s === 'die' ? 0 : 0.6 + 0.4 * L);
+    for (const R of this.rows) { const cs = this.lines(R), f = 1 - R.t / (R.t0 || 1), len = R.v ? 16 : 22; R.L.forEach((G, i) => { const on = R.t > 0 && i < cs.length && i !== R.gap; G.visible = on; if (on) { G.position.set(R.v ? cs[i] : -11, 0, R.v ? -8 : cs[i]); G.rotation.y = R.v ? 0 : PI / 2; G.q.forEach((o, k) => { o.scale.set(WRIGHT.wide, len, 1); o.material.opacity = k ? 0.1 + 0.6 * f * f : 0.3; o.position.z = len / 2; }); } }); }
+    this.showDisc(this.web, this.webT > 0, this.webX || 0, this.webZ || 0, WRIGHT.webR, 1 - this.webT / WRIGHT.webWarn);
+    for (const b of this.webs) { this.showDisc(b.d, b.t > 0 && s !== 'die', b.x, b.z, WRIGHT.webR, 0.55); if (b.d.visible) b.d.q[0].material.opacity = 0.3 * Math.min(1, b.t); }
+    this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.15);
+  }
+}
