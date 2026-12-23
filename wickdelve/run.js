@@ -183,6 +183,7 @@ export function makeRun(g) {
     say(`Floor ${f}, wave ${R.wave} of ${R.waves}. ${newKinds.map(k => TIPS[k]).join(' ')}`); R.phase = 'fight';
   }
   function cleared() {
+    if (world.fx) { world.fx.ring(P.x, P.z, 5, 0xffe08a, 0.8); world.fx.ring(P.x, P.z, 2.5, 0xfff0c8, 0.5); world.fx.beam(P.x, P.z, 0.6, 0xffe08a, 0.9); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; world.fx.wisp(P.x + Math.sin(a) * 5, 1.5, P.z + Math.cos(a) * 5, 1); } }   /* the floor's reward flies in from all sides */
     const f = R.floor, boss = isBoss(f), pay = Math.round((boss ? 40 + f * 2 : 6 + f * 2) * (1 + has('coin') * 0.3 + tr('pockets') * 0.1)); save.glints += pay; if (f > save.best) save.best = f; if (boss) save.gate = Math.max(save.gate, f + 1); keep();
     P.hp = Math.min(run.maxLife(), P.hp + Math.round(run.maxLife() * 0.15)); sfx('clear'); R.phase = 'clear'; stairs.visible = true; R.boss = null; paint();
     const found = R.found ? ` You found the ${R.found[0]}: ${R.found[1]}. It is yours to keep.` : ''; R.found = null;
@@ -200,14 +201,15 @@ export function makeRun(g) {
   document.addEventListener('visibilitychange', () => { if (document.hidden && !R.paused && !P.down) pause.click(); });
   /* ----- called by the game ----- */
   run.gain = (m) => {   // a monster was beaten
-    { const now = performance.now(); R.streak = now - (R.streakAt || 0) < 2600 ? (R.streak || 0) + 1 : 1; R.streakAt = now; if (R.streak >= 3 && !m.boss) pop(P.x, 2.7, P.z, R.streak + ' in a row!', R.streak >= 6 ? '#ff9a5a' : '#ffe08a', true); }   /* quick kills one after another are called out */
+    { const now = performance.now(); R.streak = now - (R.streakAt || 0) < 2600 ? (R.streak || 0) + 1 : 1; R.streakAt = now; if (R.streak >= 3 && !m.boss) R.streakShow = 0.22; }   /* quick kills one after another are called out */
     save.kills++; const first = !save.beaten[m.kind]; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; if (first && FINDS[m.kind]) { R.found = FINDS[m.kind]; pop(m.x, 2.6, m.z, FINDS[m.kind][0] + '!', '#ffd27a'); sfx('level'); }
     const sip = 3 * has('thirst') + 2 * own('pilgrim'); if (sip && !P.down) P.hp = Math.min(run.maxLife(), P.hp + sip);
     if (!m.boss && Math.random() < (save.own.pouch ? 0.22 : 0.14)) dropEmber(m.x, m.z);
-    if (save.level < MAX_LEVEL) { save.xp += Math.round((XP[m.kind] || 4) * (1 + 0.1 * (R.floor - 1)) * (1 + has('glow') * 0.25) * (1 + own('astro') * 0.2) * (1 + tr('scholar') * 0.1)); while (save.level < MAX_LEVEL && save.xp >= xpNeed(save.level)) { save.xp -= xpNeed(save.level); save.level++; P.hp = Math.min(run.maxLife(), P.hp + 5); sfx('level'); pop(P.x, 2.3, P.z, 'Level ' + save.level + '!', '#8fd6ff', true); spark(P.x, 1.2, P.z, 0, 0, 18, 0x8fd6ff); } if (save.level >= MAX_LEVEL) save.xp = 0; }
+    if (save.level < MAX_LEVEL) { save.xp += Math.round((XP[m.kind] || 4) * (1 + 0.1 * (R.floor - 1)) * (1 + has('glow') * 0.25) * (1 + own('astro') * 0.2) * (1 + tr('scholar') * 0.1)); while (save.level < MAX_LEVEL && save.xp >= xpNeed(save.level)) { save.xp -= xpNeed(save.level); save.level++; P.hp = Math.min(run.maxLife(), P.hp + 5); sfx('level'); if (world.fx) { world.fx.ring(P.x, P.z, 2.6, 0x9fe8ff, 0.6); world.fx.beam(P.x, P.z, 0.7, 0x9fe8ff, 0.8); world.fx.kick(P.x, 1.5, P.z, 0x9fe8ff, 30); } pop(P.x, 2.3, P.z, 'Level ' + save.level + '!', '#8fd6ff', true); spark(P.x, 1.2, P.z, 0, 0, 18, 0x8fd6ff); } if (save.level >= MAX_LEVEL) save.xp = 0; }
     paint(); keep();
   };
   run.tick = dt => {
+    if (R.streakShow > 0 && (R.streakShow -= dt) <= 0) pop(P.x, 3.1, P.z, R.streak + ' in a row!', R.streak >= 6 ? '#ff9a5a' : '#ffe08a', true);   /* one call-out for a burst of kills, with the final count */
     if (R.phase === 'in') { if ((R.t -= dt) <= 0) spawnWave(); }
     else if (R.phase === 'fight') { if (!mobs.some(m => m.alive)) { if (world.fx && !world.fx.calm) world.fx.slow = Math.max(world.fx.slow, 0.45); if (R.wave < R.waves) { R.phase = 'in'; R.t = 1.6; say('More are coming\u2026'); } else cleared(); } else if (R.boss) paint(); }
     else if (R.phase === 'clear') { if (!P.down && Math.hypot(P.x - stairs.position.x, P.z - stairs.position.z) < 1) choose(); }

@@ -25,7 +25,7 @@ export class Mob {
   }
   part(geo, up, x = 0, y = 0, z = 0, mt = this.m) { const o = new T.Mesh(geo, mt); o.position.set(x, y, z); o.castShadow = o.receiveShadow = mt === this.m; up.add(o); return o; }
   lane(col) {   // a warning strip on the floor that fills up
-    const L = new T.Group(); this.scene.add(L); L.visible = false; L.q = [0.16, 0.42].map((o, i) => { const q = new T.Mesh(this.kit.flat, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, toneMapped: false })); q.rotation.x = -PI / 2; q.position.y = 0.03 + i * 0.012; q.renderOrder = 2 + i; L.add(q); return q; }); return L;
+    const L = new T.Group(); this.scene.add(L); L.visible = false; L.q = [0.26, 0.44].map((o, i) => { const q = new T.Mesh(this.kit.flat, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: o, depthWrite: false, toneMapped: false })); q.rotation.x = -PI / 2; q.position.y = 0.03 + i * 0.012; q.renderOrder = 2 + i; L.add(q); return q; }); return L;
   }
   showLane(L, on, wide, long, fill) { L.visible = on; if (!on) return; L.position.set(this.x, 0, this.z); L.rotation.y = this.face; L.q.forEach((o, i) => { const l = Math.max(0.05, long * (i ? fill : 1)); o.scale.set(wide, l, 1); o.position.z = l / 2; }); }
   disc(col, col2 = col) {   // a warning circle on the floor that fills up
@@ -34,7 +34,7 @@ export class Mob {
   }
   showDisc(R, on, x, z, rad, fill) { R.visible = on; if (!on) return; R.position.set(x, 0, z); R.q[0].scale.setScalar(rad); R.q[1].scale.setScalar(rad * Math.max(0.05, fill)); }
   get alive() { return this.on && this.state !== 'die'; }
-  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, hp: this.spec.hp, top: this.spec.hp, cd: 1.3 + wait, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, was: '', cut: -1, axeCut: 0, reel: 0, J: {}, seen: false, age: Math.random() * 9 }); this.set('rise', 1); }
+  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, hp: this.spec.hp, top: this.spec.hp, cd: 1.3 + wait, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, was: '', cut: -1, axeCut: 0, reel: 0, J: {}, seen: false, age: Math.random() * 9 }); this.set('rise', 1); const fx = this.w && this.w.fx; if (fx) { const c = POPCOL[this.kind] || 0xa08a6a; fx.ring(x, z, this.boss ? 4 : 1.4, c, 0.5); fx.flash(x, 0.6, z, c, this.boss ? 4 : 1.8, 0.25); if (this.boss) fx.beam(x, z, 1.2, c, 0.8); }   /* arrives with a flash, so you see where it came up */ }
   gone() { this.on = false; this.root.visible = this.bar.visible = false; }
   set(state, st) { this.state = state; this.st = this.st0 = st; }
   hit(dmg, hx, hz, kb) {

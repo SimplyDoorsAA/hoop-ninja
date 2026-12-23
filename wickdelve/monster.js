@@ -95,7 +95,7 @@ export class Shellback {
     this.bar = new T.Group(); scene.add(this.bar); this.bars = [[0x0a0f14, 1.16, 0.17], [0xe2603c, 1.08, 0.09]].map(([c, w, h], i) => { const q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: i ? 1 : 0.8, depthTest: false, depthWrite: false, toneMapped: false })); q.scale.set(w, h, 1); q.renderOrder = 10 + i; this.bar.add(q); return q; }); this.bar.visible = false;
   }
   get alive() { return this.on && this.state !== 'die'; }
-  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, state: 'rise', st: 1, cd: 1.2 + wait, bite: 0, hp: SHELL.hp, top: SHELL.hp, spec: SHELL, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, tipX: 0, tipZ: 0, tvX: 0, tvZ: 0, cut: -1, hitT: 0, J: {}, seen: false, long: 0, age: Math.random() * 9 }); }
+  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, state: 'rise', st: 1, cd: 1.2 + wait, bite: 0, hp: SHELL.hp, top: SHELL.hp, spec: SHELL, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, tipX: 0, tipZ: 0, tvX: 0, tvZ: 0, cut: -1, hitT: 0, J: {}, seen: false, long: 0, age: Math.random() * 9 }); const fx = this.w && this.w.fx; if (fx) { fx.ring(x, z, 1.6, 0x6f8f7a, 0.5); fx.flash(x, 0.6, z, 0x6f8f7a, 2, 0.25); } }
   gone() { this.on = false; this.root.visible = this.lane.visible = this.bar.visible = false; }
   set(state, st) { this.state = state; this.st = this.st0 = st; }
   /* damage from the hero at (hx, hz). Returns what landed. */
