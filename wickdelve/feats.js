@@ -56,16 +56,22 @@ export function makeFeats(g) {
   const toast = el('div', { id: 'feat' });   /* always on the page and filled when needed, so screen readers announce it */
   toast.setAttribute('role', 'status'); document.body.append(toast);
   const queue = []; let showing = false;
+  /* finds a free strip near the top, clear of every heading, line and button; if there is none, the news waits until there is */
+  function place() {
+    const busy = []; for (const e of document.querySelectorAll('h1,h2,h3,button,p,.card span,.card b,.card li')) { if (e === toast || e.id === 'fps') continue; const c = e.getBoundingClientRect(); if (c.width && c.bottom > 0 && c.top < innerHeight * 0.5 && e.textContent.trim() && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0') busy.push(c); }
+    for (const top of innerWidth <= 600 ? [132, 176, 220, 264, 308, 76] : [76, 20, 124, 172]) { toast.style.top = `calc(${top}px + env(safe-area-inset-top))`; const a = toast.getBoundingClientRect(); if (!busy.some(c => c.left < a.right && c.right > a.left && c.top < a.bottom && c.bottom > a.top)) return true; }
+    return false;
+  }
   function nextToast() {
     if (!queue.length) { showing = false; toast.classList.remove('on'); toast.textContent = ''; return; }
-    showing = true; toast.textContent = queue.shift(); toast.classList.add('on');
-    setTimeout(nextToast, 3200);
+    showing = true; toast.textContent = queue[0]; if (!place()) { toast.textContent = ''; toast.classList.remove('on'); setTimeout(nextToast, 700); return; } const text = queue.shift(); toast.classList.add('on'); let n = 0;
+    const watch = setInterval(() => { if (++n * 200 >= 3200) { clearInterval(watch); nextToast(); } else if (!place()) { clearInterval(watch); queue.unshift(text); toast.textContent = ''; toast.classList.remove('on'); setTimeout(nextToast, 700); } }, 200);   /* a menu may open underneath it: then it steps aside and comes back later */
   }
   const tell = text => { queue.push(text); if (!showing) { showing = true; setTimeout(nextToast, 0); } };   // a moment later, so a screen that is just opening is already up
 
   const count = () => FEATS.filter(f => g.save().feats[f.id]).length;
   let fresh = [];
-  function grant(id) { const s = g.save(); if (!s.feats || typeof s.feats !== 'object') s.feats = {}; if (!s.feats[id]) { s.feats[id] = true; fresh.push(id); } }
+  function grant(id) { if (R.test) return; /* a test earns nothing */ const s = g.save(); if (!s.feats || typeof s.feats !== 'object') s.feats = {}; if (!s.feats[id]) { s.feats[id] = true; fresh.push(id); } }
   function announce() {
     if (!fresh.length) return;
     g.keep(); sfx('level');
@@ -114,5 +120,5 @@ export function makeFeats(g) {
       else if (k === 'Escape' || k.toLowerCase() === 'p') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) back(); }
     });
   }
-  return { tick, check, open, count, total: FEATS.length, grant: id => { grant(id); announce(); } };
+  return { tell, tick, check, open, count, total: FEATS.length, grant: id => { grant(id); announce(); } };
 }
