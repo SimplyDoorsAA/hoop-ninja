@@ -109,7 +109,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
   const poison = (m, dmg) => { const E = m.E; E.pn = Math.min(5, (E.pn || 0) + 1); E.pt = 5; E.pd = Math.max(E.pd && E.pn > 1 ? E.pd : 0, dmg * 0.07); if (!(E.pk > 0)) E.pk = 0.6; };
   function ail(m, k, dmg) { const E = m.E;
     if (k === 'fire') { if (!(m.burn > 0)) pop(m.x, 2.2, m.z, 'Burning', TYPES.fire.css); burn(m, dmg); fx.flash(m.x, 0.9, m.z, TYPES.fire.hex, 1.8, 0.2); }
-    else if (k === 'cold') { E.iceK = Math.min(4, E.iceK * 1.5); if (m.boss) { m.chill = 4; pop(m.x, 2.4, m.z, 'Numbed', TYPES.cold.css); } else { E.frozen = E.type ? 0.9 : 1.6; m.chill = E.frozen + 1; pop(m.x, 2.3, m.z, 'Frozen!', TYPES.cold.css, true); fx.ring(m.x, m.z, m.r + 0.8, TYPES.cold.hex, 0.35); sfx('crunch', m.r); } }
+    else if (k === 'cold') { E.iceK = Math.min(4, E.iceK * 1.5); if (m.boss) { m.chill = 4; pop(m.x, 2.4, m.z, 'Numbed', TYPES.cold.css); } else { E.frozen = E.type ? 0.9 : 1.6; m.chill = E.frozen + 1; pop(m.x, 2.3, m.z, 'Frozen!', TYPES.cold.css, true); fx.ring(m.x, m.z, m.r + 0.8, TYPES.cold.hex, 0.35); sfx('shatter', 0, m); } }
     else if (k === 'light') { E.shock = 5; m.reel = Math.max(m.reel || 0, 0.3); pop(m.x, 2.2, m.z, 'Shocked', TYPES.light.css); fx.flash(m.x, 1, m.z, TYPES.light.hex, 1.8, 0.16); }
     else if (k === 'chaos') { poison(m, dmg); if (E.pn === 1) pop(m.x, 2.2, m.z, 'Poisoned', TYPES.chaos.css); }
     else { if (!(E.bleed > 0)) pop(m.x, 2.2, m.z, 'Bleeding', '#ff8a7a'); E.bleed = 5; E.bd = Math.max(E.bd && E.bleed > 0 ? E.bd * 0.5 : 0, dmg * 0.11); if (!(E.bk > 0)) E.bk = 0.6; } }
@@ -144,7 +144,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
   EL.sting = (m, dmg, t) => { if (!run || P.down || P.dash > 0 || P.ward > 0) return; const d = Math.max(1, Math.round(run.taken(dmg * force(m)) * EL.through(t, 1, 5))); P.hp = Math.max(1, P.hp - d); pop(P.x, 1.9, P.z, '-' + d, TYPES[t].css); if (t === 'cold') H.chill = Math.max(H.chill, 0.7); else hurtBy(t, d * 2, 0.34); };
   function hurtBy(t, loss, amt) { if ((H.fill[t] += amt) < 1) return; H.fill[t] = 0; const first = k => { if (H[k] <= 0) pop(P.x, 2.5, P.z, TYPES[t].you, TYPES[t].css, true); };
     if (t === 'fire') { first('burn'); H.burn = 3; H.bR = Math.max(H.bR || 0, loss * 0.3 / 3); }
-    else if (t === 'cold') { if (H.chill > 0 && H.ice <= 0 && !(H.iceRest > 0)) { H.ice = 0.65; H.iceRest = 6; H.chill = 0; P.safe = Math.max(P.safe, 0.9); pop(P.x, 2.5, P.z, 'Frozen!', TYPES.cold.css, true); sfx('crunch', 0.5); fx.ring(P.x, P.z, 1.4, TYPES.cold.hex, 0.4); } else { first('chill'); H.chill = 1.8; H.fill.cold = 0.5; } }
+    else if (t === 'cold') { if (H.chill > 0 && H.ice <= 0 && !(H.iceRest > 0)) { H.ice = 0.65; H.iceRest = 6; H.chill = 0; P.safe = Math.max(P.safe, 0.9); pop(P.x, 2.5, P.z, 'Frozen!', TYPES.cold.css, true); sfx('shatter'); fx.ring(P.x, P.z, 1.4, TYPES.cold.hex, 0.4); } else { first('chill'); H.chill = 1.8; H.fill.cold = 0.5; } }
     else if (t === 'light') { first('shock'); H.shock = 4; }
     else if (t === 'chaos') { first('pois'); H.pois = 5; H.pR = Math.min((H.pR || 0) + loss * 0.3 / 5, loss * 0.2); }
     else { first('bleed'); H.bleed = 4; H.dR = Math.max(H.dR || 0, loss * 0.2 / 4); } }

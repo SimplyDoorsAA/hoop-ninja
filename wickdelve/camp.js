@@ -61,11 +61,11 @@ export function makeCamp(g) {
 
   /* ----- the flask ----- */
   C.refill = () => { R.flask = S().flask.n; }; C.sipping = () => (P.sip || 0) > 0;
-  C.drink = () => { if (P.down || R.paused || (P.sip || 0) > 0) return; if (!(R.flask > 0)) { pop(P.x, 2.2, P.z, 'The flask is empty', '#cbbd9f'); return; } if (P.hp >= maxLife()) { pop(P.x, 2.2, P.z, 'Not hurt', '#cbbd9f'); return; } P.sip = 0.95; P.sipped = false; P.draw = 0; P.full = false; P.tq = 0; };
+  C.drink = () => { if (P.down || R.paused || (P.sip || 0) > 0) return; if (!(R.flask > 0)) { pop(P.x, 2.2, P.z, 'The flask is empty', '#cbbd9f'); return; } if (P.hp >= maxLife()) { pop(P.x, 2.2, P.z, 'Not hurt', '#cbbd9f'); return; } P.sip = 0.95; sfx('drink'); P.sipped = false; P.draw = 0; P.full = false; P.tq = 0; };
 
   /* ----- what each of them offers ----- */
   const line = f => f.say[(R.floor + f.id.length) % f.say.length], who = id => FOLK.find(f => f.id === id), title = id => `${who(id).name}, the ${who(id).job}`;
-  const buy = (label, small, price, fn, again, off) => { const b = btn(label, off || `${small} \u00b7 ${price} Glints`, () => { if (off || S().glints < price || performance.now() - tapAt < 500) return; tapAt = performance.now(); S().glints -= price; fn(); keep(); sfx('level'); again(); }, 'pick'); b.disabled = !!off || S().glints < price; return b; };
+  const buy = (label, small, price, fn, again, off) => { const b = btn(label, off || `${small} \u00b7 ${price} Glints`, () => { if (off || S().glints < price || performance.now() - tapAt < 500) return; tapAt = performance.now(); S().glints -= price; fn(); keep(); sfx('coin'); again(); }, 'pick'); b.disabled = !!off || S().glints < price; return b; };
   const screens = {
     smith() { const f = S().flask, c = FLASK_COST[f.n - 2]; show(title('smith'), [`\u201c${line(who('smith'))}\u201d`, `You have ${S().glints} Glints.`], [[btn('Workbench', 'wear, polish, temper and break down gear', () => build.gear(screens.smith), 'pick'), buy('Bigger flask', `one more drink at every camp (now ${f.n})`, c, () => { f.n++; R.flask = (R.flask || 0) + 1; }, screens.smith, f.n >= MAX_FLASK ? 'as big as it gets: 5 drinks' : '')], [first()]]); },
     peddler() { const f = R.floor, sold = R.sold || (R.sold = {}), gone = k => (sold[k] ? 'sold' : ''), m = S().mats; show(title('peddler'), [`\u201c${line(who('peddler'))}\u201d`, `You have ${S().glints} Glints. New goods at every camp.`], [
