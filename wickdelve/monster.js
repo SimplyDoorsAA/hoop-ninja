@@ -1,8 +1,11 @@
-/* The Shellback, built in code: a low beast under a spiked shell of blue bands, with two tusks. It faces +z, like the hero.
+/* The Shellback (shown as Bonehide), shaped in bonehide.js. It faces +z, like the hero.
    Rules are in step(), movement of its parts is in pose(). Its rules follow the real game: slow walk, a warned straight
    charge, dazed afterwards, and a front shell that halves damage. */
 import * as T from './three.module.min.js';
-import { grim, horror } from './gore.js';
+import { grim } from './gore.js';
+import { bonehideShapes, PIVOT, U } from './bonehide.js';
+import { SKIN } from './bonehide-skin.js';
+import { picture } from './sculpt.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const turnTo = (to, from) => { let d = (to - from) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
@@ -30,45 +33,10 @@ export class Shape {   // gathers pieces into one mesh, with the paint stored on
   }
   done() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i); g.computeVertexNormals(); return g; }
 }
-const blue = C(0x4f679c), deep = C(0x232d4a), edge = C(0x7389bd), bone = C(0xe0d5ac), boneDark = C(0x8f8460), hide = C(0x5b5b62), hideDark = C(0x2b2b31);
 export const lerp = (a, b, t) => a.clone().lerp(b, clamp(t, 0, 1));
-const ivory = u => lerp(boneDark, bone, u * 1.6), skin = (u, v) => lerp(hideDark, hide, 0.95 - u * 0.75 + (hash(Math.round(u * 20), Math.round(v * 20)) - 0.5) * 0.25);
-
-function shellShape() {   // seven overlapping bands; each one's back lip stands proud of the next
-  const S = new Shape(), N = 7, rows = [0, 0.3, 0.65, 0.9, 1, 1.001];
-  const dome = s => s < 0.42 ? Math.max(0, 1 - ((0.42 - s) / 0.56) ** 2.2) ** 0.55 : Math.max(0.0001, 1 - ((s - 0.42) / 0.6) ** 2.3) ** 0.55;
-  S.grid(N * rows.length - 1, 40, (_, v, j) => {
-    const n = Math.floor(j / rows.length), t = rows[j % rows.length], a = (v * 2 - 1) * 1.86, ribs = 0.5, under = t > 1, scallop = 0;
-    const s = clamp((n + Math.min(1, t)) / N + scallop, 0, 1), f = dome(s), out = under ? 0.93 : 0.94 + 0.12 * t ** 1.5 + 0.035 * ribs * (1 - (2 * t - 1) ** 2);
-    const w = 0.7 * f ** 0.8 * out, h = 0.6 * f * out, grain = hash(n, Math.round(v * 13));
-    let c = lerp(deep, blue, 0.3 + 0.55 * t + 0.25 * ribs); if (t >= 0.9 && !under) c = lerp(c, edge, 0.55 + grain * 0.35); if (under) c = deep.clone(); c.multiplyScalar(0.92 + grain * 0.14);
-    return [w * Math.sin(a), 0.4 + h * Math.cos(a) * (Math.abs(a) > PI / 2 ? 0.7 : 1), 0.62 - 1.46 * s, c];
-  }, true);
-  for (let n = 0; n < N; n++) for (const a of n % 2 ? [-1.1, -0.38, 0.38, 1.1] : [-0.76, 0, 0.76]) {   // rows of short spikes, each on a round boss
-    const sm = (n + 0.55) / N, f = dome(sm) * 1.03, x = 0.7 * f ** 0.8 * Math.sin(a), y = 0.4 + 0.6 * f * Math.cos(a), z = 0.62 - 1.46 * sm, nx = Math.sin(a), ny = Math.cos(a) * 0.9 + 0.25, nz = (0.45 - sm) * 0.9, l = Math.hypot(nx, ny, nz), k = (n === 0 || n === N - 1 ? 0.13 : 0.19) / l;
-    if (f < 0.35) continue; S.ball(x, y, z, 0.07, 0.07, 0.07, () => lerp(deep, blue, 0.5), 5, 8); S.horn([[x, y, z], [x + nx * k * 0.5, y + ny * k * 0.5, z + nz * k * 0.5], [x + nx * k, y + ny * k, z + nz * k]], 0.058, ivory, 7); }
-  S.ball(0, 0.4, -0.04, 0.56, 0.27, 0.72, skin, 10, 20); S.ball(0, 0.56, 0.26, 0.5, 0.33, 0.3, (u, v) => skin(0.9, v), 8, 14);   // a thick neck that fills the front of the shell
-  return S.done();
-}
-function headShape() {   // a blunt head with a plate of shell on top, small bright eyes and two tusks
-  const S = new Shape(), top = (u, v) => u < 0.42 ? lerp(deep, blue, 0.75 - u).multiplyScalar(0.9 + hash(Math.round(u * 9), Math.round(v * 9)) * 0.15) : skin(u * 0.7, v);
-  S.ball(0, -0.02, 0.12, 0.27, 0.23, 0.34, top, 10, 16); S.ball(0, -0.13, 0.33, 0.19, 0.1, 0.17, skin, 8, 12);
-  for (const x of [1, -1]) { S.horn([[x * 0.15, -0.15, 0.36], [x * 0.3, -0.24, 0.56], [x * 0.3, -0.07, 0.78]], 0.062, ivory, 9); S.ball(x * 0.07, -0.08, 0.485, 0.018, 0.012, 0.012, () => hideDark.clone(), 4, 6); }
-  return S.done();
-}
-function legShape(front) {
-  const S = new Shape(), k = front ? 1 : 1.08; S.ball(0, -0.05, 0, 0.2 * k, 0.26, 0.22 * k, skin, 9, 14); S.ball(0, -0.3, 0.03, 0.175, 0.13, 0.2, skin, 8, 14);
-  for (const x of [-0.08, 0, 0.08]) S.horn([[x, -0.36, 0.15], [x * 1.15, -0.34, 0.24], [x * 1.2, -0.41, 0.29]], 0.036, ivory, 6);
-  return S.done();
-}
-function tailShape() { const S = new Shape(); S.horn([[0, 0, 0.1], [0, -0.05, -0.25], [0, 0.03, -0.5]], 0.15, (u, v) => skin(u * 0.6, v), 12); for (const [z, y] of [[-0.12, 0.09], [-0.25, 0.05], [-0.36, 0.04]]) S.horn([[0, y - 0.05, z], [0, y + 0.05, z - 0.02], [0, y + 0.08, z - 0.09]], 0.035, ivory, 6); return S.done(); }
-
 /* Points on the feet, shell, head and tail that must never go below the floor, however far a hit tips it over. */
-const dome = s => s < 0.42 ? Math.max(0, 1 - ((0.42 - s) / 0.56) ** 2.2) ** 0.55 : Math.max(0.0001, 1 - ((s - 0.42) / 0.6) ** 2.3) ** 0.55;
-const FEET = [[0, -0.44, 0.04], [0, -0.43, 0.3], [0, -0.43, -0.16], [0.16, -0.42, 0.05], [-0.16, -0.42, 0.05]].map(q => new T.Vector3(...q));
-const HULL = []; for (const s of [0.06, 0.25, 0.45, 0.65, 0.85, 0.97]) for (const a of [-1.86, -1.2, -0.6, 0, 0.6, 1.2, 1.86]) { const f = dome(s) * 1.26; HULL.push(new T.Vector3(0.7 * f ** 0.8 * Math.sin(a), 0.4 + 0.6 * f * Math.cos(a) * (Math.abs(a) > PI / 2 ? 0.7 : 1), 0.62 - 1.46 * s)); }
-HULL.push(new T.Vector3(0, 0.45, -1.24));
-const FACE = [[0, -0.27, 0.4], [0.3, -0.26, 0.56], [-0.3, -0.26, 0.56], [0.3, -0.07, 0.8], [-0.3, -0.07, 0.8], [0, 0.22, 0.2]].map(q => new T.Vector3(...q)), V0 = new T.Vector3();
+const V0 = new T.Vector3(); let FEET = [], TOES = [], HULL = [], FACE = [], TAILP = [];   /* found from the shapes themselves */
+const outer = (geos, n = 26) => { const all = []; for (const g of geos) { const p = g.attributes.position; for (let k = 0; k < p.count; k += 3) all.push(new T.Vector3().fromBufferAttribute(p, k)); } const out = [], d = new T.Vector3(); for (let k = 0; k < n; k++) { const y = 1 - 2 * (k + 0.5) / n, q = Math.sqrt(1 - y * y), a = k * 2.39996; d.set(Math.cos(a) * q, y, Math.sin(a) * q); let b = all[0], m = -1e9; for (const v of all) { const s = v.dot(d); if (s > m) { m = s; b = v; } } if (!out.includes(b)) out.push(b); } return out; };
 let kit = null;
 export const getKit = () => (kit = kit || makeKit());
 function makeKit() {
@@ -77,23 +45,24 @@ function makeKit() {
   const bump = new T.CanvasTexture(c); bump.wrapS = bump.wrapT = T.RepeatWrapping;
   const l = document.createElement('canvas'); l.width = 64; l.height = 128; const q = l.getContext('2d'); q.clearRect(0, 0, 64, 128); q.fillStyle = 'rgba(255,255,255,.28)'; q.fillRect(0, 0, 64, 128); q.fillStyle = '#fff'; q.fillRect(0, 0, 4, 128); q.fillRect(60, 0, 4, 128); q.lineWidth = 10; q.strokeStyle = 'rgba(255,255,255,.75)'; q.beginPath(); q.moveTo(12, 84); q.lineTo(32, 48); q.lineTo(52, 84); q.stroke();
   const lane = new T.CanvasTexture(l); lane.wrapT = T.RepeatWrapping;
-  return { bump, lane, body: shellShape(), head: headShape(), fore: legShape(true), hind: legShape(false), tail: tailShape(), eye: new T.SphereGeometry(1, 10, 8), star: new T.OctahedronGeometry(0.075), flat: new T.PlaneGeometry(1, 1) };
+  const beast = bonehideShapes(), skinMap = picture(SKIN), g2 = k => Object.values(beast[k]); FEET = outer(g2('foreL'), 10); TOES = outer(g2('foreLowL'), 16); HULL = outer(g2('body'), 34); FACE = outer([...g2('head'), ...g2('jaw')], 22); TAILP = outer(g2('tail'), 6);
+  return { bump, lane, beast, skinMap, eye: new T.SphereGeometry(1, 10, 8), star: new T.OctahedronGeometry(0.03), flat: new T.PlaneGeometry(1, 1) };
 }
 
 /* ---------- one monster ---------- */
 export class Shellback {
   constructor(scene, calm) {
     kit = kit || makeKit(); this.calm = calm; this.J = {}; this.on = false; this.r = SHELL.r;
-    const m = this.m = grim(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.08, bumpMap: kit.bump, bumpScale: 1.4, side: T.DoubleSide, emissive: 0x000000 }));
-    const part = (geo, up, x, y, z, mt = m) => { const o = new T.Mesh(geo, mt); o.position.set(x, y, z); o.castShadow = mt === m; o.receiveShadow = mt === m; up.add(o); return o; };
+    const m = this.m = grim(new T.MeshStandardMaterial({ vertexColors: true, map: kit.skinMap, bumpMap: kit.skinMap, bumpScale: 3.4, roughness: 0.68, side: T.DoubleSide, emissive: 0x000000 }), 1.35, true), bm = this.bm = m;
+    const part = (geo, up, x, y, z, mt = m) => { const o = new T.Mesh(geo, mt); o.position.set(x, y, z); o.castShadow = mt === m || mt === bm; o.receiveShadow = o.castShadow; up.add(o); return o; };
     const root = this.root = new T.Group(), bod = this.bod = new T.Group(), inn = new T.Group(); root.rotation.order = bod.rotation.order = 'YXZ'; inn.position.y = -0.5; root.add(bod); bod.add(inn); scene.add(root); root.visible = false;
-    this.shell = part(kit.body, inn, 0, 0, 0); this.head = new T.Group(); this.head.position.set(0, 0.5, 0.52); inn.add(this.head); part(kit.head, this.head, 0, 0, 0); this.tail = part(kit.tail, inn, 0, 0.42, -0.72);
-    this.legs = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, z]) => { const o = part(z > 0 ? kit.fore : kit.hind, inn, x * 0.43, 0.42, z > 0 ? 0.36 : -0.42); o.rotation.order = 'ZXY'; return o; });
-    this.eyeM = new T.MeshBasicMaterial({ color: 0xffc83a, toneMapped: false }); for (const x of [1, -1]) { const e = part(kit.eye, this.head, x * 0.17, 0.045, 0.375, this.eyeM); e.scale.set(0.05, 0.034, 0.03); e.rotation.z = x * 0.4; }
-    this.head.add(horror(T, { key: 'shell', geo: kit.head, maw: { y: -0.07, w: 0.15, h: 0.07, n: 6, fang: 0.07 } }));
-    this.stars = new T.Group(); root.add(this.stars); const sm = new T.MeshBasicMaterial({ color: 0xffe08a }); for (let i = 0; i < 4; i++) part(kit.star, this.stars, Math.cos(i * PI / 2) * 0.42, 0, Math.sin(i * PI / 2) * 0.42, sm);
+    const limb = (k, up, off = [0, 0, 0]) => { const g = new T.Group(), q = kit.beast.pivot(k); g.position.set(q[0] - off[0], q[1] - off[1], q[2] - off[2]); for (const st in kit.beast[k]) part(kit.beast[k][st], g, 0, 0, 0, st === 'skin' ? m : bm); up.add(g); return g; };
+    this.shell = limb('body', inn); this.head = limb('head', inn); this.jaw = limb('jaw', this.head, PIVOT.head); this.tail = limb('tail', inn);
+    this.legs = [['fore', 'L'], ['fore', 'R'], ['hind', 'L'], ['hind', 'R']].map(([a, b]) => { const o = limb(a + b, inn); o.rotation.order = 'ZXY'; o.low = limb(a + 'Low' + b, o, kit.beast.pivot(a + b)); o.home = o.position.y; return o; });
+    this.eyeM = new T.MeshBasicMaterial({ color: 0xff2408, toneMapped: false }); for (const x of [1, -1]) { const e = part(kit.eye, this.head, x * 39 * U, (783 - 543) * U - PIVOT.head[1], (720 - 487) * U - PIVOT.head[2], this.eyeM); e.scale.set(0.021, 0.018, 0.016); }
+    this.stars = new T.Group(); root.add(this.stars); const sm = new T.MeshBasicMaterial({ color: 0xffe08a }); for (let i = 0; i < 4; i++) part(kit.star, this.stars, Math.cos(i * PI / 2) * 0.34, 0, Math.sin(i * PI / 2) * 0.34, sm);
     // the warning on the floor: a red lane that fills up; when it is full, it charges
-    this.lane = new T.Group(); scene.add(this.lane); this.laneT = [0.3, 0.75].map((o, i) => { const t = kit.lane.clone(), q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ map: t, color: i ? 0xff5a30 : 0xff8a50, transparent: true, opacity: o, depthWrite: false, toneMapped: false })); q.rotation.set(-PI / 2, 0, 0); q.position.y = 0.03 + i * 0.012; q.renderOrder = 2 + i; this.lane.add(q); return q; }); this.lane.visible = false;
+    this.lane = new T.Group(); scene.add(this.lane); this.laneT = [0.24, 0.5].map((o, i) => { const t = kit.lane.clone(), q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ map: t, color: i ? 0xff5a30 : 0xff8a50, transparent: true, opacity: o, depthWrite: false, toneMapped: false })); q.rotation.set(-PI / 2, 0, 0); q.position.y = 0.03 + i * 0.012; q.renderOrder = 2 + i; this.lane.add(q); return q; }); this.lane.visible = false;
     this.bar = new T.Group(); scene.add(this.bar); this.bars = [[0x0a0f14, 1.16, 0.17], [0xe2603c, 1.08, 0.09]].map(([c, w, h], i) => { const q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: i ? 1 : 0.8, depthTest: false, depthWrite: false, toneMapped: false })); q.scale.set(w, h, 1); q.renderOrder = 10 + i; this.bar.add(q); return q; }); this.bar.visible = false;
   }
   get alive() { return this.on && this.state !== 'die'; }
@@ -144,21 +113,22 @@ export class Shellback {
     if (s === 'charge') { const a = Math.sin(w * 1.5), b = Math.sin(w * 1.5 + 0.9); L[0] = a * 0.95; L[1] = b * 0.95; L[2] = -a * 0.95; L[3] = -b * 0.95; y = Math.abs(Math.cos(w * 1.5)) * 0.13; pitch = 0.1 + Math.cos(w * 1.5) * 0.1; hp = 0.32; hy = 0; hz = 0.05; tail = 0; rate = 34; eye = 3; }
     if (s === 'stun') { const a = this.slam ? 1 : 0.55, out = soft(this.st / 0.35), wob = calm ? 0 : Math.sin(t * 5.5); y = -0.15 * a * out; roll = wob * 0.09 * a * out; pitch = -0.05 * a * out; hp = (0.42 + wob * 0.06) * a * out; hr = (calm ? 0.2 : Math.sin(t * 4.2) * 0.3) * a * out; hy = calm ? 0 : Math.cos(t * 4.2) * 0.25 * a * out; for (let i = 0; i < 4; i++) { L[i] = (i < 2 ? -0.5 : 0.5) * a * out; O[i] = 0.06 + 0.42 * a * out; } eye = 0.35; }
     if (s === 'butt') { const a = soft(q / 0.45) * (1 - soft((q - 0.52) / 0.12)), b = soft((q - 0.52) / 0.12) * (1 - soft((q - 0.72) / 0.28)); back = -0.2 * a + 0.34 * b; hp = 0.42 * a - 0.5 * b; hz = -0.1 * a + 0.16 * b; pitch = 0.1 * a - 0.14 * b; y = -0.05 * a + 0.04 * b; L[0] = L[1] = 0.35 * a - 0.55 * b; L[2] = L[3] = 0.2 * a + 0.4 * b; hy = 0; rate = 30; eye = 1 + 1.5 * a; }
-    if (s === 'die') { const u = 2.4 - this.st, a = soft(u / 0.55), rock = calm ? 0 : Math.exp(-u * 1.9) * Math.sin(u * 9) * 0.35; roll = this.side * (PI * 0.93 * a + (u > 0.5 ? rock : 0)); y = Math.sin(a * PI) * 0.35 + 0.04 * a; const tw = calm ? 0 : Math.exp(-u * 1.6) * Math.sin(u * 24) * 0.35; L[0] = -0.7 * a + tw; L[1] = -0.5 * a - tw; L[2] = 0.7 * a + tw; L[3] = 0.5 * a - tw; hp = -0.45 * a; hy = 0; tail = 0; rate = 40; eye = 1 - a; }
+    if (s === 'die') { const u = 2.4 - this.st, a = soft(u / 0.55), rock = calm ? 0 : Math.exp(-u * 1.9) * Math.sin(u * 9) * 0.35; roll = this.side * (1.5 * a + (u > 0.5 ? rock * 0.4 : 0)); y = Math.sin(a * PI) * 0.2 + 0.04 * a; const tw = calm ? 0 : Math.exp(-u * 1.6) * Math.sin(u * 24) * 0.35; L[0] = -0.7 * a + tw; L[1] = -0.5 * a - tw; L[2] = 0.7 * a + tw; L[3] = 0.5 * a - tw; hp = -0.45 * a; hy = 0; tail = 0; rate = 40; eye = 1 - a; }
     const kick = 90, damp = 9; this.tvX += (-this.tipX * kick - this.tvX * damp) * dt; this.tvZ += (-this.tipZ * kick - this.tvZ * damp) * dt; this.tipX = clamp(this.tipX + this.tvX * dt, -0.5, 0.5); this.tipZ = clamp(this.tipZ + this.tvZ * dt, -0.5, 0.5);
     const up = s === 'rise' ? -1.25 * (1 - soft(q * 1.1)) : 0, b = e('back', back, rate); this.root.visible = true; this.root.position.set(this.x + Math.sin(this.face) * b, up, this.z + Math.cos(this.face) * b); this.root.rotation.y = this.face;
     this.bod.position.y = 0.5 + e('y', y, rate); this.bod.rotation.set(e('pitch', pitch, rate) + this.tipX, 0, e('roll', roll, rate) + this.tipZ);
-    this.head.rotation.set(e('hp', hp, rate), e('hy', hy, rate), e('hr', hr, rate)); this.head.position.z = 0.52 + e('hz', hz, rate); this.tail.rotation.set(-0.1, e('tail', tail, 8), 0);
-    this.legs.forEach((l, i) => { const sd = i % 2 ? -1 : 1; l.rotation.set(e('l' + i, L[i], rate), 0, sd * e('o' + i, O[i], rate)); l.position.y = 0.42 + (s === 'die' ? 0 : -y); });   // feet stay down while the body moves
+    this.head.rotation.set(e('hp', hp, rate), e('hy', hy, rate), e('hr', hr, rate)); this.head.position.z = PIVOT.head[2] + e('hz', hz, rate); this.tail.rotation.set(calm ? 0 : Math.sin(t * 1.1) * 0.05, e('tail', tail, 8), 0);
+    const bite = s === 'butt' ? (q < 0.5 ? 0.34 * soft(q / 0.4) : 0.34 - 0.5 * soft((q - 0.56) / 0.1) + 0.16 * soft((q - 0.72) / 0.28)) : s === 'wind' ? 0.26 + (calm ? 0 : Math.sin(t * 38) * 0.03) : s === 'charge' ? 0.3 : s === 'stun' ? 0.2 : s === 'die' ? 0.3 : (calm ? 0 : Math.max(0, Math.sin(t * 1.3)) * 0.08) - 0.04; this.jaw.rotation.x = e('jaw', bite, rate);
+    this.legs.forEach((l, i) => { const sd = i % 2 ? -1 : 1; const was = l.rotation.x, now = e('l' + i, L[i] * 0.62, rate); l.rotation.set(now, 0, sd * e('o' + i, O[i] - 0.06, rate)); l.position.y = l.home + (s === 'die' ? 0 : -y); const lift = clamp((was - now) / Math.max(dt, 0.004) * (i < 2 ? 0.2 : 0.16), 0, 0.75); l.low.rotation.x = e('k' + i, s === 'walk' || s === 'charge' || s === 'wind' ? lift : s === 'stun' || s === 'die' ? 0.35 : 0, 16); });   // feet stay down while the body moves
     if (s === 'die' && !this.popped && 2.4 - this.st > 0.85 && this.w && this.w.fx) { this.popped = true; this.w.puff(this.x, this.z, 0, 0, 4); this.w.fx.wisp(this.x, 0.6, this.z, 3); if (this.w.gore) this.w.gore.pool(this.x, this.z, 'shell', 2.2); }
     this.root.scale.setScalar(s === 'die' ? 1 - Math.min(1, Math.max(0, (2.4 - this.st - 1.7) / 0.65)) ** 2 * 0.999 : 1);   /* it collapses, lies there, then the floor takes it */   // a dead one shrinks away into dust instead of sinking
     if (s !== 'rise') {   // lift it so that its lowest point rests on the floor
       this.root.position.y = 0; this.root.updateMatrixWorld(true); let low = 0; const dip = (pts, o) => { for (const q of pts) low = Math.min(low, V0.copy(q).applyMatrix4(o.matrixWorld).y); };
-      for (const l of this.legs) dip(FEET, l); dip(HULL, this.shell); dip(FACE, this.head); this.root.position.y = -low * 1.5 + (s === 'die' ? 0.07 * soft((2.4 - this.st) / 0.5) : 0);
+      for (const l of this.legs) { dip(TOES, l.low); if (s === 'die') dip(FEET, l); } dip(HULL, this.shell); dip(FACE, this.head); if (s === 'die') dip(TAILP, this.tail); this.root.position.y = -low * (s === 'die' ? 1 : 1.2) + (s === 'die' ? 0.07 * soft((2.4 - this.st) / 0.5) : 0);
     }
-    this.flash = Math.max(0, this.flash - dt * 7); this.m.emissive.setRGB(1, 0.86, 0.66).multiplyScalar(this.flash * 0.16); this.eyeM.color.setRGB(1, 0.1, 0.04).multiplyScalar(e('eye', eye, 14) * 0.9); this.m.userData.wound.value = s === 'die' ? Math.min(this.m.userData.wound.value, 0.3) : 0.12 + 0.53 * (1 - clamp(this.hp / (this.top || SHELL.hp), 0, 1));
-    const st = this.stars; st.visible = s === 'stun' && this.slam; if (st.visible) { st.position.set(0, 1.25, 0.45); st.rotation.y = t * 4; for (const c of st.children) c.rotation.y = t * 3; }
+    this.flash = Math.max(0, this.flash - dt * 7); this.m.emissive.setRGB(1, 0.86, 0.66).multiplyScalar(this.flash * 0.16); this.bm.emissive.copy(this.m.emissive); this.eyeM.color.setRGB(1, 0.1, 0.04).multiplyScalar(e('eye', eye, 14) * 0.9); this.m.userData.wound.value = s === 'die' ? Math.min(this.m.userData.wound.value, 0.3) : 0.12 + 0.53 * (1 - clamp(this.hp / (this.top || SHELL.hp), 0, 1));
+    const st = this.stars; st.visible = s === 'stun' && this.slam; if (st.visible) { st.position.set(0, 1.55, 0.8); st.rotation.y = t * 4; for (const c of st.children) c.rotation.y = t * 3; }
     const L0 = this.lane; L0.visible = s === 'wind'; if (L0.visible) { L0.position.set(this.x, 0, this.z); L0.rotation.y = this.face; const long = this.long + this.r, f = soft(q); this.laneT.forEach((o, i) => { const l = Math.max(0.05, long * (i ? f : 1)); o.scale.set(this.r * 2, l, 1); o.position.z = l / 2; o.scale.y = -l; o.material.map.repeat.y = l / 1.1; }); }
-    const B = this.bar; B.visible = this.seen && s !== 'die'; if (B.visible) { B.position.set(this.x, 1.62, this.z); B.quaternion.copy(cam.quaternion); const f = clamp(e('bar', this.hp / (this.top || SHELL.hp), 14), 0.001, 1); this.bars[1].scale.x = 1.08 * f; this.bars[1].position.x = -0.54 * (1 - f); }
+    const B = this.bar; B.visible = this.seen && s !== 'die'; if (B.visible) { B.position.set(this.x, 1.85, this.z); B.quaternion.copy(cam.quaternion); const f = clamp(e('bar', this.hp / (this.top || SHELL.hp), 14), 0.001, 1); this.bars[1].scale.x = 1.08 * f; this.bars[1].position.x = -0.54 * (1 - f); }
   }
 }
