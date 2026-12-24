@@ -27,7 +27,7 @@ import { grim, horror } from './gore.js';
 import { Shape, C, hash, lerp, turnTo, getKit } from './monster.js';
 
 const _m4 = new T.Matrix4(), _box = new T.Box3(), PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-export const MUD = { r: 0.55, hp: 60, walk: 1.5, near: 1.45, reach: 1.85, lift: 0.8, hit: 12 };
+export const MUD = { r: 0.55, hp: 60, walk: 1.9, near: 1.5, reach: 1.85, lift: 0.55, hit: 12 };
 export const MOTH = { r: 0.38, hp: 20, fly: 3.4, ring: 3.3, ready: 0.6, dive: 9.5, diveFor: 0.55, hit: 7, high: 1.2 };
 export const FROG = { r: 0.42, hp: 32, walk: 2.1, keep: [4.2, 7.5], aim: 0.95, lock: 0.25, arrow: 13, hit: 9, far: 16, hop: 0.45, hopNear: 2.3 };
 
@@ -126,9 +126,9 @@ export class Mudling extends Mob {
     if (!this.on) return; const { d, off } = this.tick(dt, w), s = this.state; let go = 0;
     if (s === 'die') { if (this.st <= 0) this.gone(); }
     else if (s === 'rise') { if (Math.random() < 0.4) w.puff(this.x, this.z, 0, 0, 1); if (this.st <= 0) this.set('walk', 0); }
-    else if (s === 'lift') { if (this.q() < 0.4) this.face += clamp(off, -1.5 * dt, 1.5 * dt); if (this.st <= 0) { this.set('slam', 0.5); this.done = false; } }
-    else if (s === 'slam') { if (!this.done && this.q() > 0.22) { this.done = true; w.slam(this.x + Math.sin(this.face) * 0.5, this.z + Math.cos(this.face) * 0.5); if (d < MUD.reach) w.hurt(MUD.hit, this.x, this.z, 7); } if (this.st <= 0) { this.set('walk', 0); this.cd = 1.5 + Math.random(); } }
-    else { this.face += clamp(off, -2.2 * dt, 2.2 * dt); if (d > this.r + 0.6 && this.reel <= 0 && !w.calmDown) go = MUD.walk; if (!w.calmDown && this.cd <= 0 && d < MUD.near) this.set('lift', MUD.lift); }
+    else if (s === 'lift') { if (this.q() < 0.4) this.face += clamp(off, -1.5 * dt, 1.5 * dt); if (this.st <= 0) { this.set('slam', 0.42); this.done = false; } }
+    else if (s === 'slam') { if (!this.done && this.q() > 0.22) { this.done = true; w.slam(this.x + Math.sin(this.face) * 0.5, this.z + Math.cos(this.face) * 0.5); if (d < MUD.reach) w.hurt(MUD.hit, this.x, this.z, 7); } if (this.st <= 0) { this.set('walk', 0); this.cd = 0.55 + Math.random() * 0.4; } }
+    else { this.face += clamp(off, -3 * dt, 3 * dt); if (d > this.r + 0.6 && this.reel <= 0 && !w.calmDown) go = MUD.walk; if (!w.calmDown && this.cd <= 0 && d < MUD.near) this.set('lift', MUD.lift); }
     this.v += (go - this.v) * (1 - Math.exp(-8 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
   }
   pose(dt, cam) {

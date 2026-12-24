@@ -5,8 +5,9 @@
 import * as T from './three.module.min.js';
 const PI = Math.PI, D = PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, bump = (t, a, b, f = 0.35) => soft((t - a) / f) * soft((b - t) / f), wrap = a => a - 360 * Math.round(a / 360);
 /* p: where the hips are off their place. b: hips, c: chest on the hips. gy gx: where the eyes look. r / l: the hands, as a direction from between the shoulders and how far; rd / ld: where the weapon in that hand points; rk lk: how far the elbow is lifted.
-   two: the other hand on the staff, at: how far along it. lf rf: the feet. turn: a whole turn of the body. */
-const BASE = { px: 0, py: -0.02, pz: 0, bx: 0, by: 0, bz: 0, cx: 0, cy: 0, cz: 0, gy: 0, gx: 0, ra: -48, re: -62, rr: 0.56, rda: -10, rde: 0, rk: 0, la: 48, le: -62, lr: 0.56, lda: 10, lde: 0, lk: 0, two: 0, at: -0.4, lfx: 0.15, lfz: 0.05, lfy: 8, rfx: -0.15, rfz: -0.05, rfy: -14, turn: 0, cant: 0, pull: 0, heel: 0, lfh: 0, rfh: 0, lfp: 0, rfp: 0 }, NAMES = Object.keys(BASE), ANG = new Set(['ra', 'la', 'rda', 'lda']);
+   two: the other hand on the staff, at: how far along it. lf rf: the feet. turn: a whole turn of the body.
+   For the emotes only: lfa rfa: the heading a foot is set down at, so a turn is walked and never slid. sit: 1 on the ground; lkn rkn: how far that knee falls out to the side. mo: the drinking hand goes to the mouth. */
+const BASE = { px: 0, py: -0.02, pz: 0, bx: 0, by: 0, bz: 0, cx: 0, cy: 0, cz: 0, gy: 0, gx: 0, ra: -48, re: -62, rr: 0.56, rda: -10, rde: 0, rk: 0, la: 48, le: -62, lr: 0.56, lda: 10, lde: 0, lk: 0, two: 0, at: -0.4, lfx: 0.15, lfz: 0.05, lfy: 8, rfx: -0.15, rfz: -0.05, rfy: -14, turn: 0, cant: 0, pull: 0, heel: 0, lfh: 0, rfh: 0, lfp: 0, rfp: 0, lfa: 0, rfa: 0, sit: 0, lkn: 0, rkn: 0, mo: 0 }, NAMES = Object.keys(BASE), ANG = new Set(['ra', 'la', 'rda', 'lda']), SWING = new Set(['ra', 'la', 're', 'le', 'rda', 'lda', 'rde', 'lde']);
 
 /* ---------- key poses ---------- */
 /* a table holds [time, {only what changes}]; a channel keeps its last value until it is named again. The curve through the keys never overshoots */
@@ -74,10 +75,10 @@ const HOP = [[0, CHOP2[CHOP2.length - 1][1]],
 /* the staff in both hands: brought down on them with the crystal end, then swept up from below */
 const R0 = READY.rod, STAFF1 = [[0, R0],
   [0.2, { px: -0.03, py: -0.05, pz: -0.06, bx: -4, by: -36, cx: -8, cy: -30, cz: 6, la: -8, le: 26, lr: 0.42, lda: -40, lde: 124, lk: 0.6, two: 1, at: -0.4, lfz: 0.34, rk: 0.4 }],
-  [0.28, { pz: 0.03, bx: 2, by: -24, cx: 0, cy: -18, la: 0, le: 30, lr: 0.5, lda: -26, lde: 104 }],
-  [0.38, { py: -0.12, pz: 0.13, bx: 13, by: -4, cx: 13, cy: 0, cz: -3, la: 8, le: 6, lr: 0.66, lda: 2, lde: 18, lk: 0.4 }],
-  [0.5, { py: -0.18, pz: 0.14, bx: 16, by: 6, cx: 20, cy: 10, la: 12, le: -24, lr: 0.62, lda: 10, lde: -36 }],
-  [0.66, { py: -0.17, la: 14, le: -32, lr: 0.58, lda: 14, lde: -46 }],
+  [0.28, { pz: 0.03, bx: 2, by: -24, cx: 0, cy: -18, la: -2, le: 32, lr: 0.56, lda: -8, lde: 96 }],
+  [0.38, { py: -0.12, pz: 0.13, bx: 13, by: -4, cx: 13, cy: 0, cz: -3, la: 0, le: 8, lr: 0.72, lda: 30, lde: 18, lk: 0.4 }],
+  [0.5, { py: -0.18, pz: 0.14, bx: 16, by: 6, cx: 20, cy: 10, la: 10, le: -20, lr: 0.74, lda: 36, lde: -40 }],
+  [0.66, { py: -0.17, la: 14, le: -27, lr: 0.7, lda: 38, lde: -44 }],
   [1, { py: -0.12, pz: 0.05, bx: 9, by: -4, cx: 10, cy: 0, cz: 0, la: 18, le: -34, lr: 0.5, lda: 26, lde: -14 }]];
 const STAFF2 = [[0, STAFF1[STAFF1.length - 1][1]],
   [0.2, { ...R0, px: 0.03, py: -0.17, pz: -0.01, bx: 14, by: 22, cx: 12, cy: 26, cz: -8, la: 44, le: -48, lr: 0.52, lda: 96, lde: -34, two: 1, at: -0.4, lfx: 0.18, lfz: -0.22, lfy: 42, rfx: -0.16, rfz: 0.3, rfy: -6 }],
@@ -89,16 +90,16 @@ const STAFF2 = [[0, STAFF1[STAFF1.length - 1][1]],
 /* the bow as a club, in the left hand alone */
 const B0 = READY.bow, BOW1 = [[0, B0],
   [0.2, { px: 0.03, py: -0.08, pz: -0.03, bx: 2, by: 20, cx: 0, cy: 34, cz: -5, la: 104, le: 6, lr: 0.5, lda: 150, lde: 40, lk: 0.7, ra: -30, re: -30, rr: 0.44, lfx: 0.18, lfz: -0.2, lfy: 40, rfx: -0.16, rfz: 0.32, rfy: -6 }],
-  [0.28, { pz: 0.04, by: 12, cy: 18, la: 78, le: 6, lr: 0.6, lda: 112, lde: 26 }],
-  [0.38, { py: -0.12, pz: 0.12, bx: 9, by: -6, cx: 8, cy: -10, la: 16, le: -4, lr: 0.72, lda: 14, lde: 6, lk: 0.4, ra: -64, re: -36 }],
-  [0.5, { px: -0.03, py: -0.14, pz: 0.13, by: -24, cy: -34, cz: 6, la: -48, le: -14, lr: 0.62, lda: -84, lde: -6, ra: -86, re: -40, rr: 0.5 }],
-  [0.66, { by: -28, cy: -40, la: -66, le: -16, lr: 0.52, lda: -130, lde: 4 }],
-  [1, { py: -0.1, pz: 0.05, bx: 6, by: -24, cx: 5, cy: -28, cz: 2, la: -46, le: -24, lr: 0.46, lda: -104, lde: 30, ra: -66, re: -46 }]];
+  [0.28, { pz: 0.04, by: 12, cy: 18, la: 78, le: 6, lr: 0.62, lda: 118, lde: 42 }],
+  [0.38, { py: -0.12, pz: 0.12, bx: 9, by: -6, cx: 8, cy: -10, la: 16, le: -4, lr: 0.72, lda: 20, lde: 50, lk: 0.4, ra: -64, re: -36 }],
+  [0.5, { px: -0.03, py: -0.14, pz: 0.13, by: -24, cy: -34, cz: 6, la: -26, le: -10, lr: 0.68, lda: -60, lde: 34, ra: -86, re: -40, rr: 0.5 }],
+  [0.66, { by: -28, cy: -40, la: -38, le: -14, lr: 0.62, lda: -86, lde: 22 }],
+  [1, { py: -0.1, pz: 0.05, bx: 6, by: -24, cx: 5, cy: -28, cz: 2, la: -26, le: -22, lr: 0.56, lda: -72, lde: 34, ra: -66, re: -46 }]];
 const BOW2 = [[0, BOW1[BOW1.length - 1][1]],
-  [0.2, { ...B0, px: -0.03, py: -0.13, pz: 0, bx: 8, by: -34, cx: 6, cy: -42, cz: 5, la: -72, le: -26, lr: 0.42, lda: -150, lde: -10, lk: 0.5, ra: -80, re: -40, rr: 0.48, lfx: 0.17, lfz: 0.34, lfy: 4, rfx: -0.18, rfz: -0.2, rfy: -48 }],
-  [0.28, { pz: 0.05, by: -22, cy: -26, la: -46, le: -20, lr: 0.52, lda: -108, lde: -6 }],
-  [0.38, { py: -0.1, pz: 0.12, bx: 6, by: 0, cx: 2, cy: 2, la: 12, le: 0, lr: 0.74, lda: 2, lde: 10, lk: 0.4, ra: -58 }],
-  [0.5, { px: 0.03, py: -0.08, pz: 0.12, bx: 2, by: 20, cx: -4, cy: 28, cz: -6, la: 72, le: 16, lr: 0.68, lda: 96, lde: 34, ra: -40, re: -44 }],
+  [0.2, { ...B0, px: -0.03, py: -0.13, pz: 0, bx: 8, by: -34, cx: 6, cy: -42, cz: 5, la: -44, le: -16, lr: 0.56, lda: -98, lde: 4, lk: 0.5, ra: -80, re: -40, rr: 0.48, lfx: 0.17, lfz: 0.34, lfy: 4, rfx: -0.18, rfz: -0.2, rfy: -48 }],
+  [0.28, { pz: 0.05, by: -22, cy: -26, la: -30, le: -12, lr: 0.64, lda: -78, lde: 34 }],
+  [0.38, { py: -0.1, pz: 0.12, bx: 6, by: 0, cx: 2, cy: 2, la: 12, le: 0, lr: 0.74, lda: -6, lde: 52, lk: 0.4, ra: -58 }],
+  [0.5, { px: 0.03, py: -0.08, pz: 0.12, bx: 2, by: 20, cx: -4, cy: 28, cz: -6, la: 72, le: 16, lr: 0.68, lda: 92, lde: 42, ra: -40, re: -44 }],
   [0.66, { by: 24, cy: 34, la: 90, le: 20, lr: 0.6, lda: 136, lde: 48 }],
   [1, { py: -0.08, pz: 0.04, by: 6, cy: 12, cx: 2, cz: 0, la: 62, le: -12, lr: 0.52, lda: 50, lde: 66, ra: -46, re: -54 }]];
 /* ---------- the rod's own spell. draw: the staff is swept back and up while light gathers in the crystal, the back leg loads. loose: it is driven at the target from the back foot, kicks, and comes to rest ---------- */
@@ -106,17 +107,17 @@ const CAST = [[0, R0],
   [0.1, { px: -0.04, py: -0.11, pz: -0.05, bx: -2, by: -30, cx: -3, cy: -16, cz: 5, la: -4, le: -12, lr: 0.34, lda: 2, lde: 82, lk: 0.5, two: 1, at: -0.32, rk: 0.35, lfz: 0.3 }],
   [0.2, { py: -0.12, pz: -0.08, bx: -5, by: -34, cx: -7, cy: -20, cz: 7, la: -16, le: -2, lr: 0.32, lda: -14, lde: 108, lk: 0.7 }],
   [0.7, { px: -0.06, py: -0.145, pz: -0.1, bx: -7, by: -38, cx: -10, cy: -24, cz: 9, la: -24, le: 4, lr: 0.32, lda: -30, lde: 124, lk: 0.8 }]];
-const HURL = [[0, { ...R0, ...CAST[2][1], px: -0.05, lk: 0.7, two: 1, at: -0.32, rk: 0.35, lfz: 0.3 }],
-  [0.07, { px: 0.0, py: -0.13, pz: 0.12, bx: 11, by: -14, cx: 10, cy: -10, cz: -2, la: 6, le: 2, lr: 0.7, lda: 1, lde: 16, lk: 0.35, lfz: 0.4, rfz: -0.26 }],
-  [0.11, { py: -0.16, pz: 0.15, bx: 13, by: -8, cx: 12, cy: -4, la: 7, le: -4, lr: 0.74, lda: 1, lde: 7, at: -0.42 }],
-  [0.21, { py: -0.12, pz: 0.06, bx: 3, by: -18, cx: 0, cy: -14, la: 8, le: 2, lr: 0.56, lda: 6, lde: 36 }],   // the kick
-  [0.34, { py: -0.12, pz: 0.07, bx: 7, by: -16, cx: 6, cy: -12, cz: 0, la: 12, le: -12, lr: 0.58, lda: 6, lde: 22, lk: 0.3 }],
+const HURL = [[0, { ...R0, ...CAST[2][1], px: -0.05, lk: 0.7, two: 1, at: -0.32, rk: 0.8, lfz: 0.3 }],
+  [0.07, { px: 0.0, py: -0.13, pz: 0.12, bx: 11, by: -18, cx: 10, cy: -12, cz: -2, la: -10, le: 2, lr: 0.7, lda: 1, lde: 16, lk: 0.35, lfz: 0.4, rfz: -0.26 }],
+  [0.11, { py: -0.16, pz: 0.15, bx: 13, by: -16, cx: 12, cy: -10, la: -10, le: -4, lr: 0.74, lda: 1, lde: 7, at: -0.34 }],
+  [0.21, { py: -0.12, pz: 0.06, bx: 3, by: -18, cx: 0, cy: -14, la: -10, le: 2, lr: 0.6, lda: 4, lde: 36 }],   // the kick
+  [0.34, { py: -0.12, pz: 0.07, bx: 7, by: -16, cx: 6, cy: -12, cz: 0, la: -6, le: -10, lr: 0.6, lda: 4, lde: 22, lk: 0.3 }],
   [0.62, { ...R0, lfz: 0.32 }]];
 /* ---------- the bow: side on, drawn to the cheek, then the string hand flies back ---------- */
 const AIM = [[0, { ...B0, by: -38, cy: -16 }],
-  [0.1, { px: -0.03, py: -0.08, pz: -0.01, bx: 0, by: -40, cx: 0, cy: -16, cz: 0, gx: 0, la: 8, le: 8, lr: 0.7, lda: 0, lde: 90, lk: 0.8, rk: 1, lfx: 0.13, lfz: 0.3, lfy: -4, rfx: -0.16, rfz: -0.27, rfy: -62, cant: 12, pull: 0.12 }],
-  [0.3, { px: -0.045, py: -0.09, by: -42, cy: -18, cz: 3, la: 5, le: 8, lr: 0.76, pull: 0.72 }],
-  [0.7, { px: -0.05, py: -0.1, by: -43, cy: -19, cz: 4, pull: 1 }]];
+  [0.1, { px: -0.03, py: -0.08, pz: -0.01, bx: 0, by: -38, cx: 0, cy: -8, cz: 0, gx: 0, la: 0, le: 8, lr: 0.68, lda: 0, lde: 90, lk: 0.8, rk: 1, lfx: 0.13, lfz: 0.3, lfy: -4, rfx: -0.16, rfz: -0.27, rfy: -62, cant: 12, pull: 0.12 }],
+  [0.3, { px: -0.045, py: -0.09, by: -40, cy: -7, cz: 3, la: -4, le: 8, lr: 0.73, pull: 0.72 }],
+  [0.7, { px: -0.05, py: -0.1, by: -41, cy: -6, cz: 4, pull: 1 }]];
 /* ---------- the dash, in seconds: push off, fly low, land on the leading foot, sink, come up ready ---------- */
 const DASH = w => { const A = READY[w], arms = { sword: [{ ra: -104, re: -38, rr: 0.56, rda: -140, rde: 0, rk: 0.5, la: 20, le: -22, lr: 0.5 }, { ra: -96, re: -40, rr: 0.54, rda: -140, rde: -4, la: 70, le: -26, lr: 0.56 }], axes: [{ ra: -122, re: -38, rr: 0.54, rda: -166, rde: 0, rk: 0.5, la: 122, le: -38, lr: 0.54, lda: 166, lde: 0, lk: 0.5 }, { ra: -80, re: -34, rr: 0.56, rda: -60, rde: 10, la: 80, le: -34, lr: 0.56, lda: 60, lde: 10 }], bow: [{ la: 88, le: -40, lr: 0.52, lda: 60, lde: 14, ra: -110, re: -44, rr: 0.5 }, { la: 56, le: -36, lr: 0.56, lda: 10, lde: 40, ra: -70, re: -30, rr: 0.52 }], rod: [{ two: 1, at: -0.4, la: 52, le: -40, lr: 0.46, lda: 62, lde: 6, lk: 0.3 }, { two: 1, la: 34, le: -36, lr: 0.48, lda: 30, lde: 26 }] }[w];
   return [[0, { ...A }],
@@ -128,6 +129,57 @@ const DASH = w => { const A = READY[w], arms = { sword: [{ ra: -104, re: -38, rr
   [0.5, { ...A, rfp: 0, rfh: 0, lfp: 0, lfh: 0 }]]; };
 const TDASH = {}; for (const w in READY) TDASH[w] = table(BASE, DASH(w));
 const CUTS = { sword: [CUT1, CUT2, SPIN], axes: [CHOP1, CHOP2, HOP], rod: [STAFF1, STAFF2], bow: [BOW1, BOW2] }, BLOW = {}; for (const w in CUTS) BLOW[w] = CUTS[w].map(k => table(BASE, k));
+/* ---------- the emotes, in seconds. Each starts and ends at ease; the body and feet are one list, the arms another for each weapon ---------- */
+const emo = (w, end, turn, ...lists) => { const rest = { ...BASE, ...EASY[w], turn, lfa: turn, rfa: turn }; return table(BASE, [[0, { ...BASE, ...EASY[w] }], ...lists.flat().sort((a, b) => a[0] - b[0]), [end, rest]]); };
+/* one step: the foot n ('l' or 'r') leaves the ground, comes up to height h and is set down at time t */
+const tread = (n, t, from, to, h = 0.09, air = 0.26) => { const o = k => Object.fromEntries(Object.entries(k).map(([a, v]) => [n + a, v])), mid = {}; for (const a in to) mid[a] = mix(from[a] ?? to[a], to[a], 0.55); return [[t - air, o({ ...from, fh: 0, fp: 0 })], [t - air * 0.75, o({ fh: h * 0.4, fp: 0.5 })], [t - air * 0.4, o({ ...mid, fh: h, fp: 0.35 })], [t, o({ ...to, fh: 0, fp: 0 })]]; };
+const footOf = (w, n) => ({ fx: EASY[w][n + 'fx'], fz: EASY[w][n + 'fz'], fy: EASY[w][n + 'fy'] });
+const both = (keys, side) => side < 0 ? keys.map(([t, k]) => [t, FLIP(k)]) : keys;
+const EMOTE = {
+  /* the free hand (or the lantern) comes up slowly, stays, and the head bows once to whoever it is */
+  wave: w => { const own = w === 'bow' || w === 'rod', hand = [[0.28, { la: 58, le: -36, lr: 0.5, lk: 0.2 }], [0.78, { la: 62, le: 30, lr: 0.62, lda: 12, lde: 78, lk: 0.35 }], [1.1, { la: 51, le: 35 }], [1.42, { la: 70, le: 29, lde: 68 }], [1.75, { la: 54, le: 34, lde: 80 }], [2.0, { la: 63, le: 27, lr: 0.6 }], [2.4, { la: 56, le: -30, lr: 0.52, lk: 0.2 }]];
+    return emo(w, 2.8, 0, both([[0.3, { py: -0.062, bx: 4, gx: 3 }], [0.8, { px: -0.055, py: -0.035, by: -4, bz: -3, bx: 0, cx: -4, cy: 12, cz: -5, gx: -7, gy: 5 }], [1.12, { gx: -8, cx: -3 }], [1.4, { gx: 20, cx: 9, bx: 5, py: -0.05 }], [1.62, { gx: 17 }], [1.95, { gx: -4, cx: 0, bx: 1, py: -0.04 }]], own ? -1 : 1), both(hand, own ? -1 : 1)); },
+  /* sinks, then drives the weapon at the sky with the whole body behind it, head back; a stamp, and once more */
+  cheer: w => { const L = footOf(w, 'l'), R = footOf(w, 'r'), W = { fx: -0.23, fz: -0.06, fy: -26 }, body = [[0.3, { py: -0.2, pz: -0.01, bx: 17, by: -14, cx: 18, cy: -12, gx: 10 }], [0.56, { py: 0.0, pz: 0.03, bx: -4, by: 4, cx: -17, cy: 10, cz: -5, gx: -26 }], [0.75, { py: -0.025 }], [0.98, { py: -0.045, cx: -14, gx: -25 }], [1.17, { py: -0.19, bx: 11, cx: 8, cy: -4, cz: 0, gx: -6 }], [1.38, { py: 0.0, bx: -5, by: 6, cx: -20, cy: 12, cz: -6, gx: -30 }], [1.56, { py: -0.09, cx: -8, gx: -20, gy: 7, cy: 4 }], [1.72, { py: -0.01, cx: -21, gx: -30, gy: -5, cy: 12 }], [1.88, { py: -0.08, cx: -10, gx: -22, gy: 4 }], [2.04, { py: -0.02, cx: -18, gx: -27, gy: 0 }]];
+    const up = [[0.3, { ra: -46, re: -30, rr: 0.44, rda: -4, rde: 34, rk: 0.4 }], [0.44, { ra: -34, re: 10, rr: 0.46, rde: 72, rk: 0.6 }], [0.57, { ra: -34, re: 66, rr: 0.72, rda: -20, rde: 84, rk: 0.5 }], [0.98, { ra: -36, re: 63, rr: 0.7 }], [1.17, { ra: -36, re: 26, rr: 0.5, rde: 74 }], [1.38, { ra: -30, re: 69, rr: 0.74, rde: 88 }], [1.56, { re: 50, rr: 0.6, rda: 14, rde: 78 }], [1.72, { re: 70, rr: 0.74, rda: -20, rde: 88 }], [1.88, { re: 54, rr: 0.63, rda: 6, rde: 80 }], [2.04, { ra: -34, re: 67, rr: 0.73, rda: -20, rde: 86 }], [2.25, { ra: -52, re: -14, rr: 0.5, rda: -20, rde: 40, rk: 0.4 }]];
+    const fist = [[0.3, { la: 40, le: -34, lr: 0.46, lk: 0.2 }], [0.57, { la: 92, le: -34, lr: 0.44, lk: 0.5 }], [1.17, { la: 50, le: -28, lr: 0.46 }], [1.38, { la: 98, le: -36, lr: 0.46, lk: 0.55 }], [2.0, { la: 92, le: -38 }]], feet = [...tread('r', 0.56, R, W, 0.07, 0.24), ...tread('l', 1.38, L, { ...L, fx: L.fx + 0.04 }, 0.17, 0.3), ...tread('r', 2.45, W, R, 0.06)], k = w === 'bow' || w === 'rod';
+    return emo(w, 2.6, 0, body, feet, w === 'axes' ? [...up, ...both(up, -1)] : k ? [...both(up, -1).map(([t, o]) => w === 'rod' ? [t, { ...o, ...(o.la && { la: o.la + 26 }), ...(o.lda !== undefined && { lda: 60 }) }] : [t, o]), ...both(fist, -1)] : [...up, ...fist]); },
+  /* a formal bow: a salute first, the right foot drawn back, down with a straight back, a breath at the bottom, and up */
+  bow: w => { const L = footOf(w, 'l'), R = footOf(w, 'r'), B = { fx: -0.17, fz: -0.33, fy: -38 }, body = [[0.42, { py: -0.035, px: 0, bx: -2, by: -6, bz: 0, cx: -4, cy: 0, cz: 0, gx: -3 }], [0.62, { bx: 2 }], [1.12, { py: -0.13, pz: -0.09, bx: 40, by: -8, cx: 24, cy: 4, gx: 58 }], [1.42, { py: -0.14, bx: 43, cx: 27, gx: 66 }], [1.68, { py: -0.138, bx: 42, cx: 25, gx: 64 }], [2.12, { py: -0.06, pz: -0.03, bx: 9, cx: 7, gx: 8 }], [2.34, { bx: 1, cx: 1, gx: -3 }]], feet = [...tread('r', 0.86, R, B, 0.05, 0.36), ...tread('r', 2.5, B, R, 0.05, 0.36)];
+    const heart = [[0.45, { la: -4, le: -10, lr: 0.33, lda: -60, lde: 40, lk: 0.35 }], [1.12, { la: -6, le: -60, lr: 0.36, lk: 0.5 }], [1.68, { le: -61 }], [2.1, { la: 10, le: -22, lr: 0.36 }]], out = [[0.42, { ra: -16, re: -16, rr: 0.36, rda: -12, rde: 86, rk: 0.35 }], [0.62, { rde: 88 }], [1.12, { ra: -96, re: -22, rr: 0.62, rda: -128, rde: -14, rk: 0.3 }], [1.68, { ra: -99, re: -19, rda: -132, rde: -10 }], [2.12, { ra: -72, re: -46, rr: 0.56, rda: -70, rde: -24 }]];
+    const lamp = [[0.45, { la: 46, le: -32, lr: 0.5 }], [1.12, { la: 74, le: -34, lr: 0.6, lk: 0.2 }], [1.68, { la: 76, le: -32 }]];
+    return emo(w, 2.6, 0, body, feet, ...(w === 'axes' ? [out, both(out, -1)] : w === 'sword' ? [out, lamp] : [both(heart, -1), w === 'rod' ? [[0.42, { la: 34, le: -14, lr: 0.46, lda: 20, lde: 86 }], [1.12, { la: 60, le: -10, lr: 0.62, lda: 80, lde: 74, lk: 0.2 }], [1.68, { la: 61, le: -8 }]] : [[0.42, { la: 24, le: -22, lr: 0.46, lda: 10, lde: 84 }], [1.12, { la: 92, le: -20, lr: 0.62, lda: 122, lde: 24, lk: 0.3 }], [1.68, { la: 95, le: -17, lde: 20 }]]])); },
+  /* a rough stamping dance, a foot down on every beat; a kick across, then once round on the spot, and a last stamp with both arms thrown up */
+  dance: w => { const Z = 0.4, body = [], feet = [], ar = [], al = [], at = { l: { ...footOf(w, 'l'), fa: 0 }, r: { ...footOf(w, 'r'), fa: 0 } }, own = w === 'bow' || w === 'rod';
+    for (let b = 1; b <= 15; b++) { const t = b * Z, n = b % 2 ? 'r' : 'l', s = n === 'l' ? 1 : -1, round = b >= 8 && b <= 14, fa = clamp(b - 7, 0, 6) * 60, last = b === 15, kick = b === 3 || b === 4 || b === 7, big = kick || last, to = { fx: s * (kick ? 0.1 : 0.19), fz: kick ? 0.16 : round ? 0.03 : -0.02, fy: s * 22, fa };
+      feet.push(...tread(n, t, at[n], to, big ? 0.3 : round ? 0.13 : 0.2, 0.34)); at[n] = to; const lean = round ? 0.6 : 1;
+      if (!last) body.push([t - 0.2, { px: -s * 0.045 * lean, py: -0.025, bx: 3, bz: s * 5 * lean, cz: -s * 4 }], [t + 0.05, { px: s * 0.04 * lean, py: big ? -0.17 : -0.115, pz: 0.01, bx: big ? 13 : 8, by: -s * 14 * lean, bz: -s * 6 * lean, cx: big ? 12 : 7, cy: s * 24 * lean, cz: s * 9 * lean, gx: big ? 8 : 1, gy: round ? 14 : -s * 12, turn: clamp((b - 7.2) * 60, 0, 360) }]);
+      const p = s > 0 ? 1 : 0;   /* the weapon goes up on one beat and the other fist on the next */
+      if (!last) { ar.push([t + 0.02, round ? { ra: -72, re: 20 + p * 14, rr: 0.62, rda: -50, rde: 58, rk: 0.6 } : p ? { ra: -44, re: 40, rr: 0.6, rda: -24, rde: 74, rk: 0.7 } : { ra: -58, re: -8, rr: 0.48, rda: -8, rde: 62, rk: 0.6 }]); al.push([t + 0.02, round ? { la: 78, le: -4 - p * 12, lr: 0.6, lda: 50, lde: 44, lk: 0.6 } : p ? { la: 70, le: -34, lr: 0.48, lda: 20, lde: 40, lk: 0.6 } : { la: 48, le: 14, lr: 0.56, lda: 16, lde: 66, lk: 0.65 }]); } }
+    body.push([5.8, { py: -0.03, px: 0, bx: 4, cx: 4 }], [6.02, { py: -0.16, bx: 12, by: 0, bz: 0, cy: 0, cz: 0, gx: 4 }], [6.16, { py: -0.03, bx: -2, cx: -10, gx: -16, gy: 0 }]); ar.push([5.85, { ra: -56, re: -26, rr: 0.46, rde: 40 }], [6.12, { ra: -46, re: 46, rr: 0.66, rda: -30, rde: 78, rk: 0.6 }]); al.push([5.85, { la: 56, le: -30, lr: 0.46, lde: 40 }], [6.12, { la: 60, le: 18, lr: 0.6, lda: 30, lde: 70, lk: 0.6 }]);
+    return emo(w, 6.4, 360, body, feet, own ? [...both(ar, -1), ...both(al, -1)] : [...ar, ...al]); },
+  /* one full turn on the ball of the left foot with the weapon out wide, then the blade is rolled over once and laid to rest */
+  twirl: w => { const L = footOf(w, 'l'), R = footOf(w, 'r'), P0 = { fx: 0.03, fz: 0.0, fy: 10, fa: 0 }, P1 = { ...P0, fa: 345 };
+    const body = [[0.26, { py: -0.15, px: -0.03, bx: 7, by: -24, cx: 6, cy: -26, gy: 22, gx: 0, turn: -8 }], [0.45, { py: -0.02, px: 0.03, bx: 0, by: -6, cx: -3, cy: -10, gy: 30, turn: 52 }], [0.8, { turn: 262, gy: 26 }], [1.04, { py: -0.13, px: 0, bx: 8, by: 10, cx: 8, cy: 14, gy: 0, turn: 352 }], [1.14, { turn: 360 }], [1.3, { py: -0.05, bx: 1, by: 0, cx: -2, cy: 4, gx: -3 }]];
+    const feet = [...tread('l', 0.24, { ...L, fa: 0 }, P0, 0.05, 0.2), [0.34, { lfa: 0, lfh: 0, lfp: 0 }], [0.46, { lfa: 48, lfh: 0, lfp: 0.42 }], [0.8, { lfa: 258, lfp: 0.42 }], [1.02, { lfa: 345, lfp: 0 }], [1.12, { ...Object.fromEntries(Object.entries(P1).map(([a, v]) => ['l' + a, v])), lfh: 0 }], [1.24, { lfh: 0.05, lfp: 0.2 }], [1.38, { lfx: L.fx, lfz: L.fz, lfy: L.fy, lfa: 360, lfh: 0, lfp: 0 }],
+      [0.3, { rfx: R.fx, rfz: R.fz, rfy: R.fy, rfa: 0, rfh: 0, rfp: 0.2 }], [0.42, { rfx: -0.17, rfz: -0.13, rfa: 40, rfh: 0.12, rfp: 0.9 }], [0.78, { rfx: -0.15, rfz: -0.1, rfa: 250, rfh: 0.15, rfp: 0.8 }], [1.02, { rfx: R.fx - 0.05, rfz: R.fz, rfy: R.fy, rfa: 360, rfh: 0, rfp: 0 }]];
+    const wide = [[0.26, { ra: -96, re: -14, rr: 0.5, rda: -150, rde: 14, rk: 0.6 }], [0.46, { ra: -84, re: 6, rr: 0.68, rda: -104, rde: 6, rk: 0.5 }], [0.8, { ra: -78, re: 10, rda: -96, rde: 8 }], [1.0, { ra: -40, re: 0, rr: 0.62, rda: -34, rde: 30, rk: 0.6 }], [1.12, { ra: -44, re: -4, rr: 0.56, rda: -30, rde: 95 }], [1.42, { ra: -54, re: -26, rr: 0.54, rda: -34, rde: 290 }], [1.7, { rde: 360 + EASY[w].rde }]];
+    const free = [[0.26, { la: 24, le: -18, lr: 0.46, lk: 0.3 }], [0.46, { la: 84, le: -14, lr: 0.56, lk: 0.4 }], [0.8, { la: 88, le: -10 }], [1.1, { la: 70, le: -32, lr: 0.5 }]];
+    const staff = [[0.26, { la: 40, le: 6, lr: 0.5, lda: -30, lde: 30, lk: 0.5 }], [0.46, { la: 34, le: 58, lr: 0.68, lda: 30, lde: 6, lk: 0.6 }], [0.95, { la: 38, le: 58, lda: 560, lde: 6 }], [1.12, { la: 40, le: 30, lr: 0.6, lda: 690, lde: 30 }], [1.36, { la: 36, le: -12, lr: 0.5, lda: 738, lde: 66 }], [1.7, { lda: 744 }]];
+    const bend = [[0.26, { la: 70, le: -18, lr: 0.5, lda: 70, lde: 40, lk: 0.5 }], [0.46, { la: 84, le: 4, lr: 0.68, lda: 90, lde: 60, lk: 0.5 }], [0.95, { la: 70, le: 6, lr: 0.68, lda: 90, lde: 330 }], [1.36, { la: 44, le: -30, lr: 0.56, lda: 60, lde: 428 }], [1.7, { lde: 430 }]];
+    const t = emo(w, 1.7, 360, body, feet, w === 'axes' ? [...wide, ...both(wide, -1)] : w === 'sword' ? [...wide, ...free] : [...(w === 'rod' ? staff : bend), ...both(free, -1)]);
+    for (const [n, m] of [['rde', w === 'sword' || w === 'axes' ? 360 : 0], ['lde', w === 'axes' ? 360 : w === 'bow' ? 360 : 0], ['lda', w === 'rod' ? 720 : 0]]) t[n].ys[t[n].ys.length - 1] = EASY[w][n] === undefined ? BASE[n] + m : EASY[w][n] + m; return t; },
+  /* down on the ground: knees bend, the hips go back and down, one leg folds, the other knee stays up for an arm to rest on */
+  sit: w => { const L = footOf(w, 'l'), R = footOf(w, 'r'), L1 = { fx: 0.19, fz: 0.17, fy: 26 }, R1 = { fx: -0.19, fz: 0.2, fy: -12 }, L2 = { fx: -0.01, fz: 0.1, fy: 52 };
+    const body = [[0.32, { py: -0.1, px: 0, pz: -0.03, bx: 12, by: -4, bz: 0, cx: 10, cz: 0, gx: 22 }], [0.62, { py: -0.4, pz: -0.14, bx: 34, cx: 20, by: 0, gx: 20, sit: 0.35, lkn: 16, rkn: 14 }], [0.88, { py: -0.695, pz: -0.29, bx: 16, cx: 20, sit: 1, gx: 14 }], [1.0, { bx: -4, cx: 26, gx: 10 }], [1.35, { py: -0.695, pz: -0.29, bx: -7, by: -5, cx: 22, cy: -4, cz: 3, gx: 2, lkn: 68, rkn: 10 }], [1.8, { bx: -6, cx: 20, gx: 0 }]];
+    const feet = [...tread('r', 0.34, R, R1, 0.06, 0.28), ...tread('l', 0.6, L, L1, 0.03, 0.2), ...tread('l', 1.3, L1, L2, 0.05, 0.36)];
+    const knee = [[0.5, { ra: -50, re: -34, rr: 0.52, rda: -20, rde: 6, rk: 0.3 }], [0.9, { ra: -44, re: -30, rr: 0.5, rda: 0, rde: -10 }], [1.45, { ra: -27, re: -27, rr: 0.47, rda: 24, rde: -26, rk: 0.15 }]], lap = [[0.5, { la: 74, le: -40, lr: 0.56, lk: 0.2 }], [0.9, { la: 104, le: -52, lr: 0.62, lk: 0.2 }], [1.1, { la: 104, le: -50 }], [1.6, { la: 58, le: -34, lr: 0.5, lda: 20, lde: 10, lk: 0.2 }]];
+    const lean = [[0.5, { la: 40, le: -20, lr: 0.5, lda: 20, lde: 100 }], [0.95, { la: 48, le: -24, lr: 0.5, lda: -6, lde: 140, lk: 0.2 }], [1.6, { la: 50, le: -30, lr: 0.5, lda: -16, lde: 146 }]];
+    return table(BASE, [[0, { ...BASE, ...EASY[w] }], ...[body, feet, knee, w === 'bow' || w === 'rod' ? lean : lap].flat().sort((a, b) => a[0] - b[0])]); }
+};
+const TEMOTE = {}; for (const e in EMOTE) for (const w in READY) TEMOTE[e + w] = EMOTE[e](w);
+/* a pull from the flask, laid over whatever the rest of the body is doing: the left hand here, the right one with a bow or staff. Down to the belt, up to the mouth, head back, and away */
+const SIP = [[0, { la: 40, le: -52, lr: 0.5, lk: 0.1, cx: 0, gx: 0, mo: 0 }], [0.14, { la: 38, le: -66, lr: 0.5, lk: 0.2, cx: 5, gx: 12 }], [0.33, { la: 22, le: 4, lr: 0.4, lk: 0.25, cx: -2, gx: -2, mo: 1 }], [0.44, { lk: 0.12, cx: -7, gx: -24 }], [0.68, { cx: -9, gx: -28, lk: 0.15, mo: 1 }], [0.8, { la: 34, le: -30, lr: 0.48, lk: 0.3, cx: 2, gx: 6, mo: 0 }], [0.95, { la: 40, le: -62, lr: 0.52, lk: 0.1, cx: 0, gx: 0 }]], TSIP = table(BASE, SIP), TSIPR = table(BASE, SIP.map(([t, k]) => [t, FLIP(k)]));
 const TCAST = table(BASE, CAST), THURL = table(BASE, HURL), TAIM = table(BASE, AIM);
 
 /* ---------- the joints, worked out from the hands and feet ---------- */
@@ -141,7 +193,7 @@ function reach(a, b, end, at, pole, bend) {
 
 export function makeMoves({ K, hero, heroes, P, look, legacy, calm }) {
   for (const o of [K.sword, K.axR, K.axL, K.bow]) o.userData.q = new T.Quaternion();
-  const cur = { ...BASE }, want = { ...BASE }, off = {}, tmp = { ...BASE }, tmp2 = { ...BASE }; let dtNow = 0, ouchA = 0, ouchS = 1, ouchW = 0, waitT = 0, coolWas = 0, dashN = 0, key = '', bt = 1, bT = 0.2, wasOld = false, oldW = 0, fight = 0, lull = 9, phase = 0, go = 0, shotT = 9, shotWas = 0, ax = 0, az = 0, edgeR = new T.Vector3(0, -0.4, 1), edgeL = new T.Vector3(0, -0.4, 1), turnWas = 0, first = true;
+  const cur = { ...BASE }, want = { ...BASE }, off = {}, tmp = { ...BASE }, tmp2 = { ...BASE }; let dtNow = 0, ouchA = 0, ouchS = 1, ouchW = 0, waitT = 0, coolWas = 0, dashN = 0, key = '', bt = 1, bT = 0.2, wasOld = false, oldW = 0, fight = 0, lull = 9, phase = 0, go = 0, shotT = 9, shotWas = 0, ax = 0, az = 0, edgeR = new T.Vector3(0, -0.4, 1), edgeL = new T.Vector3(0, -0.4, 1), turnWas = 0, first = true, melt = false, emoT = 0, emoN = 0, etWas = 0, rise = 0, sipU = 0, sipW = 0;
   const JOINTS = [K.body, K.chest, K.head, K.l.a, K.l.e, K.l.f, K.r.a, K.r.e, K.r.f, K.L.a, K.L.e, K.R.a, K.R.e, K.sword, K.axR, K.axL, K.bow], keep = JOINTS.map(() => new T.Quaternion()), rig = new T.Vector3(), rigK = new T.Vector3();
   const F = ['l', 'r'].map((n, i) => ({ n, s: i ? -1 : 1, x: 0, z: 0, y: 0, yaw: 0, pitch: 0, on: 1, x0: 0, z0: 0, yaw0: 0, T: 0.2, ox: 0, oy: 0, oz: 0, op: 0, ow: 0, gone: true }));
   const inv = new T.Quaternion(), hy = new T.Quaternion(), C = new T.Vector3(), tR = new T.Vector3(), tL = new T.Vector3(), dR = new T.Vector3(), dL = new T.Vector3(), pR = new T.Vector3(), pL = new T.Vector3(), pw = new T.Vector3(), lastR = new T.Vector3(), lastL = new T.Vector3(), sh = new T.Vector3(), tip = new T.Vector3();
@@ -161,13 +213,33 @@ export function makeMoves({ K, hero, heroes, P, look, legacy, calm }) {
     if (A.roll === undefined) A.roll = roll; A.roll += (roll - A.roll) * A.k; A.e.quaternion.multiply(q1.setFromAxisAngle(h, A.roll));
     if (W) { q0.copy(chestQ).multiply(A.a.quaternion).multiply(A.e.quaternion).invert(); m0.makeBasis(v1.crossVectors(v0.copy(dir).normalize(), v2.copy(edge).addScaledVector(v0, -edge.dot(v0)).normalize()), v0, v2); W.quaternion.copy(q0).multiply(q1.setFromRotationMatrix(m0)); }
   }
-  const ank = heroes.ankle;
+  /* ---------- nothing goes through the body. The trunk is an oval at every height, the head a ball, the thighs two rods; whatever is inside is pushed out the short way ---------- */
+  const nrm = new T.Vector3(), z0 = new T.Vector3(), z1 = new T.Vector3(), z2 = new T.Vector3(), z3 = new T.Vector3(), pe = new T.Vector3(), ph = new T.Vector3(), elb = new T.Vector3(), fist = new T.Vector3(), at2 = new T.Vector3(), at3 = new T.Vector3(), rawL = new T.Vector3(), offL = new T.Vector3(), pR2 = new T.Vector3(), headAt = new T.Vector3(), chestI = new T.Quaternion();
+  function inside(z, r) {   // z in hero space; how deep it is, and in nrm the way out
+    z3.copy(z).sub(chestP).applyQuaternion(chestI); const b = heroes.trunk(z3.y); if (!b[3]) { nrm.copy(z).sub(headAt); const l = nrm.length() || 1e-3; nrm.divideScalar(l); const h = 0.105 + r - l; const nx = z3.x, nz = z3.z - b[2] * 0.5, m = Math.hypot(nx, nz) || 1e-3, k = 0.1 + r - m; if (k <= h || z.y > headAt.y) return h; nrm.set(nx / m, 0, nz / m).applyQuaternion(chestQ); return k; }   /* above the shoulders: the head, and the neck with its scarf */
+    const pad = heroes.coat ? 0.035 : 0, w = b[0] + pad, d = b[1] + pad, x = z3.x, y = z3.z - b[2], e = Math.hypot(x / w, y / d) || 1e-3; nrm.set(x / w / w, 0, y / d / d); const g = nrm.length() || 1e-3; nrm.divideScalar(g).applyQuaternion(chestQ); return (1 - e) * e / g + r;
+  }
+  const legIn = (L, z, r) => { z0.copy(L.a.position).add(K.rig.position); z1.copy(L.e.position).applyQuaternion(L.a.quaternion); const u = clamp(z2.copy(z).sub(z0).dot(z1) / z1.lengthSq(), 0, 1); nrm.copy(z).sub(z0).addScaledVector(z1, -u); const l = nrm.length() || 1e-3; nrm.divideScalar(l); return r - l; };
+  /* a weapon held at `at` and pointing along `dir`, from lo to hi: it is turned in the hand and moved until it is clear */
+  function clearRod(at, dir, lo, hi, r, k) {
+    if (k < 0.01) return; const c = 7; for (let n = 0; n < 9; n++) { let worst = 0; const N = Math.ceil((hi - lo) / 0.09); for (let i = 0; i <= N; i++) { const y = mix(lo, hi, i / N); for (let j = 0; j < 3; j++) { ph.copy(at).addScaledVector(dir, y); const D_ = j === 0 ? inside(ph, r) : legIn(j === 1 ? K.l : K.r, ph, 0.075 + r); if (D_ <= 0.002) continue; worst = Math.max(worst, D_); const q = D_ * k * 0.8 / (1 + y * y * c); at.addScaledVector(nrm, q); dir.addScaledVector(nrm, q * y * c).normalize(); } } if (worst < 0.004) break; }
+  }
+  /* an arm: solved, looked at, and if the elbow or the hand is inside, both are moved out and it is solved again */
+  function armOut(A, s, at, pole, dir, edge, W, hold, hand = 1) {
+    const roll = A.roll; arm(A, s, at, pole, dir, edge, W, hold);
+    for (let n = 0; n < 5; n++) {
+      sh.copy(A.a.position).applyQuaternion(chestQ).add(chestP); q2.copy(chestQ).multiply(A.a.quaternion); elb.copy(A.e.position).applyQuaternion(q2).add(sh); fist.copy(A.hand.position).applyQuaternion(q2.multiply(A.e.quaternion)).add(elb); pe.set(0, 0, 0); tip.set(0, 0, 0); let worst = 0;
+      for (let i = 0; i < 9; i++) { const u = i < 3 ? 0.5 + i * 0.25 : (i - 3) / 5; if (i < 3) ph.lerpVectors(sh, elb, u); else ph.lerpVectors(elb, fist, u); const D_ = inside(ph, i < 3 ? 0.035 : 0.04); if (D_ <= 0.003) continue; worst = Math.max(worst, D_); const e = i < 3 ? 1 : 1 - u, h = i < 3 ? 0.45 : 0.45 + 0.55 * u; if (D_ * e > pe.length()) pe.copy(nrm).multiplyScalar(D_ * e); if (D_ * h > tip.length()) tip.copy(nrm).multiplyScalar(D_ * h); }
+      if (worst < 0.006) return; pole.normalize().addScaledVector(pe, 7); at.addScaledVector(tip, hand); A.roll = roll; arm(A, s, at, pole, dir, edge, W, hold);
+    }
+  }
+  const ank = heroes.ankle; let first2 = true;
   function leg(L, f, t) {   // f: ankle place in hero space, its turn and pitch
-    pw.set(f.hx, f.hy, f.hz).sub(K.rig.position).sub(L.a.position); const yw = f.hyaw * 0.75; v2.set(-Math.sin(yw) - f.s * 0.1, -0.05, -Math.cos(yw)); reach(L.a, L.e, L.f.position, pw, v2, 1);
-    e0.set(f.hpitch, f.hyaw, 0, 'YXZ'); q1.setFromEuler(e0); q0.copy(L.a.quaternion).multiply(L.e.quaternion).invert(); L.f.quaternion.copy(q0).multiply(q1); const a = 2 * Math.acos(clamp(Math.abs(L.f.quaternion.w), 0, 1)); if (a > 1.0) L.f.quaternion.slerp(q2.identity(), 1 - 1.0 / a);
+    pw.set(f.hx, f.hy, f.hz).sub(K.rig.position).sub(L.a.position); const yw = f.hyaw * 0.75; v2.set(-Math.sin(yw) - f.s * 0.1, -0.05, -Math.cos(yw)); if (cur.sit > 0.01) { const kn = (f.s > 0 ? cur.lkn : cur.rkn) * D; v2.lerp(v3.set(-f.s * Math.sin(kn), -Math.cos(kn), -0.25), cur.sit); } reach(L.a, L.e, L.f.position, pw, v2, 1);
+    e0.set(f.hpitch, f.hyaw, 0, 'YXZ'); q1.setFromEuler(e0); q0.copy(L.a.quaternion).multiply(L.e.quaternion).invert(); L.f.quaternion.copy(q0).multiply(q1); if (cur.sit > 0.01) L.f.quaternion.slerp(q2.identity(), cur.sit * soft((f.s > 0 ? cur.lkn : cur.rkn) / 60) * 0.75);   /* a folded leg's boot lies on its side */ const a = 2 * Math.acos(clamp(Math.abs(L.f.quaternion.w), 0, 1)); if (a > 1.0) L.f.quaternion.slerp(q2.identity(), 1 - 1.0 / a);
   }
   const api = {
-    get cast() { return key; }, F, cur, tables: { BLOW, TCAST, THURL, TAIM },
+    get cast() { return key; }, F, cur, tables: { BLOW, TCAST, THURL, TAIM, TEMOTE },
     /* true while the crystal gathers light, 0..1, and how long since it let go */
     glow: 0, since: 9,
     set(dt, near) {
@@ -176,44 +248,58 @@ export function makeMoves({ K, hero, heroes, P, look, legacy, calm }) {
       if (P.shot > shotWas) shotT = 0; else shotT += dt; shotWas = P.shot; const bow = P.weapon === 'bow', away = P.weapon === 'axes' && (P.throw > 0 || P.away || P.grab > 0 || P.gt > 0);
       lull = near || swing || P.draw > 0 || P.ouch > 0 || away ? 0 : lull + dt; fight += (soft((P.camp ? 3.2 : 14) - lull) - fight) * (1 - Math.exp(-5 * dt));
       /* which move is on */
-      const dashing = P.cool > 0.29 && !swing && !P.emote && (dash || sp < 2.6 || 0.75 - P.cool < 0.27), old = P.down || P.emote; let mode, T_ = 0.2;
-      if (P.down) mode = 'down'; else if (swing) { mode = 'cut' + P.cut; T_ = P.hit ? 0.1 : 0.1; } else if (P.emote) mode = 'emote'; else if (dashing && P.draw <= 0) { mode = 'dash' + (P.cool > coolWas ? ++dashN : dashN); T_ = 0.075; } coolWas = P.cool; if (mode) ; else if (bow && P.draw > 0) { mode = 'draw'; T_ = 0.12; } else if (bow && P.rod && shotT < 0.62 && sp < 2.8) { mode = 'hurl'; T_ = 0.05; } else if (bow && !P.rod && (P.shot > 0 || shotT < 0.34 && sp < 2.8)) { mode = 'shot'; T_ = 0.1; } else if (away) { mode = P.throw > 0 ? 'throw' : 'wait'; T_ = P.throw > 0 ? 0.07 : 0.12; } else { mode = 'free'; T_ = key.startsWith('cut') ? (sp > 1 ? 0.24 : 0.36) : key.startsWith('dash') ? 0.18 : 0.26; }
-      const change = mode !== key; if (change) { key = mode; }
+      const dashing = P.cool > 0.29 && !swing && !P.emote && (dash || sp < 2.6 || 0.75 - P.cool < 0.27), old = P.down; let mode, T_ = 0.2; const was = key;
+      if (P.emote) { if (P.et < etWas || !was.startsWith('emote')) { if (P.emote !== 'sit' || was !== 'emotesit' + emoN) { emoN++; emoT = 0; } } else emoT += dt; etWas = P.et; if (P.emote !== 'sit') emoT = P.et; } else etWas = 0;
+      if (P.down) mode = 'down'; else if (swing) { mode = 'cut' + P.cut; T_ = P.hit ? 0.1 : 0.1; } else if (P.emote) { mode = 'emote' + P.emote + emoN; T_ = 0.24; } else if (dashing && P.draw <= 0) { mode = 'dash' + (P.cool > coolWas ? ++dashN : dashN); T_ = 0.075; } coolWas = P.cool; if (mode) ; else if (bow && P.draw > 0) { mode = 'draw'; T_ = 0.12; } else if (bow && P.rod && shotT < 0.62 && sp < 2.8) { mode = 'hurl'; T_ = 0.05; } else if (bow && !P.rod && (P.shot > 0 || shotT < 0.34 && sp < 2.8)) { mode = 'shot'; T_ = 0.1; } else if (away) { mode = P.throw > 0 ? 'throw' : 'wait'; T_ = P.throw > 0 ? 0.07 : 0.12; } else { mode = 'free'; T_ = key.startsWith('cut') ? (sp > 1 ? 0.24 : 0.36) : key.startsWith('dash') ? 0.18 : 0.26; }
+      const change = mode !== key; if (change) { key = mode; melt = was.startsWith('emote'); if (was.startsWith('emote')) { const low = cur.sit > 0.3; T_ = Math.max(T_, key.startsWith('emote') || key === 'free' ? (low ? 0.75 : 0.34) : low ? 0.2 : 0); rise = low ? T_ : 0; } else rise = 0; }
       /* walking: the ground carries each planted foot back exactly as fast as the hero goes forward */
       go += ((sp > 0.3 && !swing && !dash ? 1 : 0) - go) * (1 - Math.exp(-14 * dt)); const R = soft((sp - 1.7) / 1.7), slow = P.draw > 0 || away ? 0.8 : 1, stride = mix(1.22, 2.35, R) * slow, duty = mix(0.6, 0.4, R); if (sp > 0.3) phase = (phase + sp * dt / stride) % 1;
       const vx = sp > 0.05 ? (P.vx * cf - P.vz * sf) / sp : 0, vz = sp > 0.05 ? (P.vx * sf + P.vz * cf) / sp : 1;
       const k = 1 - Math.exp(-9 * dt); ax += (clamp((P.ax * cf - P.az * sf) / 14, -1, 1) - ax) * k; az += (clamp((P.ax * sf + P.az * cf) / 14, -1, 1) - az) * k;
-      if (old) { api.glow += (0 - api.glow) * k; legacy(dt, false); settle(dt, true); return; }
+      if (old) { api.glow += (0 - api.glow) * k; legacy(dt); cur.turn = wrap(cur.turn) * Math.exp(-9 * dt); hero.rotation.y += cur.turn * D; settle(dt, true); return; }
       const t = want; Object.assign(t, BASE);
       free(t, w, sp, R, vx, vz, duty, dt);
       if (key.startsWith('cut')) read(BLOW[w][Math.min(P.hit, BLOW[w].length - 1)], q, t);
       else if (key.startsWith('dash')) { read(TDASH[w], 0.75 - P.cool, tmp); Object.assign(t, tmp); }
+      else if (key.startsWith('emote')) emoting(t, w);
       else if (key === 'draw' || key === 'shot') { if (P.rod) read(TCAST, P.draw, tmp); else { read(TAIM, key === 'draw' ? P.draw : 0.7, tmp); if (key === 'shot') { const s = soft(shotT / 0.12), e = soft((shotT - 0.16) / 0.18); tmp.pull = 0; tmp.ra = mix(-46, -98, s); tmp.re = 6; tmp.rr = mix(0.36, 0.5, s); tmp.rk = 1; tmp.cx -= 4 * s * (1 - e); tmp.lda -= 14 * s; tmp.lde -= 26 * s; tmp.le -= 5 * s; tmp.free = s; } } upper(t, tmp, sp); }
       else if (key === 'hurl') { read(THURL, shotT, tmp); upper(t, tmp, sp); }
       else if (key === 'throw' || key === 'wait') toss(t, sp);
+      sipping(t, bow, dt);
       if (P.ouch > ouchW + 0.05) ouchS = -ouchS; ouchW = P.ouch; ouchA += ((P.ouch > 0 ? soft(P.ouch / 0.2) : 0) - ouchA) * (1 - Math.exp(-32 * dt)); if (ouchA > 0.01) { const a = ouchA; const y = ouchS * a; t.bx -= 20 * a; t.cx -= 22 * a; t.by += 14 * y; t.cy += 24 * y; t.bz += 7 * y; t.gx += 18 * a; t.gy += 26 * y; t.pz -= 0.16 * a; t.px -= 0.05 * y; t.py -= 0.1 * a; t.rr -= 0.05 * a; t.ra -= 30 * a; t.re += 14 * a; t.la += 30 * a; t.le += 18 * a; }
       /* leaning into starts, stops and turns */
       if (!swing && !key.startsWith('dash')) { t.bx += az * 7; t.bz -= ax * 7; t.pz += az * 0.035; t.px += ax * 0.03; }
-      if (change) { for (const n of NAMES) { let d = cur[n] - want[n]; if (ANG.has(n)) d = wrap(d); off[n] = n === 'turn' ? 0 : wasOld ? 0 : d; } bt = 0; bT = T_; if (first) { bt = bT; first = false; } }
-      bt += dt; const u = clamp(bt / bT, 0, 1), left = (1 - u) ** 2 * (1 + u * 0.6); for (const n of NAMES) cur[n] = want[n] + (off[n] || 0) * left;
+      if (change) { for (const n of NAMES) { let d = cur[n] - want[n]; if (ANG.has(n)) d = wrap(d); off[n] = n === 'turn' && !was.startsWith('emote') ? 0 : wasOld ? 0 : /^(turn|[lr]fa|[lr]de)$/.test(n) ? wrap(d) : d; } bt = 0; bT = T_; if (first) { bt = bT; first = false; } }
+      bt += dt; const u = clamp(bt / bT, 0, 1), left = (1 - u) ** 2 * (1 + u * 0.6); const calmly = /^(free|dash|wait)/.test(key); for (const n of NAMES) { let l = left; if (calmly && SWING.has(n)) { const v = clamp(bt / Math.max(bT, Math.abs(off[n] || 0) / 560), 0, 1); l = (1 - v) ** 2 * (1 + 2 * v); } cur[n] = want[n] + (off[n] || 0) * l; }   /* a long blade is carried round to its new place, never flicked there */
+      if (rise > 0 && bt < rise) { const b = Math.sin(PI * u); cur.bx += 26 * b; cur.cx += 10 * b; }   /* getting up off the ground: the weight goes forward over the feet first */
+      if (bow && P.rod && cur.two > 0) { const over = -30 - cur.by - cur.cy; if (over > 0) cur.cy += over * cur.two; }   /* both hands on the staff: the chest stays turned to the front enough for the far arm to reach round it */
       /* put the body there */
       const r = heroes.ratio / 1.08; K.rig.position.set(cur.px, cur.py, cur.pz); trunk(cur); hero.rotation.set(0, P.face + cur.turn * D, 0);
       feet(dt, sp, R, stride, duty, vx, vz, w); drop(); trunk(cur);
       C.set(0, 0.3, 0).applyQuaternion(chestQ).add(chestP); C.x *= 0.5;
       ball(tR, cur.ra, cur.re, cur.rr * r).add(C); ball(tL, cur.la, cur.le, cur.lr * r).add(C); ball(dR, cur.rda, cur.rde, 1); ball(dL, cur.lda, cur.lde, 1);
       const up = (at, dir, L, pad) => { const lim = Math.min(0.9, (pad - at.y) / L); if (dir.y < lim) { const h = Math.hypot(dir.x, dir.z) || 1e-3, m = Math.sqrt(1 - lim * lim) / h; dir.set(dir.x * m, lim, dir.z * m); } }; if (P.weapon === 'sword') up(tR, dR, 1.0, 0.05); else if (P.weapon === 'axes') { up(tR, dR, 0.72, 0.2); up(tL, dL, 0.72, 0.2); } else if (P.rod) up(tL, dL, 1.1, 0.16);   /* nothing goes into the ground */
-      const pole = (o, s, at, lift, el) => { const up = soft((at.y - C.y + 0.05) / 0.35); o.set(s * mix(mix(0.45, 1, lift), 1, up), mix(-0.8, 0, Math.max(lift * 0.75, up * 0.8)), mix(-0.65, -0.1, up)); }; pole(pR, -1, tR, cur.rk); pole(pL, 1, tL, cur.lk);
+      if (bow && key.startsWith('emote')) { const lo = P.rod ? 0.95 : 0.66, m = (tL.y - 0.03) / lo; if (dL.y > m && m < 1) { const h = Math.hypot(dL.x, dL.z) || 1e-3, k = Math.sqrt(1 - m * m) / h; dL.set(dL.x * k, m, dL.z * k); } }
+      if (cur.mo > 0.001) { v0.set(0, 0.035, 0.135).applyQuaternion(K.head.quaternion).add(K.head.position).applyQuaternion(chestQ).add(chestP); v0.add(v1.set((bow ? -1 : 1) * 0.035, -0.035, 0.125).applyQuaternion(chestQ)); (bow ? tR : tL).lerp(v0, cur.mo); }   /* the flask finds the mouth wherever the head is */
+      chestI.copy(chestQ).invert(); headAt.set(0, 0.13, 0.02).applyQuaternion(K.head.quaternion).add(K.head.position).applyQuaternion(chestQ).add(chestP);
+      if (P.weapon === 'sword') clearRod(tR, dR, -0.14, 0.9, 0.02, 1); else if (P.weapon === 'axes') { if (!P.away) clearRod(tR, dR, -0.14, 0.56, 0.03, 1); clearRod(tL, dL, -0.14, 0.56, 0.03, 1); } else if (P.rod) clearRod(tL, dL, -0.75, 0.98, 0.035, 1); else clearRod(tL, dL, -0.6, 0.6, 0.03, 1 - soft(cur.pull * 4));
+      const pole = (o, s, at, lift, el) => { const up = soft((at.y - C.y + 0.05) / 0.35) * (at === (bow ? tR : tL) ? 1 - 0.8 * cur.mo : 1); o.set(s * mix(mix(0.45, 1, lift), 1, up), mix(-0.8, 0, Math.max(lift * 0.75, up * 0.8)), mix(-0.65, -0.1, up)); }; pole(pR, -1, tR, cur.rk); pole(pL, 1, tL, cur.lk);
       /* a blade's edge leads the way the blade is going; at rest it hangs towards the ground ahead */
       const lead = (edge, at, dir, last) => { tip.copy(at).addScaledVector(dir, 0.6); if (dt > 0) { v0.copy(tip).sub(last).divideScalar(dt); const m = v0.length(); last.copy(tip); v1.set(0, -0.75, 0.65); if (m > 0.01) v1.lerp(v0.divideScalar(m), soft((m - 1.5) / 4)); edge.lerp(v1, 1 - Math.exp(-(swing ? 60 : 12) * dt)); if (edge.lengthSq() < 0.01) edge.set(0, -0.7, 0.7); edge.normalize(); } else last.copy(tip); };
       lead(edgeR, tR, dR, lastR); K.L.k = K.R.k = 1 - Math.exp(-30 * dt); let W2;
-      if (bow) { const c = cur.cant * D; W2 = v2.set(0, 0, 1); if (!P.rod) { /* the bow's back faces where the arrow goes */ e0.set(0, 0, 0); W2 = tip.set(-Math.sin(cur.by * 0 * D), 0, 1); dL.x += Math.sin(-c) * (1 - Math.min(1, Math.abs(90 - cur.lde) / 60)); dL.normalize(); } else W2 = tip.set(0, 0, 1); edgeL.copy(W2); } else lead(edgeL, tL, dL, lastL);
-      if (bow || P.weapon === 'axes') arm(K.L, 1, tL, pL, dL, edgeL, bow ? K.bow : K.axL, 1); else arm(K.L, 1, tL, pL, dL.set(0, 0, 1), edgeL, null, 0.4);
+      if (bow) { const c = cur.cant * D; W2 = v2.set(0, 0, 1); if (!P.rod) { /* the bow's back faces where the arrow goes */ e0.set(0, 0, 0); W2 = tip.set(-Math.sin(cur.by * 0 * D), 0, 1); dL.x += Math.sin(-c) * (1 - Math.min(1, Math.abs(90 - cur.lde) / 60)); dL.normalize(); } else W2 = tip.set(0, key.startsWith('emotetwirl') ? bump(emoT, 0.2, 1.4, 0.2) * 3 : 0, 1).normalize(); edgeL.copy(W2); } else lead(edgeL, tL, dL, lastL);
+      if (bow || P.weapon === 'axes') armOut(K.L, 1, tL, pL, dL, edgeL, bow ? K.bow : K.axL, 1); else armOut(K.L, 1, tL, pL, dL.set(0, 0, 1), edgeL, null, 0.4);
       let hold = 0.5; if (bow && P.rod && cur.two > 0.01) {   // the right hand goes to the staff itself
-        v0.copy(K.L.hand.position).applyQuaternion(K.L.e.quaternion).add(K.L.e.position).applyQuaternion(K.L.a.quaternion).add(K.L.a.position).applyQuaternion(chestQ).add(chestP); v0.addScaledVector(dL, cur.at);
-        if (cur.two > 0.5) for (let n = 0; n < 3; n++) { const most = (K.R.e.position.length() + K.R.hand.position.length()) * 0.965; sh.copy(K.R.a.position).applyQuaternion(chestQ).add(chestP).sub(v0); const gap = sh.length() - most; if (gap < 0.003) break; tL.addScaledVector(sh.normalize(), gap); arm(K.L, 1, tL, pL, dL, edgeL, K.bow, 1); v0.copy(K.L.hand.position).applyQuaternion(K.L.e.quaternion).add(K.L.e.position).applyQuaternion(K.L.a.quaternion).add(K.L.a.position).applyQuaternion(chestQ).add(chestP).addScaledVector(dL, cur.at); }   /* too far for the second hand: the whole staff comes nearer */
+        rawL.copy(tL);
+        const grip = () => v0.copy(K.L.hand.position).applyQuaternion(K.L.e.quaternion).add(K.L.e.position).applyQuaternion(K.L.a.quaternion).add(K.L.a.position).applyQuaternion(chestQ).add(chestP).addScaledVector(dL, cur.at); grip();
+        if (cur.two > 0.5) for (let n = 0; n < 4; n++) { const most = (K.R.e.position.length() + K.R.hand.position.length()) * 0.965; sh.copy(K.R.a.position).applyQuaternion(chestQ).add(chestP).sub(v0); const gap = sh.length() - most; let moved = false; if (gap > 0.003) { tL.addScaledVector(sh.normalize(), gap); moved = true; }   /* too far for the second hand: the whole staff comes nearer */
+          else { at2.copy(v0); at3.copy(v0); pR2.copy(pR); armOut(K.R, -1, at2, pR2, dL, edgeR, null, 1); at2.sub(at3); if (at2.length() > 0.006) { tL.add(at2); moved = true; } }   /* the second arm would go through the chest: the whole staff is held further out */
+          if (!moved) break; clearRod(tL, dL, -0.75, 0.98, 0.035, 1); armOut(K.L, 1, tL, pL, dL, edgeL, K.bow, 1); grip(); }
+        { at3.copy(tL).sub(rawL); const l = at3.sub(offL).length(), m = first2 ? 9 : 5 * dt + 0.004; if (l > m) at3.multiplyScalar(m / l); offL.add(at3); first2 = false; tL.copy(rawL).add(offL); arm(K.L, 1, tL, pL, dL, edgeL, K.bow, 1); }   /* it is moved out of the way at the speed of a hand, never in one jump */
+        grip();
         tR.lerp(v0, cur.two); dR.lerp(dL, cur.two).normalize(); hold = 1; }
       else if (bow && !P.rod && cur.pull > 0.01) { v0.copy(K.L.hand.position).applyQuaternion(K.L.e.quaternion).add(K.L.e.position).applyQuaternion(K.L.a.quaternion).add(K.L.a.position).applyQuaternion(chestQ).add(chestP); v0.z -= 0.127 + 0.40 * cur.pull; v0.y += 0.005; tR.lerp(v0, soft(cur.pull * 9)); dR.set(0.5, 0.8, 0); }
-      const rw = P.weapon === 'sword' ? K.sword : P.weapon === 'axes' ? K.axR : null; arm(K.R, -1, tR, pR, dR, edgeR, rw, rw ? 1 : hold);
+      const rw = P.weapon === 'sword' ? K.sword : P.weapon === 'axes' ? K.axR : null; if (bow && !P.rod && cur.pull > 0.01) pR.lerp(v0.set(-1, 0.4, -0.2), soft(cur.pull * 6)); armOut(K.R, -1, tR, pR, dR, edgeR, rw, rw ? 1 : hold, bow && (cur.pull > 0.1 || P.rod && cur.two > 0.5) ? 0 : 1);
       settle(dt, false);
       { const g = P.rod && P.draw > 0 ? 0.35 + 0.65 * soft((P.draw - 0.05) / 0.62) : key === 'hurl' ? Math.max(0, 1 - shotT * 3.2) : 0; api.glow += (g - api.glow) * (1 - Math.exp(-(g > api.glow ? 18 : 12) * dt)); api.since = shotT; }
     },
@@ -238,6 +324,17 @@ export function makeMoves({ K, hero, heroes, P, look, legacy, calm }) {
   }
   /* a move of the arms and chest, over legs that may still be walking */
   function upper(t, m, sp) { const k = go * soft((sp - 0.3) / 1.2); for (const n of NAMES) { const legs = /^(px|py|pz)$/.test(n); if (/f[xyz]$/.test(n)) { t[n] = m[n]; continue; } t[n] = legs ? mix(m[n], t[n] + (m[n]) * 0.4, k) : n === 'by' ? mix(m.by, m.by * 0.6, k) : n === 'cy' ? mix(m.cy, m.cy + m.by * 0.4, k) : m[n]; } }
+  /* an emote: the whole body, from its own table; sitting goes on for as long as it likes, breathing and looking about */
+  function emoting(t, w) {
+    read(TEMOTE[P.emote + w], emoT, t); if (calm) return; const b = Math.sin(P.t * 1.7); t.cx += b * 1.4; if (P.emote !== 'sit') return;
+    const k = soft((emoT - 1.6) / 1.2), u = (emoT - 1.6) % 12, n = Math.floor((emoT - 1.6) / 12) % 2 ? -1 : 1, l = bump(u, 0.8, 4.2, 0.9), r = bump(u, 4.4, 7.6, 1.1), sky = bump(u, 8.4, 11.2, 0.9); if (k <= 0) return;
+    t.cx += k * (b * 1.6 - sky * 8); t.gy += k * n * (l * 46 - r * 42); t.cy += k * n * (l * 9 - r * 8); t.gx += k * (l * 3 + r * 6 - sky * 24); t.cz += k * Math.sin(P.t * 0.5) * 1.6; t.re += k * (b * 1.2 + sky * 5); t.le += k * b * 1.4; t.rda += k * r * 12; t.rde += k * Math.sin(P.t * 0.9) * 3;
+  }
+  /* drinking: the hand, chest and head go over to the flask and back; the legs and the other arm carry on */
+  function sipping(t, bow, dt) {
+    const on = P.sip > 0; if (on) sipU = 0.95 - P.sip; sipW = on ? soft(sipU / 0.12) * soft((0.95 - sipU) / 0.16) : sipW * Math.exp(-16 * dt); if (sipW < 0.004) return;
+    read(bow ? TSIPR : TSIP, sipU, tmp); for (const n of bow ? ['ra', 're', 'rr', 'rk'] : ['la', 'le', 'lr', 'lk']) t[n] = mix(t[n], tmp[n], sipW); if (bow) t.two *= 1 - sipW; t.mo = tmp.mo * sipW; t.cx += tmp.cx * sipW; t.gx = mix(t.gx, tmp.gx, sipW); t.gy *= 1 - sipW; t.cy *= 1 - sipW * 0.4;
+  }
   function toss(t, sp) {   // the left axe comes up as a guard while the right arm throws, waits open-handed and catches
     const w = 1 - P.throw / 0.2, whip = P.throw > 0 ? soft((w - 0.4) / 0.4) : 1, a = soft(w / 0.45), g = soft(P.grab / 0.2), h = soft(P.block / 0.3); Object.assign(tmp, A0, { la: 14 - h * 8, le: -8 - h * 6, lr: 0.5 - h * 0.08, lda: -62, lde: 48 + h * 20, lk: 0.7, by: 0, cy: 0, bx: 8, cx: 6, py: -0.12, lfx: 0.17, lfz: 0.32, lfy: 4, rfx: -0.18, rfz: -0.24, rfy: -44 });
     const back = { by: -30 * a, cy: -40 * a, cx: 6 - 12 * a, ra: mix(-46, -60, a), re: mix(-42, 44, a), rr: 0.5, rda: -10, rde: mix(48, 142, a), rk: 0.8, pz: -0.05 * a }, thrown = { by: 12, cy: 16, cx: 9, pz: 0.09, ra: -16, re: mix(-2, -20, g), rr: mix(0.68, 0.5, g), rda: 0, rde: mix(30, 70, g), rk: 0.3 };
@@ -247,9 +344,10 @@ export function makeMoves({ K, hero, heroes, P, look, legacy, calm }) {
   /* ---------- feet ---------- */
   const toHero = (f, x, z) => { const a = P.face + cur.turn * D, s = Math.sin(a), c = Math.cos(a), k = hero.scale.x, dx = (x - P.x) / k, dz = (z - P.z) / k; f.hx = dx * c - dz * s; f.hz = dx * s + dz * c; };
   function feet(dt, sp, R, stride, duty, vx, vz) {
-    const a = P.face + cur.turn * D, s = Math.sin(a), c = Math.cos(a), k = hero.scale.x, spin = cur.heel > 0.02 || Math.abs(cur.turn % 360) > 1, walking = go > 0.5 && !key.startsWith('cut') && !key.startsWith('dash'), AY = heroes.ankle[1];
+    const a = P.face + cur.turn * D, s = Math.sin(a), c = Math.cos(a), k = hero.scale.x, spin = cur.heel > 0.02 || Math.abs(wrap(cur.turn)) > 1 && !melt, walking = go > 0.5 && !key.startsWith('cut') && !key.startsWith('dash'), AY = heroes.ankle[1];
     F.forEach((f, i) => {
       const L = i ? 'r' : 'l', ix = cur[L + 'fx'], iz = cur[L + 'fz'], iy = cur[L + 'fy'] * D; let x, y, z, yaw, pitch, m;
+      if (key.startsWith('emote')) { m = 4; const h = (cur[L + 'fa'] - cur.turn) * D, ch = Math.cos(h), sh_ = Math.sin(h); x = ix * ch + iz * sh_; z = -ix * sh_ + iz * ch; yaw = iy + h; pitch = cur[L + 'fp']; y = AY + cur[L + 'fh'] + Math.max(0, Math.sin(pitch)) * 0.13 * (cur[L + 'fh'] < 0.1 ? 1 : 0.4); } else
       if (key.startsWith('dash')) { m = 3; x = ix; z = iz; yaw = iy; pitch = cur[L + 'fp']; y = AY + cur[L + 'fh'] + Math.max(0, Math.sin(pitch)) * 0.13 * (cur[L + 'fh'] < 0.1 ? 1 : 0.3); } else
       if (spin) { m = 2; x = ix; z = iz; yaw = iy; pitch = cur.heel * (i ? 0.7 : 0.35); y = AY + Math.max(0, cur.py) * 1.0 + cur.heel * (i ? 0.07 : 0.03) + (cur.py > 0 ? 0.05 : 0); }
       else if (walking) { m = 1; const p = (phase + i * 0.5) % 1, ha = duty * stride / 2 / k, wd = mix(0.1, 0.055, R) + Math.abs(vx) * 0.05; let along, up = 0; pitch = 0;
@@ -270,10 +368,10 @@ export function makeMoves({ K, hero, heroes, P, look, legacy, calm }) {
     let low = K.rig.position.y; for (const [i, L] of [K.l, K.r].entries()) { const f = F[i], M = (L.e.position.length() + L.f.position.length()) * 0.985, dx = f.hx - L.a.position.x - K.rig.position.x, dz = f.hz - L.a.position.z - K.rig.position.z, h = Math.sqrt(Math.max(0.05, M * M - dx * dx - dz * dz)); low = Math.min(low, f.hy + h - L.a.position.y); }
     K.rig.position.y = Math.max(low, K.rig.position.y - 0.16); leg(K.l, F[0]); leg(K.r, F[1]);
   }
-  /* between the old joint-by-joint moves (dash, emotes, falling) and these, the joints themselves are blended */
+  /* between the old joint-by-joint moves (only falling is left) and these, the joints themselves are blended */
   function settle(dt, old) {
     if (old !== wasOld) { oldW = 1; JOINTS.forEach((o, i) => keep[i].copy(o.userData.last || o.quaternion)); rigK.copy(rig); wasOld = old; if (old) { for (const f of F) { f.m = undefined; f.gone = true; } } }
-    if (oldW > 0) { oldW = Math.max(0, oldW - dt / (old ? 0.1 : 0.2)); const w = oldW * oldW * (3 - 2 * oldW); JOINTS.forEach((o, i) => o.quaternion.slerp(keep[i], w)); K.rig.position.lerp(rigK, w); }
+    if (oldW > 0) { oldW = Math.max(0, oldW - dt / (old ? (cur.sit > 0.3 ? 0.4 : 0.1) : 0.2)); const w = oldW * oldW * (3 - 2 * oldW); JOINTS.forEach((o, i) => o.quaternion.slerp(keep[i], w)); K.rig.position.lerp(rigK, w); }
     JOINTS.forEach(o => (o.userData.last || (o.userData.last = new T.Quaternion())).copy(o.quaternion)); rig.copy(K.rig.position);
   }
   return api;

@@ -165,9 +165,10 @@ export function makeHeroes(K, hero, scene) {
     /* what hangs down the back stays outside this body */
     const cy = M.PIVOT.chest[1], cz = M.PIVOT.chest[2], C = M.TRUNK, hip = who ? [[640, 868, 1050, 122], [700, 868, 1068, 142], [780, 880, 1060, 146], [900, 900, 1050, 150]] : [[650, 876, 1090, 142], [730, 888, 1098, 152], [830, 900, 1085, 158], [900, 905, 1070, 160]], T2 = [...C.slice(0, -2), ...hip], scarf = y => 22 * step(who ? 330 : 350, who ? 290 : 310, y);
     const body = y => { const py = M.GROUND - (y + cy) / U; let k = 0; while (k < T2.length - 2 && T2[k + 1][0] < py) k++; const a = T2[k], b = T2[k + 1], f = clamp((py - a[0]) / (b[0] - a[0])), F = mix(a[1], b[1], f), B = mix(a[2], b[2], f) + scarf(py), w = mix(a[3], b[3], f) + scarf(py); return [w * U, (B - F) / 2 * U, (M.MID - (F + B) / 2) * U - cz]; };
+    const trunk = y => { const py = M.GROUND - (y + cy) / U; let k = 0; while (k < T2.length - 2 && T2[k + 1][0] < py) k++; const a = T2[k], b = T2[k + 1], f = clamp((py - a[0]) / (b[0] - a[0])), F = mix(a[1], b[1], f), B = mix(a[2], b[2], f); return [mix(a[3], b[3], f) * U, (B - F) / 2 * U, (M.MID - (F + B) / 2) * U - cz, py < T2[0][0] ? 0 : 1]; };
     const tl = M.TAIL, y0 = tl.y0 + (who ? 16 : 26), pins = Array.from({ length: 7 }, (_, i) => { const x = mix(tl.x1 + (who ? 0 : 8), tl.x0 + (who ? 2 : -10), i / 6), y = (M.GROUND - y0) * U - cy, b = body(y), z = b[2] - (b[1] + 0.004) * Math.sqrt(Math.max(0.05, 1 - (x * U / (b[0] + 0.02)) ** 2)) + (i % 2 ? 0.008 : -0.004); return new T.Vector3(x * U, y, z); }), tt = picture(TAILS[who]);
     const tail = new Tail(tt, scene, pins, (tl.y1 - y0) * U, [(tl.x1 - tl.x0 + (who ? 0 : 20)) * U, (who ? 118 : 146) * U], body, who, dye), braid = who ? new Braid(scene, body) : null; all.push(tail.mat); if (braid) all.push(braid.mat);
-    return { M, groups, joints, dye, all, tail, braid, mm, kit: kit(M, joints) };
+    return { M, groups, joints, dye, all, tail, braid, mm, trunk, kit: kit(M, joints) };
   }
   H.use = (who, tint) => {
     const s = set[who] || (set[who] = build(who)), P = s.M.PIVOT, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], put = (o, a, m = 1) => o.position.set(a[0] * m, a[1], a[2]);
@@ -176,7 +177,8 @@ export function makeHeroes(K, hero, scene) {
     for (const o of [K.head, K.chest, K.body]) o.scale.setScalar(1); hero.scale.setScalar(SIZE); H.ratio = P.leg[1] / 0.794; H.sole = s.M.SOLE;
     s.dye.a.value = tint === 0xffffff ? 0 : 0.92; s.dye.c.value.setHex(tint); lit = s.all;
   };
-  H.wear = w => { const s = set[now]; if (s) s.kit.wear(w, { grips: [s.mm.fore], boots: [s.mm.shin], coat: [s.mm.rest] }); };
+  H.trunk = y => set[now].trunk(y);   /* half width, half depth, middle: the trunk and hips at a height, seen from the chest */
+  H.coat = false; H.wear = w => { const s = set[now]; H.coat = (w.coat ?? -1) >= 0; if (s) s.kit.wear(w, { grips: [s.mm.fore], boots: [s.mm.shin], coat: [s.mm.rest] }); };
   H.hurt = r => { for (const m of lit) { m.emissive.setRGB(1, 1 - r * 0.7, 1 - r * 0.8); m.emissiveIntensity = (m.emissiveMap ? 0.07 : 0) + r * (m.emissiveMap ? 0.9 : 0.25); } };
   H.step = (dt, t) => { const s = set[now]; if (!s) return; const vis = hero.visible; s.tail.mesh.visible = vis; if (s.braid) s.braid.mesh.visible = vis; s.tail.step(dt, K.chest, hero.scale.x); if (s.braid) s.braid.step(dt, K.head, K.chest, hero.scale.x); s.kit.glow(t); };
   H.fresh = () => { for (const s of set) if (s) { s.tail.fresh = true; if (s.braid) s.braid.fresh = true; } };
