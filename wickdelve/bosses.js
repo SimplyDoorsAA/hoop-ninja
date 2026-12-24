@@ -1,8 +1,9 @@
 /* The guardians: one waits on every fifth floor. Each faces +z, like the hero.
-   Mother Mire: a huge Mudling. Lobs mud at marked circles, slams a wide ring, and splits off Mudlings as she weakens.
+   Mother Mire: a huge Mudling. Lobs mud at marked circles, slams a wide ring, and splits off Rot Ghouls as she weakens.
    Wick Warden: a lantern-headed keeper. Spinning fire spokes (right next to it is safe), ember rings to dash through, and a warned charge.
    Rules are in step(), movement of the parts is in pose(). */
 import * as T from './three.module.min.js';
+import { horror } from './gore.js';
 import { Shape, C, lerp, turnTo } from './monster.js';
 import { Mob, Mudling, MUD } from './monsters2.js';
 let ringGeo = null;
@@ -29,7 +30,7 @@ export class MotherMire extends Mudling {
     else if (s === 'lob') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 1.1 : 1.9; } }
     else {
       this.face += clamp(off, -1.6 * dt, 1.6 * dt); if (d > this.r + 0.9 && this.reel <= 0 && !w.calmDown) go = MIRE.walk * (mad ? 1.35 : 1);
-      const part = this.hp / this.top; if (this.split < 2 && part < (this.split ? 0.34 : 0.67)) { this.split++; for (const sd of [1, -1]) w.summon('mud', this.x + Math.cos(this.face) * sd * 1.9, this.z - Math.sin(this.face) * sd * 1.9); w.tell(this.split > 1 ? 'Mother Mire is furious!' : 'Mother Mire splits off Mudlings!'); }
+      const part = this.hp / this.top; if (this.split < 2 && part < (this.split ? 0.34 : 0.67)) { this.split++; for (const sd of [1, -1]) w.summon('mud', this.x + Math.cos(this.face) * sd * 1.9, this.z - Math.sin(this.face) * sd * 1.9); w.tell(this.split > 1 ? 'Mother Mire is furious!' : 'Mother Mire splits off Rot Ghouls!'); }
       if (!w.calmDown && this.cd <= 0) {
         if (d < MIRE.near && this.turn % 2 === 0) { this.set('lift', MIRE.lift); this.turn++; }
         else if (w.inView(this)) { this.set('lob', 0.7); this.turn++; this.blobs.forEach((b, i) => { const a = Math.random() * PI * 2, r = i ? 1.6 + Math.random() * 2.2 : 0; b.x = clamp(P.x + Math.sin(a) * r, -9.5, 9.5); b.z = clamp(P.z + Math.cos(a) * r, -6.5, 6.5); b.t = b.t0 = MIRE.lobT + i * 0.22; b.x0 = this.x; b.z0 = this.z; }); }
@@ -94,7 +95,7 @@ export class WickWarden extends Mob {
     else if (s === 'rest') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 0.7 : 1.3; } }
     else {
       this.face += clamp(off, -2.4 * dt, 2.4 * dt); if (d > 3 && this.reel <= 0 && !w.calmDown) go = WARDEN.walk;
-      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('moth', this.x + sd * 2, this.z); w.tell('The Wick Warden calls its moths!'); }
+      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('moth', this.x + sd * 2, this.z); w.tell('The Wick Warden calls its Grave Moths!'); }
       if (!w.calmDown && this.cd <= 0 && w.inView(this)) { const n = this.turn++ % 4; this.again = false;
         if (n === 0) { this.set('ring', 0.8); this.done = false; } else if (n === 1) { this.set('warn', WARDEN.spokeWarn); this.dir = -this.dir; this.sa = Math.atan2(P.x - this.x, P.z - this.z) + PI / 4; } else if (n === 2) { this.set('wind', WARDEN.wind); } else { this.set('ring', 0.8); this.done = false; } }
     }
@@ -109,7 +110,7 @@ export class WickWarden extends Mob {
     if (s === 'wind') { pitch = -0.2 * soft(q); fire = 1 + q; y = 0.05; }
     if (s === 'charge') { pitch = 0.5; rate = 30; }
     if (s === 'rest') { pitch = 0.3; fire = 0.45; y = -0.02; }
-    if (s === 'die') { const a = soft((1.5 - this.st) / 0.6); sy = 1 - 0.7 * a; fire = 1 - a; pitch = 0.4 * a; }
+    if (s === 'die') { const a = soft((1.5 - this.st) / 0.6); sy = 1 - 0.1 * a; fire = 1 - a; pitch = 0; }
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.position.y = e('y', y, rate); this.bod.rotation.x = e('pitch', pitch, rate); this.bod.scale.set(1, e('sy', sy, rate), 1);
     const L = e('lift', lift, rate); this.arms.forEach((o, i) => { const sd = i ? -1 : 1; o.rotation.set(-0.5 - L * 1.9, 0, sd * (0.2 + L * 0.5)); }); this.staff.rotation.x = 0.5 + L * 1.9;
     const F = e('fire', fire, 14); this.fire.color.setRGB(1, 0.78, 0.38).multiplyScalar(0.35 + 0.65 * F); this.core.scale.set(0.15 * (0.7 + 0.3 * F), 0.19 * (0.7 + 0.3 * F), 0.15 * (0.7 + 0.3 * F));
@@ -138,7 +139,7 @@ function makeBell() {
 export class Bellwright extends Mob {
   constructor(scene, calm) {
     super(scene, calm, BELL, 2.9, 0.45); const k = bellKit = bellKit || makeBell(); this.boss = true; this.name = 'The Bellwright'; this.push = 0.03; this.glow = 0.04; this.m.metalness = 0.35;
-    this.part(k.body, this.bod); this.clap = this.part(k.clapper, this.bod, 0, 1.25, 0); this.arms = [1, -1].map(sd => this.part(k.arm, this.bod, sd * 0.72, 1.45, 0.1));
+    this.part(k.body, this.bod); this.bod.add(horror(T, { key: 'bell', geo: k.body, maw: { y: 1.12, w: 0.3, h: 0.2, n: 8, fang: 0.14 }, horns: [[0.42, 1.95, 0, 0.6, 0.09, -0.2, -0.75], [-0.42, 1.95, 0, 0.6, 0.09, -0.2, 0.75]] })); this.clap = this.part(k.clapper, this.bod, 0, 1.25, 0); this.arms = [1, -1].map(sd => this.part(k.arm, this.bod, sd * 0.72, 1.45, 0.1));
     this.eyeM = new T.MeshBasicMaterial({ color: 0xbff6e6, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.2, 1.42, 0.6, this.eyeM).scale.set(0.07, 0.1, 0.04);
     ringGeo = ringGeo || new T.RingGeometry(0.93, 1, 56);
     this.rings = [0, 1, 2, 3].map(() => { const q = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: 0x9ff0dc, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: T.DoubleSide })); q.rotation.x = -PI / 2; q.renderOrder = 3; q.visible = false; scene.add(q); return { q, r: 0, on: false }; });
@@ -165,7 +166,7 @@ export class Bellwright extends Mob {
     else if (s === 'rest') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 0.6 : 1.2; } }
     else {
       this.face += clamp(off, -2.2 * dt, 2.2 * dt); if (d > 2.6 && this.reel <= 0 && !w.calmDown) go = BELL.walk;
-      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('tick', this.x + sd * 2.2, this.z + 1); w.tell('The Bellwright shakes loose its Fuse Ticks!'); }
+      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('tick', this.x + sd * 2.2, this.z + 1); w.tell('The Bellwright shakes loose its Blast Ticks!'); }
       if (!w.calmDown && this.cd <= 0 && w.inView(this)) { if (this.turn++ % 2 === 0) { this.left = BELL.tolls + (mad ? 1 : 0); this.set('toll', 0.7); } else this.set('aim', BELL.chainWarn); }
     }
     this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
@@ -209,7 +210,7 @@ function makeEel() {
 export class SiltEel extends Mob {
   constructor(scene, calm) {
     super(scene, calm, EEL, 3.1, 0.35); const k = eelKit = eelKit || makeEel(); this.boss = true; this.name = 'The Silt Eel'; this.push = 0; this.glow = 0.05;
-    this.part(k.body, this.bod); this.eyeM = new T.MeshBasicMaterial({ color: 0xfff0a0, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, k.head[0] + x * 0.26, k.head[1] + 0.2, k.head[2] + 0.5, this.eyeM).scale.set(0.07, 0.08, 0.06);
+    this.part(k.body, this.bod); this.bod.add(horror(T, { key: 'eel', geo: k.body, maw: { x: k.head[0], y: k.head[1] - 0.08, w: 0.3, h: 0.16, n: 8, fang: 0.14 }, horns: [] })); this.eyeM = new T.MeshBasicMaterial({ color: 0xfff0a0, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, k.head[0] + x * 0.26, k.head[1] + 0.2, k.head[2] + 0.5, this.eyeM).scale.set(0.07, 0.08, 0.06);
     const dark = new T.MeshStandardMaterial({ color: 0x0c1014, roughness: 0.9 }), iron = new T.MeshStandardMaterial({ color: 0x4a4f58, roughness: 0.5, metalness: 0.6 });
     this.grates = [[-6.5, -0.8], [6, -3.6], [-5.5, 4.2], [4.8, 5], [1.2, -4.4], [1.6, 2.2]].map(([x, z]) => { const g = new T.Group(); g.add(new T.Mesh(k.grate, dark)); for (let i = -2; i <= 2; i++) { const q = new T.Mesh(k.bar, iron); q.position.set(0, 0.03, i * 0.3); g.add(q); } g.position.set(x, 0.02, z); g.visible = false; scene.add(g); return { g, x, z }; });
     this.ring = this.disc(0x8fe0d0, 0xd0fff4); this.path = this.lane(0x8fe0d0);
@@ -231,7 +232,7 @@ export class SiltEel extends Mob {
     else if (s === 'rise') { if (this.st <= 0) { this.dug = false; w.slam(this.x, this.z); w.cloud(this.x, this.z, EEL.reach, 0x8fe0d0); if (d < EEL.reach) w.hurt(EEL.burst, this.x, this.z, 9); this.face = Math.atan2(P.x - this.x, P.z - this.z); this.set('up', EEL.up * (mad ? 0.8 : 1)); this.cd = 0.7; this.sprays = mad ? 3 : 2; } }
     else if (s === 'up') {
       this.face += clamp(off, -2.5 * dt, 2.5 * dt);
-      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('soot', this.x + sd * 2, this.z); w.tell('The Silt Eel calls its Sootwings!'); }
+      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('soot', this.x + sd * 2, this.z); w.tell('The Silt Eel calls its Ashwings!'); }
       if (this.st <= 0) this.dive(w); else if (!w.calmDown && this.cd <= 0 && this.sprays > 0 && w.inView(this)) { this.sprays--; this.keep = this.st; this.set('aim', EEL.sprayWarn); }
     }
     else if (s === 'aim') { if (this.q() < 0.33) this.face += clamp(off, -3 * dt, 3 * dt); if (this.st <= 0) {
@@ -243,7 +244,7 @@ export class SiltEel extends Mob {
   pose(dt, cam) {
     if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm, under = s === 'rise';
     let up = under ? 0 : 1, lean = 0.15 + (calm ? 0 : Math.sin(t * 2.2) * 0.07), sway = calm ? 0 : Math.sin(t * 1.7) * 0.1, eye = 1, rate = 12;
-    if (s === 'aim') { lean = -0.25 * soft(q); eye = 1 + q; } if (s === 'spray') { lean = 0.55; rate = 40; } if (s === 'die') { up = 1 - soft((1.5 - this.st) / 0.9); lean = 0.5; eye = 0.2; }
+    if (s === 'aim') { lean = -0.25 * soft(q); eye = 1 + q; } if (s === 'spray') { lean = 0.55; rate = 40; } if (s === 'die') { up = 1; lean = 0.3; eye = 0; }   /* it does not slip back down its drain: it falls where it rose */
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; const U = e('up', up, under ? 30 : 9); this.bod.visible = U > 0.03; this.bod.scale.set(1, Math.max(0.02, U), 1); this.bod.rotation.set(e('lean', lean, rate), 0, e('sway', sway, 8));
     this.eyeM.color.setRGB(1, 0.94, 0.63).multiplyScalar(0.35 + 0.65 * e('eye', eye, 12));
     this.showDisc(this.ring, under && this.at, this.x, this.z, EEL.reach, q); if (under && this.at) this.at.g.position.y = 0.02 + (calm ? 0 : Math.abs(Math.sin(t * 38)) * 0.035 * q); for (const g of this.grates) if (g !== this.at || !under) g.g.position.y = 0.02;
@@ -269,7 +270,7 @@ function makeDim() {
 export class Dimkeeper extends Mob {
   constructor(scene, calm) {
     super(scene, calm, DIM, 3, 0.9); const k = dimKit = dimKit || makeDim(); this.boss = true; this.name = 'The Dimkeeper'; this.push = 0.03;
-    this.part(k.body, this.bod); this.arms = [1, -1].map(sd => this.part(k.arm, this.bod, sd * 0.42, 1.6, 0.05)); this.part(k.snuffer, this.arms[0], 0, -0.66, 0.2);
+    this.part(k.body, this.bod); this.bod.add(horror(T, { key: 'dim', geo: k.body, maw: { y: 1.86, w: 0.09, h: 0.07, n: 5, fang: 0.06, full: true }, horns: [[0.11, 2.08, 0, 0.45, 0.05, -0.2, -0.75], [-0.11, 2.08, 0, 0.45, 0.05, -0.2, 0.75]] })); this.arms = [1, -1].map(sd => this.part(k.arm, this.bod, sd * 0.42, 1.6, 0.05)); this.part(k.snuffer, this.arms[0], 0, -0.66, 0.2);
     this.eyeM = new T.MeshBasicMaterial({ color: 0xb9a8ff, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.08, 1.97, 0.3, this.eyeM).scale.set(0.035, 0.02, 0.02);
     this.ring = this.disc(0xb9a8ff, 0xddd4ff);
     const sm = new T.MeshBasicMaterial({ color: 0x8a7fb0, transparent: true, opacity: 0.55, depthWrite: false });
@@ -304,7 +305,7 @@ export class Dimkeeper extends Mob {
   pose(dt, cam) {
     if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm, dark = this.w && this.w.litCount() < DIM.need;
     let y = 0.06 + (calm ? 0 : Math.sin(t * 1.4) * 0.05), lift = 0, sy = 1, eye = dark ? 1.4 : 0.7, rate = 10;
-    if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'snuff' || s === 'cast') { lift = Math.sin(q * PI); eye = 2; } if (s === 'die') { sy = 1 - 0.75 * soft((1.5 - this.st) / 0.7); eye = 0; }
+    if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'snuff' || s === 'cast') { lift = Math.sin(q * PI); eye = 2; } if (s === 'die') { sy = 1 - 0.1 * soft((1.5 - this.st) / 0.7); eye = 0; }
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.position.y = e('y', y, rate); this.bod.scale.set(1, e('sy', sy, rate), 1);
     const L = e('lift', lift, 12); this.arms.forEach((o, i) => o.rotation.set(-0.3 - L * (i ? 0.6 : 2), 0, (i ? -1 : 1) * 0.2));
     this.eyeM.color.setRGB(0.72, 0.66, 1).multiplyScalar(0.3 + 0.7 * e('eye', eye, 10) / 2); this.glow = dark ? 0 : 0.1;
@@ -330,7 +331,7 @@ function makeBellows() {
 export class GreatBellows extends Mob {
   constructor(scene, calm) {
     super(scene, calm, BELLOWS, 2.5, 0.8); const k = belKit = belKit || makeBellows(); this.boss = true; this.name = 'The Great Bellows'; this.push = 0.03;
-    this.part(k.body, this.bod); this.eyeM = new T.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.3, 1.45, 0.6, this.eyeM).scale.set(0.09, 0.06, 0.05);
+    this.part(k.body, this.bod); this.bod.add(horror(T, { key: 'bellows', geo: k.body, maw: { y: 1.12, w: 0.42, h: 0.26, n: 9, fang: 0.18 }, horns: [[0.5, 1.85, 0, 0.6, 0.1, -0.2, -0.75], [-0.5, 1.85, 0, 0.6, 0.1, -0.2, 0.75]] })); this.eyeM = new T.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.3, 1.45, 0.6, this.eyeM).scale.set(0.09, 0.06, 0.05);
     this.ring = this.disc(0xffa040, 0xffd0a0); this.path = this.lane(0xff7a3a); this.drops = [0, 1, 2, 3].map(() => ({ d: this.disc(0xff7a3a, 0xffb080), x: 0, z: 0 }));
   }
   quiet() { this.ring.visible = this.path.visible = false; this.dropT = 0; for (const c of this.drops) c.d.visible = false; }
@@ -359,7 +360,7 @@ export class GreatBellows extends Mob {
   }
   pose(dt, cam) {
     if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm;
-    let sx = 1 + (calm ? 0 : Math.sin(t * 2) * 0.03), sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'draw') { sx = 1 + 0.07 * q; sy = 1 + 0.12 * q; } if (s === 'blast') { sx = 1.2 - 0.3 * q; } if (s === 'die') sy = 1 - 0.7 * soft((1.5 - this.st) / 0.7);
+    let sx = 1 + (calm ? 0 : Math.sin(t * 2) * 0.03), sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'draw') { sx = 1 + 0.07 * q; sy = 1 + 0.12 * q; } if (s === 'blast') { sx = 1.2 - 0.3 * q; } if (s === 'die') sy = 1 - 0.3 * soft((1.5 - this.st) / 0.7);   /* it lets its air go, but keeps its face */
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; const X = e('sx', sx, rate); this.bod.scale.set(X, e('sy', sy, rate), X);
     this.eyeM.color.setRGB(1, 0.63, 0.25).multiplyScalar(s === 'die' ? 0 : s === 'walk' ? 0.6 : 1);
     this.showDisc(this.ring, s === 'draw', this.x, this.z, BELLOWS.drawR, BELLOWS.slamR / BELLOWS.drawR * q);
@@ -383,7 +384,7 @@ function makeWright() {
 export class Threadwright extends Mob {
   constructor(scene, calm) {
     super(scene, calm, WRIGHT, 3.1, 0.7); const k = wrKit = wrKit || makeWright(); this.boss = true; this.name = 'The Threadwright'; this.push = 0.03;
-    this.part(k.body, this.bod); this.arms = [1, -1, 1, -1].map((sd, i) => this.part(k.arm, this.bod, sd * 0.3, i < 2 ? 1.9 : 1.4, 0.1));
+    this.part(k.body, this.bod); this.bod.add(horror(T, { key: 'wright', geo: k.body, maw: { y: 2.42, w: 0.1, h: 0.07, n: 5, fang: 0.06, full: true }, horns: [[0.11, 2.62, 0, 0.4, 0.045, -0.2, -0.75], [-0.11, 2.62, 0, 0.4, 0.045, -0.2, 0.75]] })); this.arms = [1, -1, 1, -1].map((sd, i) => this.part(k.arm, this.bod, sd * 0.3, i < 2 ? 1.9 : 1.4, 0.1));
     this.eyeM = new T.MeshBasicMaterial({ color: 0xc9a8ff, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.09, 2.52, 0.24, this.eyeM).scale.set(0.04, 0.05, 0.03);
     this.rows = [0, 1].map(() => ({ t: 0, v: false, gap: 0, L: Array.from({ length: 10 }, () => this.lane(0xc9a8ff)) }));
     this.web = this.disc(0xd8d0e8, 0xd8d0e8); this.webs = [0, 1].map(() => ({ d: this.disc(0xe6e0f0, 0xa89ac8), t: 0, x: 0, z: 0 }));
@@ -405,19 +406,19 @@ export class Threadwright extends Mob {
     else if (s === 'cast') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 1.9 : 2.5; } }
     else {
       this.face += clamp(off, -2.2 * dt, 2.2 * dt); if (d > 3.4 && this.reel <= 0 && !w.calmDown) go = WRIGHT.walk;
-      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('dig', this.x + sd * 2.2, this.z + 1); w.tell('The Threadwright calls its Ashdiggers!'); }
+      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('dig', this.x + sd * 2.2, this.z + 1); w.tell('The Threadwright calls its Burrowers!'); }
       if (!w.calmDown && this.cd <= 0 && w.inView(this) && this.rows.every(R => R.t <= 0)) {
         if (this.turn++ % 3 === 2 && !mad) { this.webX = P.x; this.webZ = P.z; this.webT = WRIGHT.webWarn; }
         else { const v = Math.random() < 0.5; this.cast(this.rows[0], v, P, mad); if (mad) { const A = this.rows[0], B = this.rows[1]; this.cast(B, !v, P, true); const la = this.lines(A), lb = this.lines(B), ok = (i, j) => { if (i < 0 || j < 0 || i >= la.length || j >= lb.length) return false; const x = A.v ? la[i] : lb[j], z = A.v ? lb[j] : la[i]; return !w.blocked(x, z, 0.8) && !(Math.abs(x) > 8 && Math.abs(z) > 5); }; let best = null;   // the safe crossing is always next to where you stand, never in a pillar or a corner brazier
           for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1], [0, 0]].sort(() => Math.random() - 0.5)) if (ok(A.near + di, B.near + dj) && (!best || (di || dj))) { best = [A.near + di, B.near + dj]; if (di || dj) break; }
-          if (best) { A.gap = best[0]; B.gap = best[1]; } else { A.gap = A.near; B.gap = B.near; } } if (this.turn < 3) w.tell('Threads cross the hall. Stand in the gap!'); }
+          if (best) { A.gap = best[0]; B.gap = best[1]; } else { A.gap = A.near; B.gap = B.near; } } if (this.turn < 3) w.tell('Threads cross the stones. Stand in the gap!'); }
         this.set('cast', 0.9); }
     }
     this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
   }
   pose(dt, cam) {
     if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm;
-    let sy = 1, lift = 0, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'cast') lift = Math.sin(q * PI); if (s === 'die') sy = 1 - 0.75 * soft((1.5 - this.st) / 0.7);
+    let sy = 1, lift = 0, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'cast') lift = Math.sin(q * PI); if (s === 'die') sy = 1 - 0.1 * soft((1.5 - this.st) / 0.7);
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.set(1, e('sy', sy, rate), 1); this.bod.rotation.y = calm ? 0 : Math.sin(t * 0.8) * 0.2;
     const L = e('lift', lift, 12); this.arms.forEach((o, i) => o.rotation.set(-0.2 - L * 1.3 + (calm ? 0 : Math.sin(t * 3 + i) * 0.08), 0, (i % 2 ? -1 : 1) * (0.5 + L * 0.5)));
     this.eyeM.color.setRGB(0.79, 0.66, 1).multiplyScalar(s === 'die' ? 0 : 0.6 + 0.4 * L);
@@ -443,7 +444,7 @@ let astroKit = null;
 export class PaleAstronomer extends Mob {
   constructor(scene, calm) {
     super(scene, calm, ASTRO, 3.0, 0.6); astroKit = astroKit || robe3(C(0x1c2440), C(0x5a6aa0), C(0xe8ecff)); this.boss = true; this.name = 'The Pale Astronomer'; this.push = 0.03;
-    this.part(astroKit, this.bod); this.eyeM = new T.MeshBasicMaterial({ color: 0xfff2b0, toneMapped: false }); this.star = this.part(this.kit.eye, this.bod, 0, 2.85, 0, this.eyeM); this.star.scale.setScalar(0.12);
+    this.part(astroKit, this.bod); this.bod.add(horror(T, { key: 'astro', geo: astroKit, maw: { y: 2.4, w: 0.1, h: 0.08, n: 5, fang: 0.07, full: true }, horns: [[0.12, 2.55, 0, 0.4, 0.045, -0.2, -0.75], [-0.12, 2.55, 0, 0.4, 0.045, -0.2, 0.75]] })); this.eyeM = new T.MeshBasicMaterial({ color: 0xfff2b0, toneMapped: false }); this.star = this.part(this.kit.eye, this.bod, 0, 2.85, 0, this.eyeM); this.star.scale.setScalar(0.12);
     this.sky = this.disc(0x8090d0, 0x8090d0); this.safe = [0, 1].map(() => { const d = this.disc(0xfff2b0, 0xffffff); d.q.forEach((q, i) => { q.renderOrder = 5 + i; q.position.y = 0.06 + i * 0.012; }); return { d, x: 0, z: 0 }; });
     this.stars = [0, 1, 2].map(() => ({ d: this.disc(0xfff2b0, 0xffe080), t: 0, x: 0, z: 0 }));
   }
@@ -472,9 +473,9 @@ export class PaleAstronomer extends Mob {
   }
   pose(dt, cam) {
     if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm;
-    let sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'die') sy = 1 - 0.75 * soft((1.5 - this.st) / 0.7);
+    let sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'die') sy = 1 - 0.1 * soft((1.5 - this.st) / 0.7);
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.set(1, e('sy', sy, rate), 1); this.bod.position.y = calm ? 0.1 : 0.1 + Math.sin(t * 1.3) * 0.06;
-    this.star.position.y = 2.85 + (s === 'cast' ? 0.3 * Math.sin(q * PI) : 0); this.star.scale.setScalar(s === 'die' ? 0.001 : 0.12 + (s === 'cast' ? 0.08 : 0)); this.eyeM.color.setRGB(1, 0.95, 0.69);
+    this.star.position.y = 2.85 + (s === 'cast' ? 0.3 * Math.sin(q * PI) : 0); this.star.scale.setScalar(s === 'die' ? 0.001 : 0.12 + (s === 'cast' ? 0.08 : 0)); this.eyeM.color.setRGB(1, 0.95, 0.69).multiplyScalar(s === 'die' ? 0 : 1);
     const f = this.fallT > 0 ? 1 - this.fallT / ASTRO.fallWarn : 0; this.showDisc(this.sky, this.fallT > 0, 0, 0, 16, 1); if (this.fallT > 0) { this.sky.q[0].material.opacity = 0.12; this.sky.q[1].material.opacity = 0.08 + 0.4 * f * f; }
     for (const o of this.safe) this.showDisc(o.d, this.fallT > 0, o.x, o.z, ASTRO.safeR, 1);
     for (const o of this.stars) this.showDisc(o.d, o.t > 0, o.x, o.z, ASTRO.starR, 1 - o.t / (o.t0 || 1));
@@ -523,7 +524,7 @@ export class GlassPilgrim extends Mob {
   }
   pose(dt, cam) {
     if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm;
-    let sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'die') sy = 1 - 0.75 * soft((1.5 - this.st) / 0.7);
+    let sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'die') sy = 1 - 0.1 * soft((1.5 - this.st) / 0.7);
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.set(1, e('sy', sy, rate), 1);
     this.flame.visible = s !== 'die'; this.fire.color.setRGB(1, 0.69, 0.25).multiplyScalar(calm ? 1 : 0.85 + 0.15 * Math.sin(t * 17));
     this.fanL.forEach((L, i) => { const on = s === 'fan'; L.visible = on; if (on) { L.position.set(this.x, 0, this.z); L.rotation.y = this.face + (i - 2) * PILGRIM.spread / 2; L.q.forEach((o, k) => { const l = Math.max(0.05, PILGRIM.fanLong * (k ? q : 1)); o.scale.set(PILGRIM.fanWide, l, 1); o.position.z = l / 2; }); } });
@@ -539,7 +540,7 @@ let tideKit = null;
 export class GloamTide extends Mob {
   constructor(scene, calm) {
     super(scene, calm, TIDE, 3.2, 0.4); tideKit = tideKit || robe3(C(0x0c1420), C(0x2a4a68), C(0x9fd0e8), 0.85); this.boss = true; this.name = 'The Gloam Tide'; this.push = 0.03;
-    this.part(tideKit, this.bod); this.eyeM = new T.MeshBasicMaterial({ color: 0x9fd0e8, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.1, 2.28, 0.24, this.eyeM).scale.set(0.04, 0.03, 0.03);
+    this.part(tideKit, this.bod); this.bod.add(horror(T, { key: 'tide', geo: tideKit, maw: { y: 2.17, w: 0.11, h: 0.08, n: 5, fang: 0.07, full: true }, horns: [[0.13, 2.4, 0, 0.45, 0.05, -0.2, -0.75], [-0.13, 2.4, 0, 0.45, 0.05, -0.2, 0.75]] })); this.eyeM = new T.MeshBasicMaterial({ color: 0x9fd0e8, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.1, 2.28, 0.24, this.eyeM).scale.set(0.04, 0.03, 0.03);
     this.dark = [0, 1].map(() => ({ L: this.lane(0x1a2a50), t: 0, v: true, c: 0, sd: 1 })); for (const D of this.dark) { D.L.q[0].material.opacity = 0.5; D.L.q[1].material.opacity = 0.5; D.L.q[1].material.color.setHex(0x6a4ad0); }
     const rg = new T.RingGeometry(0.9, 1, 64, 1, TIDE.ringGap / 2, PI * 2 - TIDE.ringGap);
     this.rings = [0, 1].map(() => { const o = new T.Mesh(rg, new T.MeshBasicMaterial({ color: 0x4a7ad0, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: T.DoubleSide })); o.rotation.x = -PI / 2; o.position.y = 0.07; o.renderOrder = 4; o.visible = false; scene.add(o); return { o, r: 0, a: 0, wait: 0, on: false, x: 0, z: 0, done: false }; });
@@ -560,7 +561,7 @@ export class GloamTide extends Mob {
     else if (s === 'cast') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 2.2 : 2.8; } }
     else {
       this.face += clamp(off, -2 * dt, 2 * dt); if (d > 3.6 && this.reel <= 0 && !w.calmDown) go = TIDE.walk;
-      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('soot', this.x + sd * 2.5, this.z + 1); w.tell('The Gloam Tide calls its Sootwings!'); }
+      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('soot', this.x + sd * 2.5, this.z + 1); w.tell('The Gloam Tide calls its Ashwings!'); }
       if (!w.calmDown && this.cd <= 0 && w.inView(this) && this.dark.every(D => D.t <= 0 && D.wait <= 0) && this.rings.every(R => !R.on && R.wait <= 0)) {
         if (this.turn++ % 2 === 0) { this.setDark(this.dark[0], true, P, 0.01); if (mad) this.setDark(this.dark[1], false, P, TIDE.darkGap); w.tell('The dark is coming. Cross the line into the light!'); }
         else { const a0 = Math.atan2(P.x - this.x, P.z - this.z) + (Math.random() - 0.5) * 1.6; this.rings.forEach((R, i) => { R.a = a0 + (i ? (Math.random() - 0.5) * 0.5 : 0); R.wait = 0.6 + i * TIDE.ringWait; }); if (this.turn < 4) w.tell('Rings of dark water! Walk through the gap, or dash through.'); }
@@ -570,7 +571,7 @@ export class GloamTide extends Mob {
   }
   pose(dt, cam) {
     if (!this.on) return; const s = this.state, q = this.q(), t = this.age, e = (n, to, r) => this.e(n, to, r, dt), calm = this.calm;
-    let sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'die') sy = 1 - 0.75 * soft((1.5 - this.st) / 0.7);
+    let sy = 1, rate = 10; if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; } if (s === 'die') sy = 1 - 0.1 * soft((1.5 - this.st) / 0.7);
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; const sw = calm ? 1 : 1 + Math.sin(t * 1.6) * 0.04; this.bod.scale.set(sw, e('sy', sy, rate), sw);
     this.eyeM.color.setRGB(0.62, 0.82, 0.91).multiplyScalar(s === 'die' ? 0 : 1);
     for (const D of this.dark) { const on = D.t > 0; D.L.visible = on; if (on) { const half = D.v ? 11 : 8, lo = D.sd > 0 ? D.c : -half, hi = D.sd > 0 ? half : D.c, wd = Math.max(0.1, hi - lo), mid = (lo + hi) / 2, len = D.v ? 16 : 22, f = 1 - D.t / TIDE.darkWarn; D.L.position.set(D.v ? mid : -11, 0, D.v ? -8 : mid); D.L.rotation.y = D.v ? 0 : PI / 2; D.L.q.forEach((o, k) => { o.scale.set(wd, len, 1); o.position.z = len / 2; }); D.L.q[1].material.opacity = 0.05 + 0.45 * f * f; } }

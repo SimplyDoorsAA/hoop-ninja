@@ -117,7 +117,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
       var s = JSON.parse(localStorage.getItem('lanternfall_save_v1') || 'null'); if (!s || !s.hero || typeof s.hero.name !== 'string') return '';
       return s.hero.name + ', level ' + (s.level | 0) + (s.best ? ', deepest floor ' + (s.best | 0) : '');
     } },
-    { name: 'Wickdelve', href: 'wickdelve/index.html', art: 'art/wickdelve.jpg', what: 'Fight down through the dark halls in 3D. A guardian waits on every fifth floor.', me: function () {
+    { name: 'Wickdelve', href: 'wickdelve/index.html', art: 'art/wickdelve.jpg', what: 'For grown-ups: blood and horror. Fight across dark open country in 3D. A guardian waits on every fifth mile.', me: function () {
       var s = JSON.parse(localStorage.getItem('wickdelve_save_v1') || 'null'); if (!s || !(s.best > 0 || s.level > 1)) return '';
       return 'Level ' + (s.level | 0) + (s.best > 0 ? ', deepest floor ' + (s.best | 0) : '');
     } }

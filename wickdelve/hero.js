@@ -9,6 +9,7 @@ const SEG = 40;
 
 /* One ring: [left x, left y, right x, right y, front, back]. The first four come from the front view, the last two from the left side view. */
 const HEAD = [[298, 99, 302, 99, 778, 786], [280, 102, 320, 102, 752, 812], [265, 108, 335, 108, 737, 828], [255, 122, 345, 122, 716, 842], [241, 140, 359, 140, 698, 862], [235, 160, 366, 160, 702, 856], [230, 180, 371, 180, 706, 853], [226, 200, 375, 200, 709, 857], [220, 220, 380, 220, 708, 862], [212, 240, 388, 240, 711, 870], [210, 250, 390, 250, 713, 872], [213, 260, 387, 260, 716, 868], [218, 272, 382, 272, 722, 860], [212, 288, 388, 288, 723, 866], [215, 312, 385, 312, 722, 864]];
+const HEAD2 = [[299, 97, 301, 97, 761, 768], [280, 100, 315, 100, 753, 776], [275, 104, 323, 104, 745, 817], [262, 110, 336, 110, 736, 830], [255, 120, 346, 120, 728, 841], [244, 135, 355, 135, 720, 847], [239, 150, 360, 150, 720, 847], [237, 165, 363, 165, 717, 847], [238, 180, 360, 180, 715, 847], [236, 195, 364, 195, 717, 847], [237, 210, 362, 210, 712, 847], [245, 225, 355, 225, 707, 847], [248, 238, 351, 238, 715, 847], [253, 248, 349, 248, 719, 847], [258, 256, 341, 256, 724, 847], [253, 262, 346, 262, 724, 847], [226, 272, 374, 272, 737, 848], [218, 300, 382, 300, 730, 858]];
 const CAPELET = [[222, 272, 378, 272, 735, 850], [207, 281, 393, 281, 729, 862], [192, 291, 408, 291, 726, 867], [175, 301, 425, 301, 722, 868], [160, 321, 440, 321, 715, 867], [152, 341, 448, 341, 708, 867], [142, 361, 458, 361, 701, 867], [131, 381, 469, 381, 696, 867], [123, 399, 477, 399, 692, 867]];
 const COAT = [[222, 385, 378, 385, 710, 846], [212, 420, 388, 420, 702, 846], [210, 450, 390, 450, 700, 846], [213, 480, 387, 480, 698, 842], [217, 498, 383, 498, 699, 840], [212, 500, 388, 500, 692, 843], [211, 520, 389, 520, 691, 844], [212, 540, 388, 540, 693, 845], [213, 542, 387, 542, 700, 846], [203, 560, 397, 560, 698, 850], [195, 585, 405, 585, 696, 855], [188, 608, 412, 608, 694, 859], [182, 628, 418, 628, 693, 861]];
 const THIGH = [[196, 590, 299, 590, 716, 836], [195, 630, 299, 630, 715, 834], [193, 660, 297, 660, 716, 831], [190, 685, 290, 685, 719, 831], [188, 710, 285, 710, 721, 831], [189, 740, 278, 740, 728, 828], [187, 765, 275, 765, 732, 829], [183, 782, 276, 782, 734, 831], [186, 800, 268, 800, 737, 834], [177, 820, 272, 820, 743, 842], [182, 836, 268, 836, 750, 842], [190, 850, 258, 850, 760, 836]];
@@ -61,9 +62,10 @@ export function makeHero(skin) {
   const add = (g, geo) => { const o = new T.Mesh(geo, m); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
   const hip = pt(300, HIP, 775), neck = pt(300, 282, 790), chest = pt(300, 470, 775);
   K.body = group(rig, hip); K.chest = group(K.body, chest, hip); K.head = group(K.chest, neck, chest);
-  add(K.body, loft(COAT, { pivot: hip, hem: c => 628 + 15 * Math.max(0, c), under: [220, 262] }));
-  K.capelet = add(K.chest, loft(CAPELET, { pivot: chest, seam: 63, back: 117, hem: c => 403 + 36 * Math.abs(c) ** 1.3, under: [165, 215] }));
-  add(K.head, loft(HEAD, { pivot: neck, seam: 63, back: 117, nose: true, cap: 1 }));
+  add(K.body, loft(COAT, { pivot: hip, hem: c => 628 + 15 * Math.max(0, c) }));
+  K.capelet = add(K.chest, loft(CAPELET, { pivot: chest, seam: 63, back: 117, hem: c => 401 + 5 * Math.abs(c) }));
+  K.hood = add(K.head, loft(HEAD, { pivot: neck, seam: 63, back: 117, nose: true, cap: 1 }));
+  K.bare = add(K.head, loft(HEAD2, { pivot: neck, seam: 70, back: 114, cap: 1 })); K.bare.visible = false;   /* the second hero's own bare head, measured from her picture */
   // eyelids: hidden until a blink
   const lidM = new T.MeshStandardMaterial({ color: 0x8f5a40, roughness: 1 }), lash = new T.MeshBasicMaterial({ color: 0x2a1812 });
   K.lids = [276, 324].map(x => { const g = group(K.head, pt(x, 188, 715), neck), l = new T.Mesh(new T.SphereGeometry(1, 14, 10), lidM); l.scale.set(13.5 * U, 9.5 * U, 5 * U); l.position.y = -8 * U; const b = new T.Mesh(new T.BoxGeometry(21 * U, 1.3 * U, 2 * U), lash); b.position.set(0, -15 * U, 4 * U); g.add(l, b); g.visible = false; return g; });

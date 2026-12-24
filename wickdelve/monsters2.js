@@ -4,9 +4,10 @@
    Frog Archer: keeps its distance, takes aim along a thin line, shoots, and hops away when you get close.
    Rules are in step(), movement of the parts is in pose(), as in monster.js. */
 import * as T from './three.module.min.js';
+import { grim, horror } from './gore.js';
 import { Shape, C, hash, lerp, turnTo, getKit } from './monster.js';
 
-const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const _box = new T.Box3(), PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const MUD = { r: 0.55, hp: 60, walk: 1.5, near: 1.45, reach: 1.85, lift: 0.8, hit: 12 };
 export const MOTH = { r: 0.38, hp: 20, fly: 3.4, ring: 3.3, ready: 0.6, dive: 9.5, diveFor: 0.55, hit: 7, high: 1.2 };
 export const FROG = { r: 0.42, hp: 32, walk: 2.1, keep: [4.2, 7.5], aim: 0.95, lock: 0.25, arrow: 13, hit: 9, far: 16, hop: 0.45, hopNear: 2.3 };
@@ -16,10 +17,11 @@ let discGeo = null;
 const POPCOL = { mud: 0x8a6b3c, moth: 0xd8b25a, frog: 0x5f9a4a, puff: 0xc46a9c, tick: 0xd8632a, chant: 0x7a5ab0, soot: 0x4a4a58, dig: 0x8a7a6a, twin: 0xe0b040, mire: 0x6a7a3a, warden: 0xd89a3a, bell: 0xb08a4a, eel: 0x4a7a8a, dim: 0x5a5a80, bellows: 0xb0562a, wright: 0x9a8ab0, astro: 0x5a6aa0, pilgrim: 0x8ad0d0, tide: 0x2a5a80 };
 const _v = new T.Vector3();
 const WINDS = { wind: 1, lift: 1, aim: 1, fuse: 1, ready: 1, warn: 1, draw: 1, charge: 1, cast: 1, toll: 1, up: 1, hop: 1 };
+const TOPPLE = { mud: 0.5, chant: 0.5, tick: 0.6, dig: 0.6, mire: 0.75, warden: 0.6, eel: 0.6, dim: 0.6, bellows: 0.8, wright: 0.6, astro: 0.6, pilgrim: 0.6, tide: 0.7 };   /* the Bellwright tips over in its own pose */   /* kinds that fall over backwards when beaten, and how high their middle rests (in body sizes) once they lie */
 export class Mob {
   constructor(scene, calm, spec, barY, rough = 0.85) {
     const kit = this.kit = getKit(); this.calm = calm; this.spec = spec; this.r = spec.r; this.on = false; this.J = {}; this.barY = barY; this.scene = scene;
-    this.m = new T.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0, bumpMap: kit.bump, bumpScale: 0.6, side: T.DoubleSide, emissive: 0x000000 });
+    this.m = grim(new T.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: 0, bumpMap: kit.bump, bumpScale: 0.6, side: T.DoubleSide, emissive: 0x000000 }));
     const root = this.root = new T.Group(), bod = this.bod = new T.Group(); root.rotation.order = bod.rotation.order = 'YXZ'; root.add(bod); scene.add(root); root.visible = false;
     this.bar = new T.Group(); scene.add(this.bar); this.bars = [[0x0a0f14, 0.96, 0.15], [0xe2603c, 0.88, 0.08]].map(([c, w, h], i) => { const q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: i ? 1 : 0.8, depthTest: false, depthWrite: false, toneMapped: false })); q.scale.set(w, h, 1); q.renderOrder = 10 + i; this.bar.add(q); return q; }); this.bar.visible = false;
   }
@@ -39,26 +41,39 @@ export class Mob {
   set(state, st) { this.state = state; this.st = this.st0 = st; }
   hit(dmg, hx, hz, kb) {
     this.hp -= dmg; this.flash = 1; this.seen = true; this.reel = 0.28; const d = Math.hypot(this.x - hx, this.z - hz) || 1; this.kx += (this.x - hx) / d * kb * this.push; this.kz += (this.z - hz) / d * kb * this.push;
-    if (this.hp <= 0) { this.set('die', 1.5); this.fell?.(); const still = this.boss || this.kind === 'puff' || this.kind === 'twin', v = still ? 0 : 4.6 + Math.min(4, kb) * 0.9, nx = (this.x - hx) / d, nz = (this.z - hz) / d, f = nx * Math.sin(this.face) + nz * Math.cos(this.face), sd = nx * Math.cos(this.face) - nz * Math.sin(this.face); this.kx = this.kz = 0; this.dvx = nx * v; this.dvz = nz * v; this.dvy = still ? 0 : 6.2; this.dy = 0; this.hits = 0; this.spx = -f * 9 - 2; this.spz = -sd * 9; this.tum = still ? 0 : 1; }   /* the killing blow throws the body: it flies back from the hit, tumbling, and bursts when it lands the second time */ else this.hurt?.(); return { dmg, front: false, dead: this.hp <= 0 };
+    if (this.hp <= 0) { this.set('die', this.boss ? 1.5 : 2.4); this.flash = 0.3; this.lift = undefined; this.fell?.(); const still = (this.boss && !TOPPLE[this.kind]) || this.kind === 'puff' || this.kind === 'twin', v = still ? 0 : this.boss ? 0.5 : 1.7 + Math.min(4, kb) * 0.35, nx = (this.x - hx) / d, nz = (this.z - hz) / d, f = nx * Math.sin(this.face) + nz * Math.cos(this.face), sd = nx * Math.cos(this.face) - nz * Math.sin(this.face); this.kx = this.kz = 0; this.dvx = nx * v; this.dvz = nz * v; this.dvy = 0; this.dy = 0; this.hits = 0; this.fallA = 0; this.spx = -f; this.spz = -sd; this.tum = still ? 0 : 1; if (this.boss && !still) { const sgn = this.x - hx >= 0 ? 1 : -1; this.faceTo = this.kind === 'bellows' ? 0.3 * sgn : -sgn * PI / 2 + 0.35 * sgn;   /* the round Bellows only slumps back, its face to the player */ this.spx = -1; this.spz = 0; this.dvx = sgn * 0.5; this.dvz = 0; } }   /* a guardian turns as it reels and goes down on its back across the hall, face up, so the player sees who they beat */   /* the killing blow staggers it: it reels back a step, topples away from the hit, lies still, then sinks into the floor */ else this.hurt?.(); return { dmg, front: false, dead: this.hp <= 0 };
   }
-  tick(dt, w) { this.w = w; const P = w.P, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1; this.age += dt; this.st -= dt; this.cd -= dt; this.reel -= dt; return { P, d, off: turnTo(Math.atan2(dx, dz), this.face) }; }
+  tick(dt, w) { this.w = w; const P = w.P, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1; this.st -= dt; if (this.boss && this.state === 'die' && this.st < 0.001) this.st = 0.001; else this.age += dt;   /* a fallen guardian lies still: no breathing, no bobbing */   /* a beaten guardian is never cleared away: its body stays until the hero leaves the floor */ this.cd -= dt; this.reel -= dt; return { P, d, off: turnTo(Math.atan2(dx, dz), this.face) }; }
   go(dt, w, vx, vz) { this.x += (vx + this.kx) * dt; this.z += (vz + this.kz) * dt; const k = Math.exp(-7 * dt); this.kx *= k; this.kz *= k; w.keepIn(this); }
   e(n, to, r, dt) { const v = this.J[n] === undefined ? to : this.J[n]; return (this.J[n] = v + (to - v) * (1 - Math.exp(-r * dt))); }
   q() { return this.st0 ? 1 - Math.max(0, this.st) / this.st0 : 1; }
   end(dt, cam) {   // the flash when hit, the shrink when beaten, and the life bar
-    this.flash = Math.max(0, this.flash - dt * 7); const s = this.state, fx = this.w && this.w.fx, die = s === 'die', at = this.burst ? 0 : this.boss ? 1.05 : this.kind === 'puff' ? 0.95 : this.kind === 'twin' ? 0.3 : 0.75,   /* a Puffcap stays put for its last cloud; a Twinwick has no body to throw */ u = die ? this.st0 - this.st : 0, hot = die ? (this.boss ? Math.min(1, u / at) : Math.max(0, 1 - (at - u) / 0.14)) : WINDS[s] ? this.q() : 0;
-    this.m.emissive.setRGB(1, die ? 0.9 : 0.86 - 0.5 * hot, die ? 0.8 : 0.66 - 0.5 * hot).multiplyScalar(this.flash * 0.22 + (this.glow || 0) + hot * (die ? 0.9 : 0.3));   /* glows hotter as an attack winds up, and white just before it bursts */
+    this.flash = Math.max(0, this.flash - dt * 7); const s = this.state, fx = this.w && this.w.fx, die = s === 'die', at = this.burst ? 0 : this.boss ? 1.05 : this.kind === 'twin' ? 0.3 : 2.38,   /* a Puffcap stays put for its last cloud; a Twinwick has no body to throw */ u = die ? this.st0 - this.st : 0, hot = die ? 0 : WINDS[s] ? this.q() : 0;
+    this.m.emissive.setRGB(1, die ? 0.9 : 0.86 - 0.5 * hot, die ? 0.8 : 0.66 - 0.5 * hot).multiplyScalar(this.flash * 0.22 + (this.glow || 0) + hot * (die ? 0.1 : 0.3));   /* glows hotter as an attack winds up, and white just before it bursts */
     if (fx) {
-      if (die && !this.popped && !this.boss && this.tum) {   /* thrown by the blow */
-        this.dvy -= 19 * dt; this.dy += this.dvy * dt; this.x += this.dvx * dt; this.z += this.dvz * dt; const bx = this.x, bz = this.z; this.w.keepIn(this); if (bx !== this.x) this.dvx *= -0.4; if (bz !== this.z) this.dvz *= -0.4;
-        const R = this.root, low = -this.bod.position.y, c = this.bod.position.y + this.r * 0.9; if (this.dy < low && this.dvy < 0) { this.dy = low; this.hits++; this.dvy = Math.abs(this.dvy) * 0.42; this.dvx *= 0.6; this.dvz *= 0.6; this.spx *= 0.5; this.spz *= 0.5; this.w.puff(this.x, this.z, 0, 0, 5); fx.ring(this.x, this.z, 0.9, 0x8a8478, 0.25); if (this.hits >= 2) this.st = Math.min(this.st, this.st0 - at); }
-        R.rotation.x += this.spx * dt; R.rotation.z += this.spz * dt; _v.set(0, c, 0).applyEuler(R.rotation); R.position.x = this.x - _v.x; R.position.z = this.z - _v.z; R.position.y += this.dy + c - _v.y; this.tum = 2;   /* it turns about its middle, so it never dips under the floor */
+      if (die && this.tum && (this.boss || !this.popped)) {   /* knocked down by the blow */
+        const fr = Math.exp(-5 * dt); this.dvx *= fr; this.dvz *= fr; this.x += this.dvx * dt; this.z += this.dvz * dt; this.w.keepIn(this);
+        const R = this.root, top = TOPPLE[this.kind], wl = Math.hypot(this.spx, this.spz) || 1;
+        if (top) {   /* it goes over backwards, away from the blow: slowly at first, then it drops like a felled thing, and lands on its back */
+          const A = this.kind === 'bellows' ? 0.85 : 1.4, c = this.bod.position.y + this.r * 0.9;
+          if (u > (this.boss ? 0.25 : 0.1) && this.fallA < A) { this.fallA = Math.min(A, this.fallA + dt * (this.boss ? 0.5 + 5 * this.fallA : 1.1 + 8 * this.fallA));   /* a guardian sways first, then goes over slowly and lands hard */ if (this.fallA >= A) { this.hits = 1; this.landT = u; this.dvx *= 0.3; this.dvz *= 0.3; this.w.puff(this.x, this.z, 0, 0, 4); if (this.boss) { for (let i = 0; i < 6; i++) { const q = i * 1.05; this.w.puff(this.x + Math.sin(q) * this.r * 1.2, this.z + Math.cos(q) * this.r * 1.2, 0, 0, 5); } if (this.w.thud) this.w.thud(this.x, this.z); if (this.w.gore) this.w.gore.pool(this.x + this.spx / wl * -this.r * 1.6, this.z + this.spz / wl * -this.r * 1.6, this.kind, this.r * 2.2 + 1.2); } else { if (this.w.gore) this.w.gore.pool(this.x, this.z, this.kind, this.r * 2.2); fx.wisp(this.x, 0.5, this.z, 3); } } }
+          const k = this.fallA / A, settle = this.hits ? Math.max(0, 1 - (u - this.landT) / 0.24) : 0, a = this.fallA - (this.hits ? 0.09 * Math.sin(settle * Math.PI) : 0);   /* one small bounce as it lands */
+          R.rotation.x = this.spx / wl * a; R.rotation.z = this.spz / wl * a; _v.set(0, c, 0).applyEuler(R.rotation); R.position.x = this.x - _v.x; R.position.z = this.z - _v.z; R.position.y += (this.r * top - c) * k * k + c - _v.y;
+        } else {   /* the others crumple in their own way (their own pose); the blow only rocks them back for a moment */
+          if (!this.hits && u > 0.5) { this.hits = 1; this.dvx *= 0.3; this.dvz *= 0.3; this.w.puff(this.x, this.z, 0, 0, 4); if (this.w.gore) this.w.gore.pool(this.x, this.z, this.kind, this.r * 2.2); fx.wisp(this.x, 0.5, this.z, 3); }
+          const rk = Math.max(0, 1 - u / 0.3); R.rotation.x = this.spx / wl * 0.3 * Math.sin(rk * Math.PI); R.rotation.z = this.spz / wl * 0.3 * Math.sin(rk * Math.PI); R.position.x = this.x; R.position.z = this.z; if (this.kind === 'frog') R.position.y -= 0.28 * Math.min(1, u / 0.5);   /* its fallen pose would hang above the floor */
+        }
+        this.tum = 2; const sink = this.boss ? 0 : Math.max(0, (u - (this.st0 - 0.8)) / 0.8); R.position.y -= sink * (0.45 + this.r * 0.7);   /* then the floor takes it, slowly */
       } else if (!die && this.tum) { this.tum = 0; this.root.rotation.x = this.root.rotation.z = 0; }
-      if (die && !this.popped && this.st0 - this.st >= at) { this.popped = true; fx.death(this.x, this.z, POPCOL[this.kind] || 0xa08a6a, this.boss ? 2.4 : this.r * 2.2, !!this.boss); }
-      if (die && this.boss && !this.popped && Math.random() < dt * 14) { const a = Math.random() * 6.3, r = this.r * 0.8; fx.flash(this.x + Math.sin(a) * r, 0.4 + Math.random() * 1.6, this.z + Math.cos(a) * r, 0xfff0c8, 1.6, 0.16); fx.burst(this.x + Math.sin(a) * r, 1, this.z + Math.cos(a) * r, POPCOL[this.kind] || 0xa08a6a, 3, 0.8, 0.8); }
+      if (this.boss && die && this.tum) { const d = Math.atan2(Math.sin(this.faceTo - this.face), Math.cos(this.faceTo - this.face)); this.face += d * Math.min(1, dt * 7); this.root.rotation.y = this.face; if (this.m.emissive) this.m.emissive.setScalar(0.03 * Math.min(1, (this.st0 - this.st) / 1.2)); }   /* and a little light stays on the body, so it never reads as a black lump */
+      if (this.boss && die) { const R = this.root; if (this.st > 0.0011 || this.lift === undefined) { R.updateMatrixWorld(true); _box.setFromObject(R); this.lift = Math.max(0, -0.1 - _box.min.y); R.position.y += this.lift; this.liftY = R.position.y; } else R.position.y = this.liftY; }   /* a guardian's body rests on the floor, never half inside it */
+      if (die && !this.popped && this.st0 - this.st >= at) { this.popped = true; if (this.boss) { if (!TOPPLE[this.kind]) { for (let i = 0; i < 5; i++) { const a = i * 1.26; this.w.puff(this.x + Math.sin(a) * this.r, this.z + Math.cos(a) * this.r, 0, 0, 5); } if (this.w.gore) this.w.gore.pool(this.x + this.r * 1.4, this.z, this.kind, this.r * 2.2 + 1.2); } }   /* a guardian comes down hard: dust, a slow beat, one wide pool. No burst, no sparks */
+        else if (this.burst) { fx.death(this.x, this.z, POPCOL[this.kind] || 0xa08a6a, this.r * 2.2, false); if (this.w.gore) this.w.gore.burst(this.x, this.z, this.kind, this.r * 2.2, false, POPCOL[this.kind]); } else if (this.kind === 'twin') fx.wisp(this.x, 0.6, this.z, 3); }   /* only guardians and things that blow themselves up still burst */
       if (WINDS[this.was] && !WINDS[s] && s !== 'walk' && s !== 'fly' && s !== 'die' && s !== 'daze' && s !== 'rest') fx.flash(this.x, 0.8, this.z, 0xff8a5a, this.boss ? 3.2 : 1.7, 0.16);   /* the moment an attack lets go */
     }
-    this.was = s; this.root.scale.setScalar(die ? (this.popped ? 0.001 : 1 + 0.16 * hot * hot) : 1);
+    this.m.userData.wound.value = die ? Math.min(this.m.userData.wound.value, this.boss ? 0.45 : 0.3) : 0.12 + 0.88 * (1 - clamp(this.hp / (this.top || this.spec.hp), 0, 1) * (this.boss ? 1 : 0.6) - (this.boss ? 0 : 0.4));   /* a beaten body keeps its own skin: it is bloodied, not painted red */ { const E = this.eyeM; if (E) { const k = Math.max(E.color.r, E.color.g, E.color.b); E.color.setRGB(k, k * 0.1, k * 0.04); if (die && this.boss) E.color.multiplyScalar(Math.max(0, 1 - (this.st0 - this.st) / 0.8)); } }   /* wounds show, and every eye burns red */
+    this.was = s; if (die && !this.boss && !this.tum && this.kind !== 'twin' && !this.burst && !this.popped) { const k = Math.min(1, u / 0.45), sk = Math.max(0, (u - (this.st0 - 0.8)) / 0.8), e = k * k * (3 - 2 * k); this.root.scale.set((1 + 0.28 * e) * (1 - sk), (1 - 0.72 * e) * (1 - sk), (1 + 0.28 * e) * (1 - sk)); if (e >= 1 && !this.hits) { this.hits = 1; if (this.w.gore) this.w.gore.pool(this.x, this.z, this.kind, this.r * 2.2); if (fx) fx.wisp(this.x, 0.5, this.z, 3); } }   /* a rooted thing sags flat where it stands */
+    else this.root.scale.setScalar(die && this.popped && !this.boss ? 0.001 : 1);
     const B = this.bar; B.visible = this.seen && this.state !== 'die'; if (B.visible) { B.position.set(this.x, this.barY, this.z); B.quaternion.copy(cam.quaternion); const f = clamp(this.e('bar', this.hp / (this.top || this.spec.hp), 14, dt), 0.001, 1); this.bars[1].scale.x = 0.88 * f; this.bars[1].position.x = -0.44 * (1 - f); }
   }
 }
@@ -85,7 +100,8 @@ export class Mudling extends Mob {
   constructor(scene, calm) {
     super(scene, calm, MUD, 1.95); const k = mudKit = mudKit || makeMud(); this.push = 0.55; this.glow = 0.035;
     this.body = this.part(k.body, this.bod); this.arms = [1, -1].map(sd => this.part(sd > 0 ? k.armL : k.armR, this.bod, sd * 0.4, 0.98, 0.02)); this.legs = [1, -1].map(sd => this.part(k.leg, this.root, sd * 0.22, 0.36, 0));
-    this.eyeM = new T.MeshBasicMaterial({ color: 0xfff2a8, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.165, 1.2, 0.305, this.eyeM).scale.set(0.075, 0.08, 0.05);
+    this.eyeM = new T.MeshBasicMaterial({ color: 0xfff2a8, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.165, 1.2, 0.305, this.eyeM).scale.set(0.055, 0.04, 0.05);
+    this.bod.add(horror(T, { key: 'mud', geo: k.body, maw: { y: 0.98, w: 0.27, h: 0.2, n: 8, bend: 0.05, fang: 0.13 }, horns: [[0.2, 1.36, 0.02, 0.4, 0.06, -0.25, -0.7], [-0.2, 1.36, 0.02, 0.4, 0.06, -0.25, 0.7]] }));
     this.ring = new T.Group(); scene.add(this.ring); this.ring.visible = false; this.rings = [0.22, 0.6].map((o, i) => { const q = new T.Mesh(k.ring, new T.MeshBasicMaterial({ color: i ? 0xd9c24a : 0xe8d870, transparent: true, opacity: o, depthWrite: false, toneMapped: false })); q.rotation.x = -PI / 2; q.position.y = 0.03 + i * 0.012; q.renderOrder = 2 + i; this.ring.add(q); return q; });
   }
   gone() { super.gone(); this.ring.visible = false; }
@@ -104,7 +120,7 @@ export class Mudling extends Mob {
     if (s === 'rise') { sy = 0.08 + 0.92 * soft(q * 1.15); sx = 1.5 - 0.5 * soft(q * 1.15); rate = 60; }
     if (s === 'lift') { const a = soft(q / 0.55); az = mix(0.12, 2.35, a); sy = 1 + 0.13 * a; sx = 1 - 0.05 * a; pitch = -0.16 * a; eye = 1 + 1.6 * a; roll = calm ? 0 : Math.sin(t * 50) * 0.02 * a; rate = 20; }
     if (s === 'slam') { const a = 1 - soft((q - 0.55) / 0.45); az = mix(0.12, 0.5, a); ax = -1.35 * a; sy = 1 - 0.24 * a; sx = 1 + 0.14 * a; pitch = 0.34 * a; rate = 34; }
-    if (s === 'die') { const a = soft((1.5 - this.st) / 0.5); sy = 1 - 0.8 * a; sx = 1 + 0.5 * a; az = 1.45 * a; eye = 1 - 0.55 * a; rate = 30; }
+    if (s === 'die') { const a = soft((this.st0 - this.st) / 0.5); sy = 1 - 0.3 * a; sx = 1 + 0.12 * a; az = 0.55 * a; ax = -0.5 * a;   /* arms fall slack, one a little higher than the other, not stiffly out */ eye = 1 - 0.55 * a; rate = 30; }
     if (this.reel > 0 && s === 'walk') { sy -= 0.1; sx += 0.07; }
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face;
     const SY = e('sy', sy, rate), SX = e('sx', sx, rate); this.bod.scale.set(SX, SY, SX); this.bod.position.y = e('y', y, rate); this.bod.rotation.set(e('pitch', pitch, rate), 0, e('roll', roll, rate));
@@ -139,7 +155,8 @@ export class Moth extends Mob {
     super(scene, calm, MOTH, 1.95, 0.95); const k = mothKit = mothKit || makeMoth(); this.push = 1.5; this.glow = 0.1; this.orb = Math.random() * 6; this.turn = Math.random() < 0.5 ? 1 : -1;
     this.part(k.body, this.bod); const wm = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, color: 0x9a9a9a });   // the wings glow a little, so a moth shows up in the dark
     this.wings = k.wings.map(g => { const o = this.part(g, this.bod, 0, 0.1, 0.02, wm); o.castShadow = true; return o; });
-    const em = new T.MeshStandardMaterial({ color: 0x24140c, roughness: 0.15 }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.105, 0.05, 0.345, em).scale.setScalar(0.07);
+    const em = new T.MeshBasicMaterial({ color: 0xff2408, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.105, 0.05, 0.345, em).scale.setScalar(0.06);
+    this.bod.add(horror(T, { key: 'moth', geo: k.body, maw: { y: -0.1, w: 0.1, h: 0.09, n: 4, fang: 0.08, full: true } }));
     this.L = this.lane(0xfff0b0);
   }
   gone() { super.gone(); this.L.visible = false; }
@@ -167,7 +184,7 @@ export class Moth extends Mob {
     if (s === 'rise') y += 4 * (1 - soft(q * 1.1)) ** 2;
     if (s === 'ready') { y += 0.3 * soft(q / 0.5); pitch = -0.45; beat = 52; roll = calm ? 0 : Math.sin(t * 60) * 0.06; rate = 18; }
     if (s === 'dive') { y = 0.95; pitch = 0.5; wide = 0.25; rate = 26; }
-    if (s === 'die') { const a = soft((1.5 - this.st) / 0.45); y = mix(y, 0.42, a); roll = 0.4 * a; pitch = 0.1; wide = 0.12 * (1 - a); beat = 30; rate = 30; }
+    if (s === 'die') { const a = soft((this.st0 - this.st) / 0.45); y = mix(y, 0.42, a); roll = 0.4 * a; pitch = 0.1; wide = 0.12 * (1 - a); beat = 30; rate = 30; }
     if (this.reel > 0 && s !== 'die') roll += 0.5;
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.position.y = e('y', y, s === 'rise' ? 60 : rate); this.bod.rotation.set(e('pitch', pitch, rate), 0, e('roll', roll, rate));
     const flap = calm ? 0.2 : 0.12 + Math.sin(t * beat) * 0.7 * e('wide', wide, 14); this.wings.forEach((o, i) => { o.rotation.z = (i ? -1 : 1) * flap; });
@@ -210,7 +227,8 @@ export class FrogArcher extends Mob {
     super(scene, calm, FROG, 2.0, 0.7); const k = frogKit = frogKit || makeFrog(); this.push = 1.2; this.glow = 0.035; this.side = Math.random() < 0.5 ? 1 : -1; this.hopCd = 0;
     this.bod.position.y = 0.62; this.part(k.body, this.bod); this.head = new T.Group(); this.head.position.set(0, 0.56, 0.02); this.bod.add(this.head); this.part(k.head, this.head);
     this.legs = [1, -1].map(sd => { const g = new T.Group(); g.position.set(sd * 0.12, 0.62, 0); this.root.add(g); this.part(k.thigh, g); g.shin = new T.Group(); g.shin.position.y = -0.29; g.add(g.shin); this.part(k.shin, g.shin); return g; }); this.arms = [1, -1].map(sd => this.part(k.arm, this.bod, sd * 0.25, 0.45, 0.03));
-    const eyeM = new T.MeshBasicMaterial({ color: 0xf2a02c, toneMapped: false }), pupil = new T.MeshBasicMaterial({ color: 0x120c08 }); for (const x of [1, -1]) { this.part(this.kit.eye, this.head, x * 0.185, 0.29, 0.2, eyeM).scale.setScalar(0.078); this.part(this.kit.eye, this.head, x * 0.2, 0.29, 0.255, pupil).scale.set(0.045, 0.05, 0.03); }
+    this.head.add(horror(T, { key: 'frog', geo: k.head, maw: { y: 0.11, w: 0.21, h: 0.1, n: 7, bend: -0.03, fang: 0.075 } }));
+    const eyeM = new T.MeshBasicMaterial({ color: 0xff3010, toneMapped: false }), pupil = new T.MeshBasicMaterial({ color: 0x120c08 }); for (const x of [1, -1]) { this.part(this.kit.eye, this.head, x * 0.185, 0.29, 0.2, eyeM).scale.setScalar(0.078); this.part(this.kit.eye, this.head, x * 0.2, 0.29, 0.255, pupil).scale.set(0.045, 0.05, 0.03); }
     const wood = new T.MeshStandardMaterial({ color: 0x6b4426, roughness: 0.7 }); this.bow = new T.Group(); this.bow.position.set(0, -0.44, 0); this.arms[0].add(this.bow); this.part(k.bow, this.bow, 0, 0, 0, wood).castShadow = true; this.str = new T.Line(k.str(), new T.LineBasicMaterial({ color: 0xe8e0c8 })); this.bow.add(this.str); this.tipY = k.tipY;
     const featherM = new T.MeshBasicMaterial({ color: 0xe04a3a }), streakM = new T.MeshBasicMaterial({ color: 0xff8a6a, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
     this.shots = [0, 1].map(() => { const g = new T.Group(); scene.add(g); g.visible = false; this.part(k.shaft, g, 0, 0, 0, wood); this.part(k.point, g, 0, 0, 0, wood); this.part(k.feather, g, 0, 0, 0, featherM); this.part(k.feather, g, 0, 0, 0, featherM).rotation.z = PI / 2; this.part(k.streak, g, 0, 0, 0, streakM); g.scale.setScalar(1.5); return { g, on: false, x: 0, z: 0, dx: 0, dz: 1, trav: 0 }; });
@@ -257,7 +275,7 @@ export class FrogArcher extends Mob {
     if (s === 'aim') { stance = soft(q / 0.25); pull = soft((q - 0.2) / 0.4); B[0] = B[1] = 0.4 + 0.3 * stance; L[0] = -0.25 * stance; L[1] = 0.25 * stance; rate = 18; }   // side on, bow arm out, string drawn to the chest
     if (this.loosed > 0 && s !== 'die') { stance = 1; L[0] = -0.25; L[1] = 0.25; rate = 30; }
     if (s === 'hop') { const a = Math.sin(q * PI); up = a * 0.75; B[0] = 0.4 + 1.5 * a; B[1] = 0.4 + 1.2 * a; L[0] = -0.5 * a; L[1] = -0.3 * a; pitch = 0.25 * a; la = -0.9; ra = -0.5; rate = 30; }
-    if (s === 'die') { die = soft((1.5 - this.st) / 0.5); pitch = 1.42 * die; L[0] = 0.25 * die; L[1] = 0.05 * die; B[0] = B[1] = 0.15; la = -2.6 * die; ra = -2.4 * die; hp = -0.5 * die; rate = 30; }   // falls flat on its front
+    if (s === 'die') { die = soft((this.st0 - this.st) / 0.5); pitch = 1.42 * die; L[0] = 0.25 * die; L[1] = 0.05 * die; B[0] = B[1] = 0.15; la = -2.6 * die; ra = -2.4 * die; hp = -0.5 * die; rate = 30; }   // falls flat on its front
     if (this.reel > 0 && s !== 'die') { pitch -= 0.22; hp -= 0.2; }
     const ST = e('stance', stance, rate), PU = e('pull', pull, 22), PT = e('pitch', pitch, rate); let hip = 0;
     this.legs.forEach((o, i) => { const b = e('b' + i, B[i], rate), th = e('l' + i, L[i], rate) - b * 0.5 + (die ? PT : 0); o.rotation.x = th; o.shin.rotation.x = b; o.ext = 0.29 * (Math.cos(th) + Math.cos(th + b)) + 0.04 + Math.max(0, Math.sin(th + b)) * 0.28 + Math.max(0, -Math.sin(th + b)) * 0.07; hip = Math.max(hip, o.ext); });
@@ -292,7 +310,8 @@ export class Puffcap extends Mob {
   constructor(scene, calm) {
     super(scene, calm, PUFF, 1.75); const k = puffKit = puffKit || makePuff(); this.push = 0.8; this.glow = 0.03;
     this.part(k.stalk, this.bod); this.cap = this.part(k.cap, this.bod, 0, 0.92, 0);
-    this.eyeM = new T.MeshBasicMaterial({ color: 0x241018, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.085, 0.6, 0.2, this.eyeM).scale.set(0.055, 0.032, 0.03);   /* sleepy eyes */
+    this.eyeM = new T.MeshBasicMaterial({ color: 0xff2a10, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.085, 0.6, 0.2, this.eyeM).scale.set(0.05, 0.022, 0.03);
+    this.bod.add(horror(T, { key: 'puff', geo: k.stalk, maw: { y: 0.42, w: 0.15, h: 0.15, n: 6, fang: 0.085, full: true } }));   /* sleepy eyes */
     this.ring = this.disc(0xc86ad0, 0xe0a0e8);
   }
   gone() { super.gone(); this.ring.visible = false; }
@@ -314,10 +333,10 @@ export class Puffcap extends Mob {
     if (s === 'rise') { sy = 0.05 + 0.95 * soft(q * 1.15); rate = 60; }
     if (s === 'wind') { const a = soft(q); sy = 1 - 0.22 * a; cap = 1 + 0.3 * a; rate = 20; }
     if (s === 'puff') { const a = 1 - soft(q); sy = 1 + 0.2 * a; cap = 1 - 0.12 * a; rate = 40; }
-    if (s === 'die') { const a = soft((1.5 - this.st) / 0.5); sy = 1 - 0.6 * a; cap = 1 + 0.25 * a; rate = 30; }
+    if (s === 'die') { const a = soft((this.st0 - this.st) / 0.5); sy = 1 - 0.6 * a; cap = 1 + 0.25 * a; rate = 30; }
     if (this.reel > 0 && s === 'walk') sy -= 0.1;
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.set(1, e('sy', sy, rate), 1); this.bod.rotation.z = e('tilt', tilt, 12); const k = e('cap', cap, rate); this.cap.scale.set(k, 2 - k, k);
-    const last = s === 'die' && !this.done; this.showDisc(this.ring, s === 'wind' || last, this.x, this.z, PUFF.reach, last ? (1.5 - this.st) / PUFF.last : q);
+    const last = s === 'die' && !this.done; this.showDisc(this.ring, s === 'wind' || last, this.x, this.z, PUFF.reach, last ? (this.st0 - this.st) / PUFF.last : q);
     this.end(dt, cam);
   }
 }
@@ -339,6 +358,7 @@ export class FuseTick extends Mob {
     super(scene, calm, TICK, 1.05); const k = tickKit = tickKit || makeTick(); this.push = 1.3;
     this.part(k.body, this.bod); this.lit = new T.MeshBasicMaterial({ color: 0xffc04a, toneMapped: false }); this.tip = this.part(this.kit.eye, this.bod, 0.05, 0.75, -0.06, this.lit); this.tip.scale.setScalar(0.05);
     this.eyeM = new T.MeshBasicMaterial({ color: 0xffe9a0, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.06, 0.3, 0.37, this.eyeM).scale.set(0.03, 0.035, 0.02);
+    this.bod.add(horror(T, { key: 'tick', geo: k.body, maw: { y: 0.2, w: 0.08, h: 0.06, n: 3, fang: 0.1 } }));
     this.ring = this.disc(0xff7a3a, 0xffb060);
   }
   gone() { super.gone(); this.ring.visible = false; }
@@ -356,7 +376,7 @@ export class FuseTick extends Mob {
     let k = 1, y = Math.abs(Math.sin(this.walk)) * 0.04 * clamp(this.v, 0, 1); const fz = s === 'fuse';
     if (s === 'rise') k = 0.05 + 0.95 * soft(q * 1.15);
     if (fz) { k = 1 + 0.35 * q + (this.calm ? 0 : Math.sin(t * 40) * 0.04); }
-    if (s === 'die') k = this.burst ? 0.001 : 1 - 0.5 * soft((1.5 - this.st) / 0.4);
+    if (s === 'die') k = this.burst ? 0.001 : 1 - 0.12 * soft((this.st0 - this.st) / 0.4);
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.setScalar(k); this.bod.position.y = y;
     this.glow = fz ? 0.25 + 0.75 * q * (0.5 + 0.5 * Math.sin(t * 30)) : 0; this.tip.scale.setScalar(fz ? 0.09 + 0.04 * Math.sin(t * 50) : 0.04); this.lit.color.setRGB(1, fz ? 0.85 : 0.5, fz ? 0.5 : 0.15);
     this.showDisc(this.ring, fz, this.x, this.z, TICK.reach, q);
@@ -400,6 +420,7 @@ export class Ashdigger extends Mob {
   constructor(scene, calm) {
     super(scene, calm, DIG, 1.25); const k = digKit = digKit || makeDig(); this.push = 0.7; this.part(k.body, this.bod);
     this.eyeM = new T.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false }); for (const x of [1, -1]) this.part(this.kit.eye, this.bod, x * 0.13, 0.52, 0.5, this.eyeM).scale.set(0.035, 0.04, 0.025);
+    this.bod.add(horror(T, { key: 'dig', geo: k.body, maw: { y: 0.38, w: 0.13, h: 0.09, n: 5, fang: 0.08 } }));
     this.ring = this.disc(0xe0843a, 0xffc890);
   }
   gone() { super.gone(); this.ring.visible = false; }
@@ -422,7 +443,7 @@ export class Ashdigger extends Mob {
     if (s === 'rise' && !this.dug) k = 0.05 + 0.95 * soft(q * 1.15);
     if (under) { k = q < 0.15 ? 1 - q / 0.15 : 0.001; y = -0.3; }
     if (s === 'daze') { k = Math.min(1, 0.3 + q * 6); y = q < 0.12 ? 0.5 * Math.sin(q / 0.12 * PI) : 0; tilt = this.calm ? 0.2 : Math.sin(t * 9) * 0.18 * (1 - q); }
-    if (s === 'die') k = 1 - 0.5 * soft((1.5 - this.st) / 0.4);
+    if (s === 'die') k = 1 - 0.12 * soft((this.st0 - this.st) / 0.4);
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.set(k, Math.max(0.001, k), k); this.bod.position.y = Math.max(y, under ? -0.3 : 0); this.bod.visible = !(under && q > 0.15); this.bod.rotation.z = tilt;
     this.showDisc(this.ring, under, this.x, this.z, DIG.reach, q); if (under) { this.ring.q[0].material.opacity = 0.22 + (this.calm ? 0 : 0.1 * Math.sin(t * 12)); }
     this.end(dt, cam); if (under) this.bar.visible = false;
@@ -449,7 +470,7 @@ export class Twinwick extends Mob {
     this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
   }
   pose(dt, cam) {
-    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, k = s === 'rise' ? soft(q) : s === 'die' ? 1 - soft((1.5 - this.st) / 0.4) : 1, fl = this.calm ? 1 : 0.85 + 0.15 * Math.sin(t * 23);
+    if (!this.on) return; const s = this.state, q = this.q(), t = this.age, k = s === 'rise' ? soft(q) : s === 'die' ? 1 - soft((this.st0 - this.st) / 0.4) : 1, fl = this.calm ? 1 : 0.85 + 0.15 * Math.sin(t * 23);
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.bod.scale.setScalar(Math.max(0.001, k)); this.bod.position.y = this.calm ? 0 : Math.sin(t * 2.4) * 0.06; this.fire.color.setRGB(0.73, 0.78, 1).multiplyScalar(fl);
     this.spin.visible = s === 'walk'; this.spin.position.set(this.x, 0, this.z); this.spin.rotation.y = this.ang;
     this.end(dt, cam);
