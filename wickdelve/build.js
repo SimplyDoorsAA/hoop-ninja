@@ -113,13 +113,16 @@ export function makeBuild(o) {
   const SHRINES = { glass: ['Shrine of Thorns', 'Until this mile is cleared, monsters hit 30% harder.', 'Reward: a Gleaming or Radiant piece of gear and a Kindle Stone.'], giant: ['Shrine of Giants', 'Until this mile is cleared, monsters have 40% more life.', 'Reward: double Glints for this mile and a Shuffle Stone.'] };
   B.floor = (f, boss) => { chest.visible = shrine.visible = false; R.chest = R.shrine = null; R.curse = '';
     const M = world.maps; if (boss || !M || !M.on) return;
-    if (M.nook) { const [x, z] = M.freeNear(M.nook[0], M.nook[1]); R.chest = { x, z, open: false }; chest.position.set(x, 0, z); chest.lid.visible = chest.beam.visible = true; chest.visible = true; }
-    if (f >= 2 && Math.random() < 0.35) { const [x, z] = M.freeNear(M.start[0] + 2.4, M.start[1]); if (Math.hypot(x - M.start[0], z - M.start[1]) > 1.6) { R.shrine = { x, z, used: false, kind: Math.random() < 0.5 ? 'glass' : 'giant' }; shrine.position.set(x, 0, z); shrine.gem.visible = true; shrine.visible = true; } } };
+    if (M.nook && !(R.looted && R.looted[f])) { const [x, z] = M.freeNear(M.nook[0], M.nook[1]); R.chest = { x, z, open: false, guard: f >= 4 && Math.random() < 0.55 }; chest.position.set(x, 0, z); chest.lid.visible = chest.beam.visible = true; chest.visible = true; }
+    const dared = R.dared && R.dared[f]; if (R.dared) R.dared[f] = 1;
+    if (f >= 2 && !dared && Math.random() < 0.35) { const [x, z] = M.freeNear(M.start[0] + 2.4, M.start[1]); if (Math.hypot(x - M.start[0], z - M.start[1]) > 1.6) { R.shrine = { x, z, used: false, kind: Math.random() < 0.5 ? 'glass' : 'giant' }; shrine.position.set(x, 0, z); shrine.gem.visible = true; shrine.visible = true; } } };
   B.rare = m => { m.rare = true; m.hp = m.top = Math.round(m.top * 2.6); m.seen = true; pop(m.x, 2.8, m.z, 'A rare one!', '#ffd95a', true); };
   let rareT = 0;
   B.surprises = dt => { if (P.down) return;
     if ((rareT += dt) > 0.7) { rareT = 0; if (world.fx && !world.fx.calm) for (const m of mobs) if (m.rare && m.alive) world.fx.ring(m.x, m.z, 1.1, 0xffd95a, 0.3); }
-    const c = R.chest; if (c && !c.open && Math.hypot(P.x - c.x, P.z - c.z) < 1.3) { c.open = true; chest.lid.visible = chest.beam.visible = false; const f = R.floor, n = 10 + f * 2; S().glints += n; sfx('level'); if (world.fx) { world.fx.ring(c.x, c.z, 2, 0xffcf6b, 0.5); world.fx.beam(c.x, c.z, 0.6, 0xffcf6b, 0.7); } pop(c.x, 2.2, c.z, `Treasure! +${n} Glints`, '#ffd27a', true); drop(makeItem(f, Math.max(1, rollTier(f, 1))), c.x, c.z); if (Math.random() < 0.5) drop(makeItem(f, rollTier(f, 1)), c.x, c.z); if (Math.random() < 0.3) mat(Math.random() < 0.5 ? 'kindle' : 'shuffle', 1, c.x, c.z); keep(); }
+    const c = R.chest; if (c && c.guard && !c.open && R.phase === 'in' && Math.hypot(P.x - c.x, P.z - c.z) < 4.6) { c.guard = false; c.kept = true; c.shut = R.wake(c.x, c.z); }   /* something sleeps by some chests: it must be beaten first */
+    if (c && !c.open && c.guard && R.phase === 'fight' && Math.hypot(P.x - c.x, P.z - c.z) < 2.2 && !c.said) { c.said = true; say('Something sleeps on this chest. Deal with the others first.'); }
+    if (c && !c.open && !((c.shut || c.guard) && R.phase === 'fight') && Math.hypot(P.x - c.x, P.z - c.z) < 1.3) { c.open = true; if (R.looted) R.looted[R.floor] = 1; chest.lid.visible = chest.beam.visible = false; const f = R.floor, n = 10 + f * 2; S().glints += n; sfx('level'); if (world.fx) { world.fx.ring(c.x, c.z, 2, 0xffcf6b, 0.5); world.fx.beam(c.x, c.z, 0.6, 0xffcf6b, 0.7); } pop(c.x, 2.2, c.z, `Treasure! +${n} Glints`, '#ffd27a', true); drop(makeItem(f, Math.max(c.kept ? 2 : 1, rollTier(f, 1))), c.x, c.z); if (Math.random() < 0.5) drop(makeItem(f, rollTier(f, 1)), c.x, c.z); if (Math.random() < 0.3) mat(Math.random() < 0.5 ? 'kindle' : 'shuffle', 1, c.x, c.z); keep(); }
     const h = R.shrine; if (h && !h.used && R.wave === 0 && R.phase === 'in' && Math.hypot(P.x - h.x, P.z - h.z) < 1) { h.used = true; shrine.gem.visible = false; const d = SHRINES[h.kind]; show(d[0], [d[1], d[2]], [[btn('Walk away', 'nothing changes', () => { hide(); }, 'main'), btn('Take the dare', '', () => { R.curse = h.kind; sfx('boss'); hide(); say(`${d[0]}: ${d[1]} ${d[2]}`); })]]); }
     if (h && !h.used && R.wave > 0) { h.used = true; shrine.gem.visible = false; } };   /* a dare is only on offer before the first chamber */
   /* the floor is cleared: a dare that was taken pays out */
@@ -134,7 +137,7 @@ export function makeBuild(o) {
   B.pose = t => { if (chest.visible && chest.beam.visible) chest.beam.material.opacity = 0.18 + 0.08 * Math.sin(t * 3); if (shrine.visible && shrine.gem.visible) { shrine.gem.position.y = 1.4 + Math.sin(t * 2) * 0.1; shrine.gem.rotation.y = t * 1.5; } for (const m of mobs) if (m.rare && m.alive && m.root) { const sc = m.root.scale; if (m.rareK !== sc.x) { sc.multiplyScalar(1.28); m.rareK = sc.x; } }   /* each kind keeps its own size, times 1.28, and a size that was not set afresh is not grown twice */ for (const q of orbs) { q.grp.visible = q.on; if (q.on) { q.grp.position.set(q.x, 0, q.z); q.ball.position.y = 0.6 + Math.sin(q.t * 3) * 0.1; q.ball.rotation.y = t * 2; } } };
   B.sweep = () => { for (const q of orbs) if (q.on) { q.on = false; give(q.it, P.x, P.z); } };   /* gear left on the floor comes with you */
   B.clear = () => { for (const q of orbs) q.on = false; chest.visible = shrine.visible = false; };
-  B.drop = drop; B.give = give; B.orbs = orbs;
+  B.make = (f, min) => makeItem(f, Math.max(min, rollTier(f, 1))); B.drop = drop; B.give = give; B.orbs = orbs;
 
   /* ----- screens ----- */
   const focusOn = sel => { const q = sheet.querySelector(sel); if (q) q.focus({ preventScroll: true }); };

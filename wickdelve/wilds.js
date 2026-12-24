@@ -3,6 +3,7 @@
    Like maps.js it is a grid of squares, open or shut, and it answers the same questions (is this spot blocked, which way
    to the hero, can these two see each other), so the rest of the game does not care which of the two it is walking on.
    Everything seen here is made in code: the painted ground, the trees, grass, ferns, rocks, the camp and the sky. */
+import { FOLK_SOLID } from './camp.js';
 export function makeWilds(T, scene) {
   const W = 104, D = 76, N = W * D, open = new Uint8Array(N), kind = new Uint8Array(N), keep = new Uint8Array(N), field = new Int16Array(N), goalF = new Int16Array(N), anyF = new Int16Array(N), queue = new Int32Array(N);   /* open: 0 woods, 1 ground, 2 ground with something solid on it. kind: 1 clearing, 2 trail, 3 camp. keep: the walked line, where nothing solid may stand */
   const M = { on: false, wild: true, W, D, rooms: [], start: [0, 0], floor: 0, name: '', nook: null, arena: false };
@@ -19,11 +20,16 @@ export function makeWilds(T, scene) {
   const root = new T.Group(); root.visible = false; scene.add(root);
 
   /* ---- a window through whatever stands between the camera and the hero, so the hero is never hidden ---- */
-  const HOLE = { uHero: { value: new T.Vector3() }, uHoleR: { value: 1 } };
-  const hole = (mat, near = '1.3') => { mat.onBeforeCompile = sh => { sh.uniforms.uHero = HOLE.uHero; sh.uniforms.uHoleR = HOLE.uHoleR;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wpH = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwpH = instanceMatrix * wpH;\n#endif\nvWp = (modelMatrix * wpH).xyz; }');
+  const HOLE = { uHero: { value: new T.Vector3() }, uHoleR: { value: 1 }, uFar: { value: 0 } };
+  const hole = (mat, near = '1.3', tree = false) => { mat.customProgramCacheKey = () => 'wild' + near + tree; mat.onBeforeCompile = sh => { sh.uniforms.uHero = HOLE.uHero; sh.uniforms.uHoleR = HOLE.uHoleR; sh.uniforms.uFar = HOLE.uFar;
+    if (tree) sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  if (uFar > 0.5) { vec3 o = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float tall = length(instanceMatrix[1].xyz); vec2 c = cameraPosition.xz, b = uHero.xz - c; float t = dot(o.xz - c, b) / dot(b, b), side = length(o.xz - (c + b * t)), ray = mix(cameraPosition.y, 0.0, min(t, 1.0));
+    float cover = (1.0 - smoothstep(9.0, 13.0, side)) * (1.0 - smoothstep(0.98, 1.06, t)) * smoothstep(ray - 5.5, ray - 2.0, tall); transformed *= mix(1.0, 0.14, cover); }
+#endif`);   /* seen from afar, trees that would stand in front of the hero sink to saplings instead of being cut open */
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform vec3 uHero; uniform float uFar;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 wpH = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwpH = instanceMatrix * wpH;\n#endif\nvWp = (modelMatrix * wpH).xyz; }');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform vec3 uHero; uniform float uHoleR;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec3 a = cameraPosition, b = uHero - a; float t = dot(vWp - a, b) / dot(b, b); if (t > 0.0 && t < 0.94) { float d = length(vWp - (a + b * t)), n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); if (d < uHoleR * (0.88 + 0.12 * n)) discard; } if (distance(vWp, a) < ' + near + ' + 0.5 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; }'); }; return mat; };
-  M.hole = (x, y, z, r) => { HOLE.uHero.value.set(x, y, z); HOLE.uHoleR.value = r; };
+  M.hole = (x, y, z, r, far) => { HOLE.uFar.value = far ? 1 : 0; HOLE.uHero.value.set(x, y, z); HOLE.uHoleR.value = r; };
 
   /* ---- pictures painted in code ---- */
   const canvas = (s, fn) => { const c = document.createElement('canvas'); c.width = c.height = s; fn(c.getContext('2d'), s); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -65,7 +71,7 @@ export function makeWilds(T, scene) {
   const gGeo = new T.PlaneGeometry(W, D, W, D); gGeo.rotateX(-Math.PI / 2); gGeo.setAttribute('color', new T.BufferAttribute(new Float32Array((W + 1) * (D + 1) * 3), 3));
   { const t = soilTex.clone(); t.repeat.set(W / 3, D / 3); t.needsUpdate = true; const ground = new T.Mesh(gGeo, std(0xffffff, 1, { vertexColors: true, map: t })); ground.receiveShadow = true; root.add(ground); }
   { const far = new T.Mesh(new T.PlaneGeometry(700, 700), new T.MeshBasicMaterial({ color: 0x0a0e0c, fog: true })); far.rotation.x = -Math.PI / 2; far.position.y = -0.4; root.add(far); M.farM = far.material; }
-  const treeM = hole(std(0xffffff, 1, { vertexColors: true, map: leafTex }), '3.2'), barkM = hole(std(0xffffff, 1, { vertexColors: true, map: barkTex }), '3.2');
+  const treeM = hole(std(0xffffff, 1, { vertexColors: true, map: leafTex }), '3.2', true), barkM = hole(std(0xffffff, 1, { vertexColors: true, map: barkTex }), '3.2', true);
   const pines = inst(pineG, treeM, 1500), leafs = inst(leafG, treeM, 1100), deads = inst(deadG, barkM, 1100), fars = inst(farG, treeM, 1700);
   const rocks = inst(rockG, hole(std(0xffffff, 0.95, { vertexColors: true, map: soilTex })), 800, true), stones = inst(stoneG, hole(std(0xffffff, 0.9, { vertexColors: true, map: soilTex })), 70, true);
   const tufts = inst(cross(0.55, 0.42, 2), std(0xffffff, 1, { map: bladeTex, alphaTest: 0.5, depthWrite: false }), 9000), ferns = inst(cross(0.9, 0.62, 3, 0.5), hole(std(0xffffff, 1, { map: fernTex, alphaTest: 0.5 })), 2200);
@@ -83,22 +89,22 @@ export function makeWilds(T, scene) {
   /* ---- the camp: a fire with seats, two tents, crates and bedrolls, a banner, and the waystone ---- */
   const camp = new T.Group(); root.add(camp); const SOLID = [];   /* [x, z, r] of the things in it that cannot be walked through */
   const fireL = new T.PointLight(0xff8a3a, 0, 20, 1.5); fireL.position.y = 1.1; camp.add(fireL);
-  const flameM = new T.MeshBasicMaterial({ color: 0xffa040, toneMapped: false }), flames = [0, 1, 2, 3].map(k => { const f = new T.Mesh(new T.ConeGeometry(0.2 - k * 0.035, 0.6 + k * 0.22, 6), k === 3 ? new T.MeshBasicMaterial({ color: 0xfff0b0, toneMapped: false }) : flameM); f.position.set((k - 1.5) * 0.1, 0.42 + k * 0.07, (k % 2) * 0.1 - 0.05); camp.add(f); return f; });
+  const tongue = new T.LatheGeometry([[0, -0.3], [0.13, -0.26], [0.2, -0.12], [0.17, 0.06], [0.09, 0.28], [0.03, 0.46], [0, 0.56]].map(q => new T.Vector2(...q)), 12), flameM = new T.MeshBasicMaterial({ color: 0xff6a18, toneMapped: false, transparent: true, opacity: 0.5, blending: T.AdditiveBlending, depthWrite: false }), flames = [0, 1, 2, 3].map(k => { const f = new T.Mesh(tongue, k === 3 ? new T.MeshBasicMaterial({ color: 0xffd890, toneMapped: false, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }) : flameM); f.wide = 1.15 - k * 0.24; f.tall = 0.8 + k * 0.16; f.scale.set(f.wide, f.tall, f.wide); f.position.set((k - 1.5) * 0.1, 0.42 + k * 0.07, (k % 2) * 0.1 - 0.05); camp.add(f); return f; });
   { const add = (g, m, x, y, z, ry = 0, sh = true) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = sh; o.receiveShadow = true; camp.add(o); return o; };
     const logM = hole(std(0x5a4030, 1, { map: barkTex })), ironM = hole(std(0x2a2c30, 0.6, { metalness: 0.5 })), stoneM = std(0x6c7074, 0.95, { map: soilTex }), plainRock = new T.DodecahedronGeometry(0.5);
     for (let k = 0; k < 6; k++) { const l = add(new T.CylinderGeometry(0.06, 0.07, 0.95, 6), logM, 0, 0.2, 0, 0, false); l.rotation.set(Math.PI / 2 - 0.55, k * 1.05, 0); } for (let k = 0; k < 11; k++) add(plainRock, stoneM, Math.sin(k * 0.571) * 0.7, 0.06, Math.cos(k * 0.571) * 0.7, k, false).scale.set(0.36, 0.3, 0.36);
     for (const [x, z, ry] of [[1.7, 1.3, 0.9], [0.4, -1.9, 1.5]]) { const l = add(new T.CylinderGeometry(0.2, 0.22, 1.7, 9), logM, x, 0.2, z, ry); l.rotation.z = Math.PI / 2; }   /* logs to sit on */
     { const a = add(new T.CylinderGeometry(0.03, 0.03, 1.5, 5), ironM, -0.75, 0.75, 0, 0, false), b = add(new T.CylinderGeometry(0.03, 0.03, 1.5, 5), ironM, 0.75, 0.75, 0, 0, false), c = add(new T.CylinderGeometry(0.02, 0.02, 1.6, 5), ironM, 0, 1.46, 0, 0, false); c.rotation.z = Math.PI / 2; const pot = add(new T.SphereGeometry(0.2, 10, 7, 0, 6.3, 1.2, 2), ironM, 0, 1.1, 0); pot.rotation.x = Math.PI; }   /* a pot over the fire */
-    const cloth = [0x7a3028, 0x3c5064]; [[-3.9, -2.4, 1.15], [-4.2, 2.3, 1.95]].forEach(([x, z, ry], k) => { const tm = hole(std(cloth[k], 0.95, { map: clothTex, side: T.DoubleSide })), g = new T.CylinderGeometry(1.35, 1.35, 3, 3, 1); g.rotateZ(Math.PI / 2); g.rotateX(Math.PI / 6 + Math.PI); g.translate(0, 0.675, 0); add(g, tm, x, 0, z, ry + Math.PI / 2);
+    const cloth = [0x4e3a2c, 0x34424c]; [[-3.9, -2.4, 1.15], [-4.2, 2.3, 1.95]].forEach(([x, z, ry], k) => { const tm = hole(std(cloth[k], 0.95, { map: clothTex, side: T.DoubleSide })), g = new T.CylinderGeometry(1.35, 1.35, 3, 3, 1); g.rotateZ(Math.PI / 2); g.rotateX(Math.PI / 6 + Math.PI); g.translate(0, 0.675, 0); add(g, tm, x, 0, z, ry + Math.PI / 2);
       const door = new T.Shape(); door.moveTo(-0.5, 0); door.lineTo(0, 1.15); door.lineTo(0.5, 0); const d = add(new T.ShapeGeometry(door), new T.MeshBasicMaterial({ color: 0x070505 }), x + Math.sin(ry) * 1.515, 0, z + Math.cos(ry) * 1.515, ry, false); d.receiveShadow = false;
       for (const s of [-1, 1]) add(new T.CylinderGeometry(0.035, 0.035, 2.3, 5), logM, x + Math.sin(ry) * 1.52 * s, 1.15, z + Math.cos(ry) * 1.52 * s, 0, false); SOLID.push([x, z, 1.25], [x + Math.sin(ry) * 0.9, z + Math.cos(ry) * 0.9, 0.9], [x - Math.sin(ry) * 0.9, z - Math.cos(ry) * 0.9, 0.9]);
       const roll = add(new T.CylinderGeometry(0.16, 0.16, 0.8, 8), std(k ? 0x6a5a40 : 0x4a5a44, 1, { map: clothTex }), x + Math.sin(ry) * 2.3 + 0.5, 0.16, z + Math.cos(ry) * 2.3, ry + 0.4, false); roll.rotation.z = Math.PI / 2; });
     const crateM = hole(std(0x7a5a3a, 0.9, { map: barkTex })); [[-2.0, -4.3, 0.2, 0.8], [-2.9, -4.5, 0.9, 0.62], [-2.3, -4.35, 0.5, 0.5]].forEach(([x, z, ry, s], k) => { add(new T.BoxGeometry(s, s, s), crateM, x, k === 2 ? 0.8 + 0.25 : s / 2, z, ry); if (k < 2) SOLID.push([x, z, 0.6]); });
     { add(new T.CylinderGeometry(0.3, 0.26, 0.8, 10), crateM, -1.0, 0.4, 4.2); SOLID.push([-1.0, 4.2, 0.5]); for (const y of [0.2, 0.62]) add(new T.CylinderGeometry(0.31, 0.31, 0.05, 10), ironM, -1.0, y, 4.2, 0, false); }
-    { add(new T.CylinderGeometry(0.045, 0.055, 3.6, 6), logM, -2.2, 1.8, 3.9); const fg = new T.PlaneGeometry(0.9, 1.5, 3, 4); fg.translate(0.5, 0, 0); const fl = add(fg, std(0x8a2a22, 0.95, { map: clothTex, side: T.DoubleSide }), -2.2, 2.7, 3.9, 0, false); M.flag = fl; SOLID.push([-2.2, 3.9, 0.4]); }
+    { add(new T.CylinderGeometry(0.045, 0.055, 3.6, 6), logM, -2.2, 1.8, 3.9); const fg = new T.PlaneGeometry(0.9, 1.5, 3, 4); fg.translate(0.5, 0, 0); const fl = add(fg, std(0x4c1a16, 0.95, { map: clothTex, side: T.DoubleSide }), -2.2, 2.7, 3.9, 0, false); M.flag = fl; SOLID.push([-2.2, 3.9, 0.4]); }
     const way = add(new T.BoxGeometry(0.9, 1, 0.55).translate(0, 0.5, 0), hole(std(0x6c7884, 0.85, { map: soilTex })), -0.9, 0, -4.1, 0.35); way.scale.set(1.25, 2.9, 1.5); SOLID.push([-0.9, -4.1, 0.75]);
     const rm = new T.MeshBasicMaterial({ color: 0x8fe8ff, map: runeTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), rp = add(new T.PlaneGeometry(0.75, 1.7), rm, -0.9 + Math.sin(0.35) * 0.43, 1.45, -4.1 + Math.cos(0.35) * 0.43, 0.35, false); rp.receiveShadow = false; M.runeM = rm;
-    M.rune = add(new T.OctahedronGeometry(0.16), hole(new T.MeshBasicMaterial({ color: 0x8fe8ff, toneMapped: false }), '4.5'), -0.9, 3.3, -4.1, 0, false); SOLID.push([0, 0, 0.75], [1.7, 1.3, 0.7], [0.4, -1.9, 0.7]); }
+    M.rune = add(new T.OctahedronGeometry(0.16), hole(new T.MeshBasicMaterial({ color: 0x8fe8ff, toneMapped: false }), '4.5'), -0.9, 3.3, -4.1, 0, false); SOLID.push([0, 0, 0.75], [1.7, 1.3, 0.7], [0.4, -1.9, 0.7], ...FOLK_SOLID); }
   const O = new T.Object3D(), C = new T.Color(), C2 = new T.Color();
   const put = (m, x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, col, rx = 0) => { if (m.n >= m.max) return false; O.position.set(x, y, z); O.rotation.set(rx, ry, 0); O.scale.set(sx, sy, sz); O.updateMatrix(); m.setMatrixAt(m.n, O.matrix); if (col) m.setColorAt(m.n, col); m.n++; return true; };
   let heroAt = -1, goalAt = -1, anyAt = -1, land = LANDS[0], lights = null;
@@ -168,8 +174,8 @@ export function makeWilds(T, scene) {
     for (const m of all) { m.count = m.n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     peaks.material.color.setHex(land.sky[0]).lerp(C.setHex(land.fog), 0.35); M.farM.color.setHex(land.woods).multiplyScalar(0.7);
     { const p = skyG.attributes.position, c = skyG.attributes.color, lo = new T.Color(land.sky[1]), hi = new T.Color(land.sky[0]); for (let k = 0; k < p.count; k++) { const t = Math.max(0, Math.min(1, p.getY(k) / 300 * 2.2)); C.copy(lo).lerp(hi, Math.sqrt(t)); c.setXYZ(k, C.r, C.g, C.b); } c.needsUpdate = true; M.moonM.material.color.setHex(land.sun).lerp(C.setHex(0xffffff), 0.5); M.halo.material.color.setHex(land.sun); }
-    camp.visible = !bare; M.camp = null; if (!bare) { const q = M.rooms[0], s = flip > 0 ? 1 : -1; camp.position.set(q.x, 0, q.z); camp.rotation.y = flip > 0 ? 0 : Math.PI; M.camp = [q.x, q.z];
-      for (const [lx, lz, rr] of SOLID) { const wx = q.x + s * lx, wz = q.z + s * lz; for (let j = cj(wz - rr); j <= cj(wz + rr); j++) for (let i = ci(wx - rr); i <= ci(wx + rr); i++) { const c = cell(i, j); if (c >= 0 && open[c] === 1 && !keep[c] && Math.hypot(cx(i) - wx, cz(j) - wz) < rr + 0.35) open[c] = 2; } } }   /* tents, crates and the waystone are solid */
+    camp.visible = !bare; M.camp = null; if (!bare) { const q = M.rooms[0], s = flip > 0 ? 1 : -1; camp.position.set(q.x, 0, q.z); camp.rotation.y = flip > 0 ? 0 : Math.PI; M.camp = [q.x, q.z]; M.campSide = s;
+      for (const [lx, lz, rr] of SOLID) { const wx = q.x + s * lx, wz = q.z + s * lz; for (let j = cj(wz - rr); j <= cj(wz + rr); j++) for (let i = ci(wx - rr); i <= ci(wx + rr); i++) { const c = cell(i, j); if (c >= 0 && open[c] === 1 && (!keep[c] || rr < 0.8) && Math.hypot(cx(i) - M.start[0], cz(j) - M.start[1]) > 1.3 && Math.hypot(cx(i) - wx, cz(j) - wz) < rr + 0.35) open[c] = 2; } } }   /* tents, crates and the waystone are solid */
   }
   /* the mood: sky, mist and moonlight belong to the land while the hero is out in it */
   let was = null;
@@ -177,7 +183,7 @@ export function makeWilds(T, scene) {
     if (on) { if (!was) was = { bg: sc.background.getHex(), fog: sc.fog.color.getHex(), n: sc.fog.near, f: sc.fog.far, mc: moon.color.getHex(), mi: moon.intensity, ai: ambient.intensity, far: cam.far };
       sc.background.setHex(land.sky[1]); sc.fog.color.setHex(land.fog); sc.fog.near = 16; sc.fog.far = 95; moon.color.setHex(land.sun); moon.intensity = land.sunK; ambient.intensity = land.amb; cam.far = 420; cam.updateProjectionMatrix(); }
     else if (was) { sc.background.setHex(was.bg); sc.fog.color.setHex(was.fog); sc.fog.near = was.n; sc.fog.far = was.f; moon.color.setHex(was.mc); moon.intensity = was.mi; ambient.intensity = was.ai; cam.far = was.far; cam.updateProjectionMatrix(); was = null; } }
-  M.build = build; M.buildArena = arena;
+  M.build = build; M.buildArena = arena; M.lands = LANDS;
   M.clear = () => { M.on = false; root.visible = false; fireL.intensity = 0; mood(false); };
 
   /* ---- what is solid ---- */
@@ -210,7 +216,7 @@ export function makeWilds(T, scene) {
     if (!root.visible) return; sky.position.set(hx, 0, hz); if (!calm) { flies.position.y = Math.sin(t * 0.7) * 0.18; flies.position.x = Math.sin(t * 0.31) * 0.25; flies.material.opacity = 0.65 + 0.3 * Math.sin(t * 2.3); M.stars.material.opacity = 0.7 + 0.1 * Math.sin(t * 1.3); }
     M.rune.rotation.y = t; M.rune.position.y = 3.3 + (calm ? 0 : Math.sin(t * 2) * 0.06); M.runeM.opacity = calm ? 0.8 : 0.65 + 0.3 * Math.sin(t * 1.7); if (!calm) M.flag.rotation.y = Math.sin(t * 1.4) * 0.25;
     if (!M.on) return; flow(hx, hz);
-    const d = M.camp ? Math.hypot(hx - M.camp[0], hz - M.camp[1]) : 99; fireL.intensity = camp.visible && d < 45 ? 30 * (calm ? 1 : 1 + Math.sin(t * 11) * 0.08 + Math.sin(t * 23) * 0.04) : 0; if (!calm) flames.forEach((f, k) => { f.scale.y = 1 + Math.sin(t * (9 + k * 3) + k) * 0.2; f.rotation.y = t * (1 + k); });
+    const d = M.camp ? Math.hypot(hx - M.camp[0], hz - M.camp[1]) : 99; fireL.intensity = camp.visible && d < 45 ? 30 * (calm ? 1 : 1 + Math.sin(t * 11) * 0.08 + Math.sin(t * 23) * 0.04) : 0; if (!calm) flames.forEach((f, k) => { f.scale.y = f.tall * (1 + Math.sin(t * (9 + k * 3) + k) * 0.22); f.position.x = (k - 1.5) * 0.06 + Math.sin(t * (5 + k) + k * 2) * 0.03; f.rotation.y = t * (1 + k); });
   };
   M.isOpen = (x, z) => isOpen(ci(x), cj(z));
   M.pathTo = (x, z, tx, tz) => { const c = idx(ci(tx), cj(tz)); if (c !== anyAt) { anyAt = c; flood(anyF, ci(tx), cj(tz)); } return next(anyF, x, z); };
