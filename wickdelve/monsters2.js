@@ -49,7 +49,7 @@ export class Mob {
   q() { return this.st0 ? 1 - Math.max(0, this.st) / this.st0 : 1; }
   end(dt, cam) {   // the flash when hit, the shrink when beaten, and the life bar
     this.flash = Math.max(0, this.flash - dt * 7); const s = this.state, fx = this.w && this.w.fx, die = s === 'die', at = this.burst ? 0 : this.boss ? 1.05 : this.kind === 'twin' ? 0.3 : 2.38,   /* a Puffcap stays put for its last cloud; a Twinwick has no body to throw */ u = die ? this.st0 - this.st : 0, hot = die ? 0 : WINDS[s] ? this.q() : 0;
-    this.m.emissive.setRGB(1, die ? 0.9 : 0.86 - 0.5 * hot, die ? 0.8 : 0.66 - 0.5 * hot).multiplyScalar(this.flash * 0.22 + (this.glow || 0) + hot * (die ? 0.1 : 0.3));   /* glows hotter as an attack winds up, and white just before it bursts */
+    this.m.emissive.setRGB(1, die ? 0.9 : 0.86 - 0.5 * hot, die ? 0.8 : 0.66 - 0.5 * hot).multiplyScalar(this.flash * 0.12 + (this.glow || 0) + hot * (die ? 0.1 : 0.3));   /* glows hotter as an attack winds up, and white just before it bursts */
     if (fx) {
       if (die && this.tum && (this.boss || !this.popped)) {   /* knocked down by the blow */
         const fr = Math.exp(-5 * dt); this.dvx *= fr; this.dvz *= fr; this.x += this.dvx * dt; this.z += this.dvz * dt; this.w.keepIn(this);

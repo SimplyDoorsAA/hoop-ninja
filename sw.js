@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.20.0', HASH = 'a3e53f93c5';
+const RELEASE = '1.21.0', HASH = '2ef7ebdba2';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -30,24 +30,25 @@ const FILES = {
  "wickdelve/apple-touch-icon.png": "4358353ceb25",
  "wickdelve/art.js": "f55a5bd38bb7",
  "wickdelve/bosses.js": "44c372f4f0f1",
- "wickdelve/build.js": "6c0a73ad0116",
+ "wickdelve/build.js": "27046966f16b",
+ "wickdelve/camp.js": "ffe705dcb6b7",
  "wickdelve/feats.js": "58fc54e82d1d",
- "wickdelve/fx.js": "fe4409617527",
- "wickdelve/gamepad.js": "237d1c557d6d",
- "wickdelve/gore.js": "ba7e5ad117da",
+ "wickdelve/fx.js": "d2f313a385f0",
+ "wickdelve/gamepad.js": "2184d3c8ef7e",
+ "wickdelve/gore.js": "5850ec44f8bf",
  "wickdelve/hero.js": "8a1b5cd91b00",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "3af3e1151696",
+ "wickdelve/index.html": "1fea9735f97b",
  "wickdelve/manifest.webmanifest": "e49792057d8a",
  "wickdelve/monster.js": "7a58c383d56c",
- "wickdelve/monsters2.js": "ec07a044d07d",
+ "wickdelve/monsters2.js": "f86a42b1b582",
  "wickdelve/pad.js": "a8c325ebf760",
- "wickdelve/run.js": "257b3792a13c",
+ "wickdelve/run.js": "f84b3f89a7f7",
  "wickdelve/scenery.js": "08f7359f099f",
  "wickdelve/sound.js": "e515cd36fe9e",
  "wickdelve/three.module.min.js": "08fd7545d13d",
- "wickdelve/wilds.js": "123b7e1ecad2"
+ "wickdelve/wilds.js": "5b6aeecc8770"
 };
 const EXTRAS = {"hoop-ninja/intro.mp4": "7c66c4dc0a45"}; // nice to have: if Hoop Ninja's 6 MB movie can't download, everything else is still saved
 const SCOPE = new URL(self.registration.scope).pathname;

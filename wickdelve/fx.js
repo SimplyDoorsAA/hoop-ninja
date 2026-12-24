@@ -10,8 +10,8 @@ export function makeFx(T, scene, tex) {
     sh.instanceColor.needsUpdate = true;
   };
   /* ---- shock rings on the floor ---- */
-  const ringGeo = new T.RingGeometry(0.8, 1, 48), rings = Array.from({ length: 12 }, () => { const o = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide })); o.rotation.x = -Math.PI / 2; o.visible = false; o.renderOrder = 4; scene.add(o); return { o, t: 0 }; }); let rAt = 0;
-  fx.ring = (x, z, rad, hex, life = 0.4, y = 0.06) => { const r = rings[rAt++ % rings.length]; r.t = r.life = life; r.k = fx.calm ? 0.45 : 0.85; r.rad = rad; r.o.position.set(x, y, z); r.o.material.color.set(hex); r.o.visible = true; };
+  const ringGeo = new T.RingGeometry(0.93, 1, 56), rings = Array.from({ length: 12 }, () => { const o = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, side: T.DoubleSide })); o.rotation.x = -Math.PI / 2; o.visible = false; o.renderOrder = 4; scene.add(o); return { o, t: 0 }; }); let rAt = 0;
+  fx.ring = (x, z, rad, hex, life = 0.4, y = 0.06) => { const r = rings[rAt++ % rings.length]; r.t = r.life = life; r.k = fx.calm ? 0.35 : 0.6; r.rad = rad; r.o.position.set(x, y, z); r.o.material.color.set(hex); r.o.visible = true; };
   /* ---- flashes: a glow that pops and is gone ---- */
   const flashes = Array.from({ length: 12 }, () => { const o = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false })); o.visible = false; o.renderOrder = 6; scene.add(o); return { o, t: 0 }; }); let fAt = 0;
   fx.flash = (x, y, z, hex, size = 1, life = 0.18) => { const f = flashes[fAt++ % flashes.length]; f.t = f.life = life; f.size = size * (fx.calm ? 0.5 : 1); f.k = fx.calm ? 0.5 : 1; f.o.position.set(x, y, z); f.o.material.color.set(hex); f.o.visible = true; };

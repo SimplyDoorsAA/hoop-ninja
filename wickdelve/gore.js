@@ -32,6 +32,7 @@ export function makeGore(T, scene) {
   /* a body comes to rest: one pool spreads slowly under it */
   G.pool = (x, z, kind, size) => { if (!G.on) return; const hex = hexOf(kind); if (!hex) return; show(); stain(x, z, (G.calm ? 0.5 : 0.7) + size * 0.3, hex, 1); };
   /* a dying guardian gushes */
+  G.gash = (m, hx, hz) => { if (!G.on) return; const hex = hexOf(m.kind); if (!hex) return; show(); const d = Math.hypot(m.x - hx, m.z - hz) || 1, nx = (m.x - hx) / d, nz = (m.z - hz) / d; spray(m.x, 1.1, m.z, nx, nz, G.calm ? 1 : 4, 0.7, hex); stain(m.x + nx * 0.7, m.z + nz * 0.7, 0.45, hex); };   /* a finisher opens one deep wound, thrown away from the hero */
   G.gush = (x, z, kind) => { if (!G.on || G.calm || Math.random() < 0.6) return; const hex = hexOf(kind); if (!hex) return; show(); const a = Math.random() * 6.283; spray(x, 1.2, z, Math.sin(a), Math.cos(a), 5, 1.2, hex); };
   /* a body that is flying or lying still bleeds */
   G.trail = (m, dt) => { if (!G.on || G.calm) return; const hex = hexOf(m.kind); if (!hex || Math.random() > dt * 18) return; show(); stain(m.x + rnd(-0.2, 0.2), m.z + rnd(-0.2, 0.2), rnd(0.18, 0.36), hex); };
