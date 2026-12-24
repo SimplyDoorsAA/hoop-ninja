@@ -7,10 +7,10 @@ const beat = (s, list) => list.filter(k => s.beaten && s.beaten[k] > 0).length;
 
 /* `test` is for feats the save can prove on its own. Feats without one are given when the thing happens (see tick) */
 export const FEATS = [
-  { id: 'step', name: 'First Steps', how: 'Clear floor 1', test: s => s.best >= 1 },
-  { id: 'f10', name: 'Down the Well', how: 'Clear floor 10', test: s => s.best >= 10 },
-  { id: 'f25', name: 'Deep Delver', how: 'Clear floor 25', test: s => s.best >= 25 },
-  { id: 'f50', name: 'The Bottom', how: 'Clear floor 50', test: s => s.best >= 50 },
+  { id: 'step', name: 'First Steps', how: 'Clear mile 1', test: s => s.best >= 1 },
+  { id: 'f10', name: 'Down the Well', how: 'Clear mile 10', test: s => s.best >= 10 },
+  { id: 'f25', name: 'Deep Delver', how: 'Clear mile 25', test: s => s.best >= 25 },
+  { id: 'f50', name: 'The Bottom', how: 'Clear mile 50', test: s => s.best >= 50 },
   { id: 'boss1', name: 'Guardian Breaker', how: 'Beat a guardian', test: s => beat(s, GUARDIANS) >= 1 },
   { id: 'boss5', name: 'Five Down', how: 'Beat 5 different guardians', test: s => beat(s, GUARDIANS) >= 5 },
   { id: 'boss10', name: 'Keeper of the Finds', how: 'Beat all 10 guardians', test: s => beat(s, GUARDIANS) >= 10 },
@@ -21,7 +21,7 @@ export const FEATS = [
   { id: 'l20', name: 'Steady Flame', how: 'Reach level 20', test: s => s.level >= 20 },
   { id: 'l40', name: 'Full Blaze', how: 'Reach level 40, the top', test: s => s.level >= 40 },
   { id: 'rank5', name: 'Keen Blade', how: 'Raise Sharpen to rank 5 in Upgrades', test: s => s.rank >= 5 },
-  { id: 'clean', name: 'Untouched', how: 'Clear floor 3 or deeper without being hurt' },
+  { id: 'clean', name: 'Untouched', how: 'Clear mile 3 or later without being hurt' },
   { id: 'flawless', name: 'Flawless', how: 'Beat a guardian without being hurt' },
   { id: 'hard', name: 'Hard Road', how: 'Beat a guardian on Hard' },
   { id: 'bless5', name: 'Well Blessed', how: 'Hold 5 blessings at once in one run' }

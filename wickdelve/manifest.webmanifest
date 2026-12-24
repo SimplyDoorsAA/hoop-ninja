@@ -1,7 +1,7 @@
 {
   "name": "Wickdelve",
   "short_name": "Wickdelve",
-  "description": "Fight down through dark halls in 3D. Plays with no internet.",
+  "description": "Fight across dark open country in 3D. For grown-ups. Plays with no internet.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
