@@ -2,6 +2,7 @@
    A guardian calls halves({...}) once when it is built, asks turning(dt, w) first thing in step(), and says in its own file what the second half is like. */
 import * as T from './three.module.min.js';
 import { Mob } from './monsters2.js';
+let waveGeo = null;
 export class Guardian extends Mob {
   /* at: which part of its life is left when it breaks; long: how many seconds that takes; burst: the moment in it when it bursts; title: its name from then on;
      says: what is told when it starts and when it is over; brood: what it calls up; veins: the light under its skin */
@@ -27,6 +28,13 @@ export class Guardian extends Mob {
   bursts() {}
   /* the ground it will hurt when it bursts is marked, like every attack */
   end(dt, cam) { super.end(dt, cam); this.showDisc(this.near, this.state === 'split' && !this.did, this.x, this.z, this.H.near, (this.st0 - this.st) / this.H.burst); }
+  /* a marked slice of ground in front of it: half is half its angle */
+  wedge(half, col, col2 = col) { const R = new T.Group(), geo = new T.CircleGeometry(1, 40, -Math.PI / 2 - half, half * 2), rim = this.disc(col, col2); this.scene.remove(rim); R.q = rim.q; for (const q of R.q) { q.geometry = geo; R.add(q); } const b = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, depthWrite: false, toneMapped: false })); b.rotation.x = -Math.PI / 2; b.position.y = 0.028; b.renderOrder = 2; R.base = b; R.add(b); R.visible = false; this.scene.add(R); return R; }
+  showWedge(R, on, face, rad, fill) { this.showDisc(R, on, this.x, this.z, rad, fill); if (on) { R.rotation.y = face; R.base.scale.setScalar(rad); } }
+  /* a ring that runs outward over the ground */
+  wave(col) { const q = new T.Mesh(waveGeo = waveGeo || new T.RingGeometry(0.93, 1, 56), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: T.DoubleSide })); q.rotation.x = -Math.PI / 2; q.position.y = 0.05; q.renderOrder = 3; q.visible = false; this.scene.add(q); return { q, r: 0, on: false }; }
+  runWave(o, dt, w, go, dmg) { if (!o.on || (o.wait = (o.wait || 0) - dt) > 0) return; o.r += go * dt; const P = w.P; if (!o.hit && Math.abs(Math.hypot(P.x - o.x, P.z - o.z) - o.r) < 0.32 && w.hurt(dmg, o.x, o.z, 4)) o.hit = true; if (o.r > 12) o.on = false; }
+  showWave(o) { o.q.visible = o.on; if (o.on) { o.q.position.set(o.x, 0.05, o.z); o.q.scale.setScalar(o.r); o.q.material.opacity = Math.max(0, Math.min(0.85, (12 - o.r) / 3)); } }
   /* how far it can run straight ahead before something stands in its way */
   free(w, max, wide = 0.75) { const sx = Math.sin(this.face), sz = Math.cos(this.face); for (let d = 0.4; d < max; d += 0.2) if (w.blocked(this.x + sx * d, this.z + sz * d, wide)) return d; return max; }
   /* the light that shows under its skin in the second half */

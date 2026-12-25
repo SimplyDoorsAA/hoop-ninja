@@ -44,7 +44,8 @@ const nav = { mode: 'navigate' }, body = async r => (r && r.text ? r.text() : St
 
 for (const addr of ['/heat-games/', '/hoop-ninja/']) { // the same files must work at the new address and at the old one
   const w = world(addr), sw = w.load(); ok(await sw.start(), addr + ' installs');
-  const s = await sw.ask('status'); ok(s.total > 15 && s.have === s.total && !s.extrasMissing.length, addr + ' everything saved (' + s.have + '/' + s.total + ' and the movie)');
+  let s = await sw.ask('status'); for (let i = 0; i < 100 && s.extrasMissing.length; i++) { await new Promise(r => setTimeout(r, 50)); s = await sw.ask('status'); }   // the movie is fetched after the rest: a slow test machine gets up to 5 seconds
+  ok(s.total > 15 && s.have === s.total && !s.extrasMissing.length, addr + ' everything saved (' + s.have + '/' + s.total + ' and the movie)');
   ok(await body(await sw.offline('', nav)) === read('index.html'), addr + ' offline: main page');
   ok(await body(await sw.offline('hoop-ninja/', nav)) === read('hoop-ninja/index.html'), addr + ' offline: Hoop Ninja');
   ok(await body(await sw.offline('lanternfall/', nav)) === read('lanternfall/index.html'), addr + ' offline: Lanternfall');
