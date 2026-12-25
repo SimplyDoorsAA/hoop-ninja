@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.29.0', HASH = 'e88702074e';
+const RELEASE = '1.30.0', HASH = '05303aeb45';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -67,7 +67,7 @@ const FILES = {
  "wickdelve/dimkeeper.js": "5bc7f74283d8",
  "wickdelve/dirge-skin.js": "1f9c1d1adef3",
  "wickdelve/dirge.js": "8089a1a94e97",
- "wickdelve/dress.js": "dca4d3bce632",
+ "wickdelve/dress.js": "e9632f593491",
  "wickdelve/eel-skin.js": "56c43bd90d94",
  "wickdelve/eel.js": "97a13532da8c",
  "wickdelve/eelboss.js": "60cec258b8ca",
@@ -99,7 +99,7 @@ const FILES = {
  "wickdelve/index.html": "1381c40feca4",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "140a67626461",
- "wickdelve/landmarks.js": "a1495831e9a4",
+ "wickdelve/landmarks.js": "91f25dc882c6",
  "wickdelve/light.js": "0e0618c150d0",
  "wickdelve/manifest.webmanifest": "e49792057d8a",
  "wickdelve/marks.js": "66db4d42224d",
@@ -121,6 +121,8 @@ const FILES = {
  "wickdelve/pilgrimboss.js": "963d9946fcef",
  "wickdelve/post.js": "e6dd2407c7ad",
  "wickdelve/propkit.js": "532e8e918746",
+ "wickdelve/props.js": "9f1d01aebd04",
+ "wickdelve/propshape.js": "19059277192a",
  "wickdelve/quests.js": "29386975e2d3",
  "wickdelve/quill-skin.js": "3e93cd99ed9f",
  "wickdelve/quill.js": "3ee1d5dba662",
@@ -131,8 +133,8 @@ const FILES = {
  "wickdelve/scuff.js": "9501fdbc6d42",
  "wickdelve/sculpt.js": "bb200ea88a01",
  "wickdelve/setfight.js": "839a710fe435",
- "wickdelve/sitekit.js": "686995edc74b",
- "wickdelve/sites.js": "ab0219035f90",
+ "wickdelve/sitekit.js": "8174efb83f4f",
+ "wickdelve/sites.js": "ebd433259662",
  "wickdelve/skies.js": "f8f7ec29deac",
  "wickdelve/soon.js": "0bff6d62152a",
  "wickdelve/sorrel-skin.js": "109eee3a52f0",
@@ -161,7 +163,7 @@ const FILES = {
  "wickdelve/wardenboss.js": "2dce28a636fc",
  "wickdelve/warm.js": "e705488a868f",
  "wickdelve/weather.js": "fd41606ce7dd",
- "wickdelve/wilds.js": "1dd51e55be55",
+ "wickdelve/wilds.js": "1a67d204a40d",
  "wickdelve/wren-skin.js": "07886eb0e108",
  "wickdelve/wren.js": "b8c50442cd26"
 };
