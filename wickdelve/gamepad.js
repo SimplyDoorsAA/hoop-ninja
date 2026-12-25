@@ -1,7 +1,7 @@
 /* Playing with a controller. In a fight the page reads the sticks and buttons itself; this file does everything else:
    it moves a highlight round the buttons of whatever menu is open, presses them, goes back, switches tabs and pauses.
    Buttons (Xbox names; PlayStation and Switch pads have them in the same places):
-   A swing or press · B dash or back · X special · Y Art · LB change magic · RB dash · Start pause · D-pad emotes, or move in menus. */
+   A swing or press · B roll or back · X special · Y Art · LB change magic · RB roll · Start pause · D-pad emotes, or move in menus. */
 export const gp = { menu: false, on: false, mask: 0 };
 const first = () => (navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected) : null);
 const seen = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -42,6 +42,6 @@ function poll() {
 export function startGamepad() {
   if (gp.on) return; gp.on = true;
   style = document.createElement('style'); style.textContent = '.gpf{outline:3px solid #ffcf6b!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(255,207,107,.25)}#gptip{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:92vw;padding:9px 14px;border-radius:12px;background:rgba(10,14,20,.92);color:#f3e7c9;font:600 14px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;border:1px solid rgba(255,207,107,.5)}'; document.head.append(style);
-  addEventListener('gamepadconnected', () => { if (tip) tip.remove(); tip = document.createElement('div'); tip.id = 'gptip'; tip.setAttribute('role', 'status'); tip.textContent = 'Controller connected. A swing · B dash · X special · Y Art · right stick turns or picks a foe · click it to lock · D-pad up drinks · Back opens the bag, D-pad down wears a better find · D-pad left opens the map · Start opens the menu. In menus: stick or D-pad to move, right stick to scroll, A to choose, B to go back, LB and RB to change tab.'; document.body.append(tip); const t = tip; setTimeout(() => t.remove(), 9000); });
+  addEventListener('gamepadconnected', () => { if (tip) tip.remove(); tip = document.createElement('div'); tip.id = 'gptip'; tip.setAttribute('role', 'status'); tip.textContent = 'Controller connected. A swing · B roll · X special · Y Art · right stick turns or picks a foe · click it to lock · D-pad up drinks · Back opens the bag, D-pad down wears a better find · D-pad left opens the map · Start opens the menu. In menus: stick or D-pad to move, right stick to scroll, A to choose, B to go back, LB and RB to change tab.'; document.body.append(tip); const t = tip; setTimeout(() => t.remove(), 9000); });
   requestAnimationFrame(poll);
 }

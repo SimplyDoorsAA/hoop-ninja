@@ -17,7 +17,7 @@ export const TIER = [['Plain', '#d6e3e7', 0xd6e3e7], ['Bright', '#7fc4ff', 0x7fc
    A piece takes the shape and the name of whoever wears it; what it does is the same for both. */
 export const SETS = [
   { who: ['Moorwalker', 'Thornrunner'], min: 0, max: 1, hex: 0x8fd8a0, css: '#9fe3ae', kind: 'light', where: 'Plain and Bright finds, from any monster or chest. The first miles are full of it.', add: { speed: 6 },
-    two: 'You run 6% faster.', name4: 'From the Heather', four: 'Your first blow in the two seconds after a dash bites twice as hard.', worn: [
+    two: 'You run 6% faster.', name4: 'From the Heather', four: 'Your first blow in the two seconds after a roll bites twice as hard.', worn: [
     { cap: ['Moorwalker Hood', 'green wool, patched and stitched, over a leather half mask'], coat: ['Moorwalker Coat', 'a quilted blue coat with a wolf-fur collar and crossed straps'], grips: ['Moorwalker Gloves', 'laced leather with an iron plate along the arm'], boots: ['Moorwalker Boots', 'old road boots with turned-down tops'] },
     { cap: ['Thornrunner Hood', 'red wool held by a steel brow plate'], coat: ['Thornrunner Coat', 'tooled red leather, steel on the shoulders'], grips: ['Thornrunner Bracers', 'dark gloves under steel edged with brass'], boots: ['Thornrunner Boots', 'tall soft boots with a steel knee'] }] },
   { who: ['Gravewall', 'Emberwing'], min: 1, max: 2, hex: 0xe8b070, css: '#f0bd84', kind: 'heavy', where: 'Bright and Gleaming finds. Elites and guarded chests give it up most often.', add: { less: 4 },
