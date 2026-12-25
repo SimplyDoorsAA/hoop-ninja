@@ -1,16 +1,19 @@
 /* The Gloam Tide, last of the guardians: a drowned king with bones lashed to his back and a cold light in his ribs, shaped in tide.js.
    One side of the hall goes dark, so cross the line into the light. Rings of dark water with one gap each. Calls Ashwings at half life.
    He stands in his own swell: it rolls, climbs before he strikes and drags behind him, and drowned people reach up out of it. The warnings are always drawn over the water.
-   Rules are in step(), movement of the parts is in pose(). Beaten, he sinks to his knees and stays there while the water runs out from under him. */
+   At half his life the drowned tear loose from him: he strides out and strikes with one arm and the other, walls of the drowned sweep the hall with one gap in each, and he draws you in before he slams.
+   Rules are in step(), movement of the parts is in pose(). Beaten, he sinks to his knees, his drowned come back and pull him down, and the water runs out from under him. */
 import * as T from './three.module.min.js';
 import { grim } from './gore.js';
 import { picture } from './sculpt.js';
-import { Mob } from './monsters2.js';
+import { Guardian } from './guardian.js';
 import { tideShapes, waterSheet, EYES, HEART, SHOULDER } from './tide.js';
 import { SKIN } from './tide-skin.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-export const TIDE = { r: 1.0, hp: 3200, walk: 1.0, darkWarn: 2.0, darkHit: 14, darkGap: 1.2, ringGo: 3.2, ringGap: 1.4, ringWait: 1.6, ringThick: 0.2, ringHit: 11, ringFar: 13, safeR: 1.5 };
+export const TIDE = { r: 1.0, hp: 3200, walk: 1.0, darkWarn: 2.0, darkHit: 14, darkGap: 1.2, ringGo: 3.2, ringGap: 1.4, ringWait: 1.6, ringThick: 0.2, ringHit: 11, ringFar: 13, safeR: 1.5,
+  haul: 1.15, lock: 0.4, reach: 4.6, half: 0.78, smashHit: 12, wallGo: 4.4, wallWait: 1.3, wallEach: 2.4, wallGap: 2.6, wallHit: 12, walls: 3, draw: 2.5, pull: 1.9, drawR: 3.4, drawHit: 15, rest: 1.7 };
+const ROW = 18;
 const f3 = v => v.map(q => q.toFixed(4)).join(', ');
 const NOISE = `float wH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wH(i), wH(i + vec2(1, 0)), f.x), mix(wH(i + vec2(0, 1)), wH(i + vec2(1, 1)), f.x), f.y); }
@@ -87,14 +90,32 @@ const RINGF = `uniform float uA, uT, uR; varying vec2 p; ${NOISE} void main() { 
 gl_FragColor = vec4(mix(vec3(0.07, 0.19, 0.63), vec3(0.50, 0.78, 1.0), c * 0.75), uA * mix(0.9, 1.0, c));
 #include <colorspace_fragment>
 }`;
+/* the same water as his own swell, on the ridge: small waves that run, and lace of foam */
+function swell(m, uT) {
+  m.customProgramCacheKey = () => 'tide-ridge'; m.onBeforeCompile = sh => { sh.uniforms.uT = uT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRw;').replace('#include <project_vertex>', '#include <project_vertex>\nvRw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uT; varying vec3 vRw; ${NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+vec2 rq = vec2(vRw.x + vRw.z, vRw.y * 1.6 + vRw.x * 0.6 - vRw.z * 0.6); float r1 = wN(rq * 4.0 + vec2(uT * 0.8, -uT * 1.6)), r2 = wN(rq * 13.0 - uT), lace = 1.0 - abs(2.0 * wN(rq * 6.5 + r2 * 0.8 + vec2(0.0, -uT * 1.3)) - 1.0), rf = clamp(smoothstep(0.86, 1.0, lace) * r1 * 0.55 + smoothstep(0.85, 1.25, vRw.y + 0.4 * r1) * r2 * 0.7, 0.0, 0.8);
+diffuseColor.rgb = mix(diffuseColor.rgb * (0.5 + 0.8 * r1), vec3(0.50, 0.60, 0.66), rf);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.3, 0.95, rf);')
+      .replace('#include <normal_fragment_maps>', `{ float e = 0.05; vec2 p = rq * 7.0 + vec2(uT * 0.9, -uT * 1.8); float n0 = wN(p) + 0.5 * wN(p * 2.7); vec2 g = vec2(wN(p + vec2(e, 0)) + 0.5 * wN((p + vec2(e, 0)) * 2.7) - n0, wN(p + vec2(0, e)) + 0.5 * wN((p + vec2(0, e)) * 2.7) - n0) / e; normal = normalize(normal - 0.3 * (viewMatrix * vec4(g.x, g.y, g.x, 0.0)).xyz); }`); };
+  return m;
+}
+/* the wave the drowned walk in: a ridge of black water one long, with foam on its back */
+function ridge() {
+  const n = 40, m = 9, P = [], C = [], I = [], h = (a, b) => { const s = Math.sin(a * 12.99 + b * 78.2) * 43758.5; return s - Math.floor(s); };
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const v = j / m * 2 - 1, end = Math.min(1, Math.min(i, n - i) / 3), crest = (1 - v * v) ** 1.3 * (0.8 + 0.22 * Math.sin(i * 1.1) + 0.14 * h(i, 3)) * (0.35 + 0.65 * end), x = v * (0.78 + 0.16 * h(i, j)) + 0.18 * crest + 0.08 * Math.sin(i * 0.9); P.push(x, crest * 0.95 + 0.02, i / n); const f = Math.max(0, crest - 0.62) * 1.6 * h(i, j + 9) + (Math.abs(v) > 0.75 ? 0.35 * h(j, i) : 0); C.push(0.012 + 0.45 * f, 0.035 + 0.52 * f, 0.055 + 0.58 * f); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j; I.push(a, a + m + 1, a + 1, a + 1, a + m + 1, a + m + 2); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
 let kit = null;
 function make() {
   const g = new T.RingGeometry(0.9, 1, 64, 1, TIDE.ringGap / 2, PI * 2 - TIDE.ringGap), S = tideShapes();
-  return { shape: S, map: picture(SKIN), sea: waterSheet(), ring: g, eyes: halo([[EYES[0], EYES[1], EYES[2], 1, 0.8], [-EYES[0], EYES[1], EYES[2], 1, 0.8]]), heart: halo([[HEART[0], HEART[1], HEART[2], 1, 0.75]]) };
+  return { shape: S, map: picture(SKIN), sea: waterSheet(), ridge: ridge(), ring: g, eyes: halo([[EYES[0], EYES[1], EYES[2], 1, 0.8], [-EYES[0], EYES[1], EYES[2], 1, 0.8]]), heart: halo([[HEART[0], HEART[1], HEART[2], 1, 0.75]]) };
 }
 /* the drowned: [way round, how far out, height, size, 1 looks to him and 0 looks outward, lean] */
 const MEN = [[0.78, 1.2, 0.50, 1.5, 1, 0.12], [-0.66, 1.17, 0.54, 1.46, 1, 0.15], [1.8, 1.2, 0.52, 1.5, 1, 0.15], [-1.75, 1.22, 0.50, 1.5, 1, 0.1], [2.75, 1.18, 0.52, 1.48, 1, 0.15], [-2.65, 1.22, 0.48, 1.5, 1, 0.12], [0.05, 1.3, 0.30, 1.4, 0, 0.3], [1.28, 1.32, 0.28, 1.38, 0, 0.3]];
-export class GloamTide extends Mob {
+export class GloamTide extends Guardian {
   constructor(scene, calm) {
     super(scene, calm, TIDE, 5.1, 0.6); const k = kit = kit || make(), S = k.shape; this.boss = true; this.name = 'The Gloam Tide'; this.push = 0.03; this.glow = 0.05;
     this.U = { uT: { value: 0 }, uSway: { value: new T.Vector2() }, uPlate: { value: new T.Vector4() }, uHeart: { value: 0.6 }, uEye: { value: 1 }, uUp: { value: 1 }, uYaw: { value: 0 }, uSurge: { value: 0 }, uDrain: { value: 0 }, uDrag: { value: new T.Vector2() }, uBeard: { value: 0 } };
@@ -110,26 +131,46 @@ export class GloamTide extends Mob {
     MEN.forEach(([a, r, y, s, inw, lean], i) => { d.position.set(Math.sin(a) * r, y - 0.09, Math.cos(a) * r); d.rotation.set(lean, a + (inw ? PI : 0) + 0.25 * Math.sin(i * 5), 0.12 * Math.sin(i * 3)); d.scale.setScalar(s); d.updateMatrix(); this.men.setMatrixAt(i, d.matrix); this.men.setColorAt(i, new T.Color().setHSL(0.55 + 0.12 * Math.sin(i * 2.3), 0.25, 0.88 + 0.08 * Math.sin(i * 1.7))); }); this.pool.add(this.men);
     this.dark = [0, 1].map(() => ({ L: this.lane(0x1a2a50), t: 0, v: true, c: 0, sd: 1 })); for (const D of this.dark) { D.L.q[0].material.opacity = 0.5; D.L.q[1].material.opacity = 0.5; D.L.q[1].material.color.setHex(0x6a4ad0); }
     this.rings = [0, 1].map(() => { const o = new T.Mesh(k.ring, new T.ShaderMaterial({ uniforms: { uA: { value: 0.85 }, uT: this.U.uT, uR: { value: 1 } }, vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: RINGF, transparent: true, depthWrite: false, toneMapped: false, side: T.DoubleSide })); o.rotation.x = -PI / 2; o.position.y = 0.07; o.renderOrder = 4; o.visible = false; scene.add(o); return { o, r: 0, a: 0, wait: 0, on: false, x: 0, z: 0, done: false }; });
+    /* walls of the drowned: the same bodies again, in rows that come up out of the ground and walk */
+    this.walls = [0, 1, 2].map(() => { const UW = { ...this.U, uUp: { value: 0 } }, WM = crowd(grim(new T.MeshStandardMaterial({ vertexColors: true, map: k.map, roughness: 0.62, side: T.DoubleSide }), 1.1, true), UW); WM.userData.wound.value = 0.2; WM.emissive.setRGB(0.19, 0.20, 0.20); const men = new T.InstancedMesh(S.man, WM, ROW); men.frustumCulled = false; men.visible = false; scene.add(men); const rm = this.ridgeM = this.ridgeM || swell(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: T.DoubleSide, emissive: 0x030d14 }), this.U.uT), crest = [0, 1].map(() => { const o = new T.Mesh(k.ridge, rm); o.visible = false; o.frustumCulled = false; scene.add(o); return o; }); return { men, UW, crest, wait: 0, on: false, p: 0, gap: 0, v: true, sd: 1, hit: false, way: this.lane(0xffc040), wet: [this.lane(0x2f6ad0), this.lane(0x2f6ad0)] }; });
+    this.slice = this.wedge(TIDE.half, 0x2a86ff, 0x9ad0ff); this.hole = this.disc(0x7ac0ff, 0xd8f0ff); this.suck = [this.wave(0x8ac8ff), this.wave(0x8ac8ff)];
+    this.halves({ long: 2.8, burst: 1.5, near: 3, title: 'The Gloam Tide, Unmoored', veins: 0x18b8e8, says: ['The drowned are tearing loose from him!', 'Now the drowned come in walls. Stand in the bright path and let them pass.'] });
   }
-  quiet() { for (const D of this.dark) { D.t = 0; D.wait = 0; D.L.visible = false; } for (const R of this.rings) { R.on = false; R.wait = 0; R.o.visible = false; } }
+  bursts(w) { if (w.fx) { w.fx.flash(this.x, 2.6, this.z, 0x9fe0ff, 5, 0.35); w.fx.ring(this.x, this.z, 4, 0x8ac8ff, 0.5); } this.blow = 0; }
+  /* one wall: it comes from the side he is on, across the hall, and leaves one gap */
+  setWall(W, i, P, w) {
+    W.v = this.wv; W.sd = this.wsd; W.wait = TIDE.wallWait + i * TIDE.wallEach; W.on = false; W.hit = false; const lim = W.v ? 4.6 : 7.4, here = i ? this.walls[i - 1].gap : W.v ? P.z : P.x; let g = here;
+    for (let k = 0; k < 20; k++) { g = here + (Math.random() < 0.5 ? 1 : -1) * (i ? 2 + Math.random() * 1.6 : 0.8 + Math.random() * 1.4); if (Math.abs(g) < lim && !w.blocked(W.v ? P.x : g, W.v ? g : P.z, 0.7)) break; } W.gap = clamp(g, -lim, lim); W.p = -W.sd * (W.v ? 10.5 : 7.5);
+    const o = this.dummy = this.dummy || new T.Object3D(), span = W.v ? 7.2 : 10.2; o.rotation.order = 'YXZ'; for (let k = 0; k < ROW; k++) { const at = -span + (k + 0.5) * 2 * span / ROW + 0.2 * Math.sin(k * 5.1), gone = Math.abs(at - W.gap) < TIDE.wallGap / 2 + 0.25, back = -W.sd * (k % 2 ? 0.05 : 0.4); o.position.set(W.v ? back : at, 0.82 + 0.12 * Math.sin(k * 3.7), W.v ? at : back); o.rotation.set(0.3, (W.v ? W.sd * PI / 2 : W.sd > 0 ? 0 : PI) + 0.35 * Math.sin(k * 5), 0.15 * Math.sin(k * 3)); o.scale.setScalar(gone ? 0.0001 : 1.75 + 0.2 * Math.sin(k * 2.3)); o.updateMatrix(); W.men.setMatrixAt(k, o.matrix); } W.men.instanceMatrix.needsUpdate = true;
+  }
+  quiet() { if (this.suck) { for (const W of this.walls) { W.on = false; W.wait = 0; W.men.visible = W.crest[0].visible = W.crest[1].visible = W.way.visible = W.wet[0].visible = W.wet[1].visible = false; } this.slice.visible = this.hole.visible = false; for (const o of this.suck) o.q.visible = false; } for (const D of this.dark) { D.t = 0; D.wait = 0; D.L.visible = false; } for (const R of this.rings) { R.on = false; R.wait = 0; R.o.visible = false; } }
   gone() { super.gone(); this.quiet(); this.pool.visible = false; }
   fell() { this.quiet(); }
   hit(dmg, hx, hz, kb) { const r = super.hit(dmg, hx, hz, kb); if (r.dead) { this.tum = 0; this.dead = 0; this.landed = false; } else this.blow = 1; return r; }   /* he is not knocked over: he goes to his knees */
   spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.turn = 0; this.called = false; this.dead = 0; this.landed = false; this.slam = this.sweep = this.blow = 0; this.was2 = null; this.pf = face; this.px = x; this.pz = z; this.sw = [0, 0, 0, 0]; this.root.rotation.set(0, face, 0); this.quiet(); }
   setDark(D, v, P, wait) { D.v = v; const p = v ? P.x : P.z; D.sd = Math.sign(p) || 1; D.c = p - D.sd * 1.5; D.wait = wait; D.t = 0; }   // the line is always 1.5 toward the middle of the hall, so the light side is never a sliver
   step(dt, w) {
-    if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state, mad = this.hp < this.top * 0.35; let go = 0;
+    if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state, two = this.half === 2, mad = !two && this.hp < this.top * 0.57; let go = 0;
     if (w.calmDown) this.quiet();
     for (const D of this.dark) { if (D.wait > 0 && (D.wait -= dt) <= 0) D.t = TIDE.darkWarn; else if (D.t > 0 && (D.t -= dt) <= 0) { w.slam(P.x, P.z); if (((D.v ? P.x : P.z) - D.c) * D.sd > 0) w.hurt(TIDE.darkHit, P.x + (D.v ? D.sd : 0), P.z + (D.v ? 0 : D.sd), 3); } }
     for (const R of this.rings) { if (R.wait > 0 && (R.wait -= dt) <= 0) { R.on = true; R.r = 0.6; R.done = false; R.x = this.x; R.z = this.z; }
       if (R.on) { R.r += TIDE.ringGo * dt; const hd = Math.hypot(P.x - R.x, P.z - R.z); if (!R.done && R.r > TIDE.safeR + 0.9 && Math.abs(hd - R.r * 0.95) < TIDE.ringThick) { let a = Math.atan2(P.x - R.x, P.z - R.z) - R.a; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > TIDE.ringGap / 2 + 0.04) { if (w.hurt(TIDE.ringHit, R.x, R.z, 4)) R.done = true; } } if (R.r > TIDE.ringFar) R.on = false; } }
+    for (const W of this.walls) { if (W.wait > 0 && (W.wait -= dt) <= 0) { W.on = true; if (w.growl) w.growl(this); }
+      if (W.on) { W.p += W.sd * TIDE.wallGo * dt; const a = W.v ? P.x : P.z, b = W.v ? P.z : P.x; if (!W.hit && Math.abs(a - W.p) < 0.42 && Math.abs(b - W.gap) > TIDE.wallGap / 2 && w.hurt(TIDE.wallHit, W.v ? P.x - W.sd : P.x, W.v ? P.z : P.z - W.sd, 5)) W.hit = true; if (W.p * W.sd > (W.v ? 10.8 : 7.8)) W.on = false; } }
     if (s === 'die') { if (this.st <= 0) this.gone(); }
+    else if (this.turning(dt, w, d)) { }
     else if (s === 'rise') { if (this.st <= 0) this.set('walk', 0); }
+    else if (s === 'haul') { if (this.q() < TIDE.lock) { this.face += clamp(off, -5 * dt, 5 * dt); go = clamp((d - 2.6) * 3, 0, 5.5); } else this.v *= Math.exp(-9 * dt); if (this.st <= 0) { const X = this.x + Math.sin(this.face) * 2.6, Z = this.z + Math.cos(this.face) * 2.6; w.slam(X, Z); w.puff(X, Z, 0, 0, 6); if (w.thud) w.thud(X, Z); if (d < TIDE.reach && Math.abs(off) < TIDE.half) w.hurt(TIDE.smashHit, this.x, this.z, 9); this.set('smash', 0.45); } }
+    else if (s === 'smash') { if (this.st <= 0) { this.arm = -this.arm; if (--this.left > 0) this.set('haul', TIDE.haul); else this.set('rest', TIDE.rest); } }
+    else if (s === 'call') { this.face += clamp(off, -2 * dt, 2 * dt); if (this.st <= 0) { this.set('walk', 0); this.cd = 1.2; } }
+    else if (s === 'draw') { this.face += clamp(off, -2 * dt, 2 * dt); if (d < 8 && d > 1.7 && !P.down && this.q() > 0.12) { const g = TIDE.pull * dt / d, nx = P.x + (this.x - P.x) * g, nz = P.z + (this.z - P.z) * g; if (!w.blocked(nx, nz, 0.4)) { P.x = nx; P.z = nz; } } if (this.st <= 0) { this.slam = 1; w.slam(this.x, this.z); w.cloud(this.x, this.z, TIDE.drawR, 0x8ac8ff); if (w.thud) w.thud(this.x, this.z); if (d < TIDE.drawR) w.hurt(TIDE.drawHit, this.x, this.z, 10); const R = this.rings[0]; R.a = Math.atan2(P.x - this.x, P.z - this.z) + (Math.random() - 0.5) * 1.4; R.wait = 0.9; this.set('rest', TIDE.rest + 0.5); } }
+    else if (s === 'rest') { if (this.st <= 0) { this.set('walk', 0); this.cd = 0.6; } }
     else if (s === 'cast') { if (this.st <= 0) { this.set('walk', 0); this.cd = mad ? 2.2 : 2.8; } }
     else {
-      this.face += clamp(off, -2 * dt, 2 * dt); if (d > 3.6 && this.reel <= 0 && !w.calmDown) go = TIDE.walk;
-      if (!this.called && this.hp < this.top * 0.5) { this.called = true; for (const sd of [1, -1]) w.summon('soot', this.x + sd * 2.5, this.z + 1); w.tell('The Gloam Tide calls its Ashwings!'); }
-      if (!w.calmDown && this.cd <= 0 && w.inView(this) && this.dark.every(D => D.t <= 0 && D.wait <= 0) && this.rings.every(R => !R.on && R.wait <= 0)) {
+      this.face += clamp(off, -2 * dt, 2 * dt); if (d > 3.6 && this.reel <= 0 && !w.calmDown) go = two ? TIDE.walk * 1.7 : TIDE.walk;
+      if (!two && !this.called && this.hp < this.top * 0.8) { this.called = true; for (const sd of [1, -1]) w.summon('soot', this.x + sd * 2.5, this.z + 1); w.tell('The Gloam Tide calls its Ashwings!'); }
+      if (!w.calmDown && this.cd <= 0 && w.inView(this) && this.dark.every(D => D.t <= 0 && D.wait <= 0) && this.rings.every(R => !R.on && R.wait <= 0) && this.walls.every(W => !W.on && W.wait <= 0)) {
+        if (two) { const n = this.turn++ % 3; if (n === 0) { this.left = 3; this.arm = Math.random() < 0.5 ? 1 : -1; this.set('haul', TIDE.haul); } else if (n === 1) { this.wv = Math.random() < 0.65; this.wsd = (this.wv ? P.x : P.z) > 0 ? 1 : -1; this.walls.forEach((W, i) => this.setWall(W, i, P, w)); this.set('call', 1.5); w.tell('The drowned come in walls! Stand in the bright path.'); } else { this.set('draw', TIDE.draw); w.tell('He draws you in! Walk away from him.'); } return; }
         if (this.turn++ % 2 === 0) { this.setDark(this.dark[0], true, P, 0.01); if (mad) this.setDark(this.dark[1], false, P, TIDE.darkGap); w.tell('The dark is coming. Cross the line into the light!'); }
         else { const a0 = Math.atan2(P.x - this.x, P.z - this.z) + (Math.random() - 0.5) * 1.6; this.rings.forEach((R, i) => { R.a = a0 + (i ? (Math.random() - 0.5) * 0.5 : 0); R.wait = 0.6 + i * TIDE.ringWait; }); if (this.turn < 4) w.tell('Rings of dark water! Walk through the gap, or roll through.'); }
         this.set('cast', 0.9); }
@@ -137,7 +178,7 @@ export class GloamTide extends Mob {
     this.v += (go - this.v) * (1 - Math.exp(-6 * dt)); this.go(dt, w, Math.sin(this.face) * this.v, Math.cos(this.face) * this.v);
   }
   pose(dt, cam) {
-    if (!this.on) return; const s = this.state, q = this.q(), calm = this.calm, die = s === 'die', mad = !die && this.hp < this.top * 0.35, e = (n, to, r) => this.e(n, to, r, dt), W = this.w, P = W && W.P, go = clamp(this.v / TIDE.walk, 0, 1);
+    if (!this.on) return; const s = this.state, q = this.q(), calm = this.calm, die = s === 'die', two = this.half === 2 && !die, mad = !die && (two || this.hp < this.top * 0.57), e = (n, to, r) => this.e(n, to, r, dt), W = this.w, P = W && W.P, go = clamp(this.v / TIDE.walk, 0, 1);
     this.clock = (this.clock || 0) + dt * (calm ? 0.4 : 1); const t = this.clock, br = Math.sin(t * (mad ? 2.6 : 1.5)), A = calm ? 0.35 : 1;
     /* what he is about to do, read from the rules themselves, so the body can never disagree with the warning */
     const dk = this.dark.find(D => D.t > 0), dw = this.dark.some(D => D.wait > 0), dp = dk ? 1 - dk.t / TIDE.darkWarn : 0, rw = this.rings.reduce((m, R) => R.wait > 0 ? Math.min(m, R.wait) : m, 9), rk = rw < 0.62 ? 1 - rw / 0.62 : 0;
@@ -158,12 +199,18 @@ export class GloamTide extends Mob {
       const k = soft(rk * 1.7); pitch = -0.2 * k; look = -0.05; jaw = 0.7 * k; ax = [-2.4 * k, -2.4 * k]; az = [0.18 * k, 0.18 * k]; fx = [-0.55 * k, -0.55 * k]; op = -0.6 * k; surge = 0.2 + 0.6 * rk; pow = 0.6 + 0.9 * rk; eye = 1 + rk; rate = 13; bill = 0.6; tw = 0; }
     if (this.slam > 0 && !rk && !dk) {   /* and down: the ring runs out from under his hands */
       const u = 1 - this.slam, k = 1 - soft((u - 0.45) / 0.55); pitch = 0.05 + 0.5 * k; look = -0.32 * k; jaw = 0.8 * k; ax = [-0.95 * k, -0.95 * k]; az = [0.3 * k, 0.3 * k]; fx = [-0.12, -0.12]; hx = [-0.5 * k, -0.5 * k]; op = 1.1 * k; y = -0.16 * k; surge = 1.0 * k; pow = 0.5 + 1.0 * k; rate = 30; tw = 0; }
-    if (this.blow > 0 && !dk && !rk && !die) { const k = this.blow * (s === 'walk' ? 1 : 0.4) * (this.slam > 0 || this.sweep > 0 ? 0.3 : 1); pitch -= 0.17 * k; look -= 0.16 * k; roll += 0.06 * k * (this.flinch = this.blow > 0.95 ? (Math.random() < 0.5 ? 1 : -1) : this.flinch || 1); tw += 0.12 * k * this.flinch; jaw = Math.max(jaw, 0.5 * k); az = az.map(v => v + 0.12 * k); rate = Math.max(rate, 18); }
+    if (two && s !== 'split') { surge += 0.22; pow += 0.55; eye += 0.5; pitch += 0.06; }
+    if (s === 'split') { const b = !this.did, k = soft(q * 2), trem = calm ? 0 : 0.035 * Math.sin(t * 36) * k; pitch = b ? 0.34 * k + trem : -0.3; look = b ? 0.3 * k : -0.42; jaw = b ? 0.3 * k : 1; ax = b ? [-1.0 * k, -1.0 * k] : [-0.9, -0.9]; az = b ? [-0.22 * k, -0.22 * k] : [1.15, 1.15]; fx = b ? [-1.25 * k, -1.25 * k] : [-0.3, -0.3]; op = b ? -0.4 : 1.1; y = b ? -0.3 * k : 0; surge = b ? 0.2 + 0.5 * k : 1; pow = b ? 0.6 + 2.2 * k : 2.2; eye = b ? 1 + k : 2.4; rate = b ? 6 : 15; tw = 0; roll = trem; gaze = 0; }
+    if (s === 'haul' || s === 'smash') { const hit = s === 'smash', k = hit ? 1 : soft(q * 1.7), i = this.arm > 0 ? 0 : 1, sd = i ? -1 : 1; pitch = hit ? 0.46 : -0.14 * k; tw = sd * (hit ? -0.55 : 0.5 * k); look = hit ? -0.25 : -0.05; jaw = hit ? 1 : 0.6 * k; ax = [-0.5 * k, -0.5 * k]; ax[i] = hit ? -0.75 : -2.55 * k; az = [0.35, 0.35]; az[i] = hit ? -0.15 : 0.3 * k; fx = [-0.7, -0.7]; fx[i] = hit ? -0.05 : -0.7 * k; op = hit ? 1.1 : 0.5; y = hit ? -0.16 : 0; surge = hit ? 1 : 0.4 + 0.4 * k; pow = 1.2 + 0.6 * k; eye = 2; rate = hit ? 28 : 10; roll = 0; bill = 0.8; }
+    if (s === 'call') { const k = soft(q * 2.2) * (1 - 0.7 * soft((q - 0.8) / 0.2)); pitch = -0.2 * k; look = -0.3 * k; jaw = k; ax = [-1.5 * k, -1.5 * k]; az = [1.0 * k, 1.0 * k]; fx = [-0.35 * k, -0.35 * k]; op = 1; surge = 0.9 * k; pow = 1.2 + 0.8 * k; eye = 2.2; rate = 9; tw = 0; }
+    if (s === 'draw') { const k = soft(q * 4), up2 = soft((q - 0.72) / 0.22), beat = calm ? 0 : 0.18 * Math.sin(t * 9); pitch = mix(0.12, -0.24, up2) * k; look = -0.12; jaw = 0.8 * k; ax = [mix(-1.25 + beat, -2.5, up2) * k, mix(-1.25 - beat, -2.5, up2) * k]; az = [mix(0.55, 0.18, up2) * k, mix(0.55, 0.18, up2) * k]; fx = [-0.55 * k, -0.55 * k]; op = mix(1.1, -0.6, up2); surge = 0.6 + 0.6 * q; pow = 1.3 + q; eye = 2.2; rate = 11; tw = 0; roll *= 0.3; }
+    if (s === 'rest' && !(this.slam > 0)) { pitch = 0.26; look = 0.2; jaw = 0.1 + 0.3 * Math.max(0, br); ax = [-0.2, -0.15]; az = [0.05, 0.05]; fx = [-0.15, -0.15]; op = 0.2; pow = 0.5; surge = 0.12; rate = 5; tw = 0; y = -0.05; }
+    if (this.blow > 0 && !dk && !rk && !die && s !== 'split') { const k = this.blow * (s === 'walk' ? 1 : 0.4) * (this.slam > 0 || this.sweep > 0 ? 0.3 : 1); pitch -= 0.17 * k; look -= 0.16 * k; roll += 0.06 * k * (this.flinch = this.blow > 0.95 ? (Math.random() < 0.5 ? 1 : -1) : this.flinch || 1); tw += 0.12 * k * this.flinch; jaw = Math.max(jaw, 0.5 * k); az = az.map(v => v + 0.12 * k); rate = Math.max(rate, 18); }
     /* beaten: he reels, his knees go, he sits down on his heels and his head sinks. The light goes out and the water runs away */
     let kneel = 0, drop = 0, drain = 0, up = 1, out = 1;
-    if (die) { const u = this.dead = (this.dead || 0) + dt, a = soft(u / 0.3), b = soft((u - 0.35) / 0.6), b2 = clamp((u - 0.35) / 0.6, 0, 1) ** 2, c = soft((u - 1.05) / 1.1), b3 = u > 0.95 ? Math.exp(-(u - 0.95) * 6) * Math.sin((u - 0.95) * 16) * 0.05 : 0; kneel = 0.5 * b2 + 0.14 * c; drop = 0.71 * b2 + 0.775 * kneel - 0.02; y = -drop - Math.abs(b3) * A; rate = 60;
-      pitch = -0.24 * a * (1 - b) + 0.1 * b + 0.24 * c + b3 * A; roll = 0.05 * b + 0.09 * c; tw = 0.1 * a + 0.12 * c; look = -0.3 * a * (1 - b) + 0.06 * b + 0.22 * c; jaw = 0.8 * a - 0.75 * c; ax = [-0.35 * a + 0.12 * b, -0.25 * a - 0.18 * c]; az = [0.35 * a - 0.55 * b, 0.4 * a - 0.52 * b]; fx = [-0.4 * a + 0.22 * b, -0.45 * a + 0.1 * b]; hx = [-0.25 * c, 0.3 * c]; op = 0.8 * a - 0.7 * c; back = 0; bill = 0; gaze = 0; surge = 0.55 * b * (1 - c);
-      drain = soft((u - 1.0) / 2.4); up = 1 - soft((u - 0.5) / 1.5); out = 1 - soft((u - 0.5) / 1.6); pow = 1.3 * out * (calm ? 1 : 0.8 + 0.2 * Math.sin(u * 31)); eye = 1.4 * out;
+    if (die) { const u = this.dead = (this.dead || 0) + dt, a = soft(u / 0.3), b = soft((u - 0.35) / 0.6), b2 = clamp((u - 0.35) / 0.6, 0, 1) ** 2, c = soft((u - 3.2) / 1.1), tug = calm ? 0 : [1.55, 2.15, 2.75].reduce((m, a, i) => m + (u > a ? Math.exp(-(u - a) * 5) * Math.sin(Math.min(1, (u - a) * 7) * PI / 2) * (i % 2 ? -1 : 1) : 0), 0), low = soft((u - 1.5) / 1.6), b3 = u > 0.95 ? Math.exp(-(u - 0.95) * 6) * Math.sin((u - 0.95) * 16) * 0.05 : 0; kneel = 0.5 * b2 + 0.14 * c; drop = 0.71 * b2 + 0.775 * kneel - 0.02; y = -drop - Math.abs(b3) * A; rate = 60;
+      pitch = -0.24 * a * (1 - b) + 0.1 * b + 0.13 * low + 0.12 * c + 0.13 * Math.abs(tug) + b3 * A; roll = 0.05 * b + 0.09 * c + 0.07 * tug; tw = 0.1 * a + 0.12 * c + 0.14 * tug; look = -0.3 * a * (1 - b) + 0.06 * b + 0.22 * c; jaw = 0.8 * a - 0.75 * c; ax = [-0.35 * a + 0.12 * b, -0.25 * a - 0.18 * c]; az = [0.35 * a - 0.55 * b, 0.4 * a - 0.52 * b]; fx = [-0.4 * a + 0.22 * b, -0.45 * a + 0.1 * b]; hx = [-0.25 * c, 0.3 * c]; op = 0.8 * a - 0.7 * c; back = 0; bill = 0; gaze = 0; surge = 0.55 * b * (1 - c);
+      drain = soft((u - 3.0) / 1.7); up = this.half === 2 ? 1.25 * soft((u - 0.9) / 0.7) * (1 - soft((u - 3.1) / 1.2)) : 1 - soft((u - 0.5) / 1.5); out = 1 - soft((u - 1.4) / 2.2); surge = Math.max(surge, 0.5 * soft((u - 0.8) / 0.5) * (1 - drain)); pow = 1.3 * out * (calm ? 1 : 0.8 + 0.2 * Math.sin(u * 31)); eye = 1.4 * out;
       if (!this.landed && u > 0.95) { this.landed = true; if (W) { for (let i = 0; i < 6; i++) { const f = i * 1.05; W.puff(this.x + Math.sin(f) * 1.2, this.z + Math.cos(f) * 1.2, 0, 0, 5); } if (W.thud) W.thud(this.x, this.z); if (W.gore) W.gore.pool(this.x + Math.sin(this.face) * 0.9, this.z + Math.cos(this.face) * 0.9, this.kind, 3.4); } } }
     const R = this.root; R.visible = true; R.position.set(this.x, 0, this.z); R.rotation.set(0, this.face, 0); const X = e('pitch', pitch, rate), Z = e('roll', roll, rate), Y = e('tw', tw, rate), yy = e('y', y, die ? 60 : rate);
     this.bod.position.set(e('slide', die ? 0 : (0.05 * Math.sin(t * 0.7) + 0.05 * Math.sin(t * 1.9) * go) * A, 5), yy, 0); this.bod.rotation.set(die ? 0 : X * 0.12, 0, Z * 0.4); this.bod.scale.set(1, 1, 1); this.trunk.rotation.set(X, Y, Z * 0.7); const bs = 1 + 0.008 * br * A * (die ? 0 : 1); this.trunk.scale.set(bs, 1, bs);
@@ -178,10 +225,17 @@ export class GloamTide extends Mob {
     const I = this.skirt.skin.morphTargetInfluences; I[0] = e('rs', die ? 0 : -0.16 * spin - 0.5 * roll * 4 + 0.15 * Math.sin(t * 1.9 - 0.8) * go * A, 4); I[1] = e('rb', back, 5); I[2] = e('rw', bill, 6); I[3] = kneel;
     /* light and water */
     const U = this.U, H = e('pow', pow, 8), E = e('eye', eye, 10); U.uT.value = t; U.uHeart.value = H; U.uEye.value = (0.55 + 0.6 * E) * (die ? out : 1); this.eyeU.uK.value = (0.12 + 0.26 * E) * (die ? out : 1) * (calm ? 1 : 0.94 + 0.06 * Math.sin(t * 6)); this.heartU.uK.value = 0.16 * H + 0.16 * H * H; this.heartU.uSize.value = 0.62 + 0.22 * H;
-    this.pool.visible = !(die && this.dead > 3.6); if (this.pool.visible) { const G = this.pool; G.position.set(this.x, 0, this.z); this.men.rotation.y = this.mf = (this.mf === undefined || s === 'rise' ? this.face : this.mf + wrap(this.face - this.mf) * (1 - Math.exp(-1.6 * dt)));
-      const yaw = Math.atan2(cam.position.x - this.x, cam.position.z - this.z); this.sea.rotation.y = yaw; U.uYaw.value = yaw; U.uSurge.value = e('surge', surge * (calm ? 0.6 : 1), 5); U.uDrain.value = drain; U.uUp.value = s === 'rise' ? soft((q - 0.3) / 0.6) : up; const dg = U.uDrag.value; dg.set(mix(dg.x, clamp(vx, -3, 3) * 0.55, 1 - Math.exp(-2.5 * dt)), mix(dg.y, clamp(vz, -3, 3) * 0.55, 1 - Math.exp(-2.5 * dt))); this.men.position.set(-dg.x * 0.55, 0, -dg.y * 0.55); this.men.visible = U.uUp.value > 0.02; }
+    this.pool.visible = !(die && this.dead > 4.8); if (this.pool.visible) { const G = this.pool; G.position.set(this.x, 0, this.z); this.men.rotation.y = this.mf = (this.mf === undefined || s === 'rise' ? this.face : this.mf + wrap(this.face - this.mf) * (1 - Math.exp(-1.6 * dt)));
+      const yaw = Math.atan2(cam.position.x - this.x, cam.position.z - this.z); this.sea.rotation.y = yaw; U.uYaw.value = yaw; U.uSurge.value = e('surge', surge * (calm ? 0.6 : 1), 5); U.uDrain.value = drain; U.uUp.value = s === 'rise' ? soft((q - 0.3) / 0.6) : die ? up : this.half === 2 ? (s === 'split' && !this.did ? 1 + 0.3 * q : Math.max(0, 1 - this.torn * 2)) : up; this.men.scale.setScalar(die && this.half === 2 ? 0.84 : 1); const dg = U.uDrag.value; dg.set(mix(dg.x, clamp(vx, -3, 3) * 0.55, 1 - Math.exp(-2.5 * dt)), mix(dg.y, clamp(vz, -3, 3) * 0.55, 1 - Math.exp(-2.5 * dt))); this.men.position.set(-dg.x * 0.55, 0, -dg.y * 0.55); this.men.visible = U.uUp.value > 0.02; }
     for (const D of this.dark) { const on = D.t > 0; D.L.visible = on; if (on) { const half = D.v ? 11 : 8, lo = D.sd > 0 ? D.c : -half, hi = D.sd > 0 ? half : D.c, wd = Math.max(0.1, hi - lo), mid = (lo + hi) / 2, len = D.v ? 16 : 22, f = 1 - D.t / TIDE.darkWarn; D.L.position.set(D.v ? mid : -11, 0, D.v ? -8 : mid); D.L.rotation.y = D.v ? 0 : PI / 2; D.L.q.forEach((o, k) => { o.scale.set(wd, len, 1); o.position.z = len / 2; }); D.L.q[1].material.opacity = 0.05 + 0.45 * f * f; } }
     for (const R2 of this.rings) { R2.o.visible = R2.on; if (R2.on) { R2.o.position.set(R2.x, 0.07, R2.z); R2.o.scale.setScalar(R2.r); R2.o.rotation.z = R2.a - PI / 2; const u = R2.o.material.uniforms; u.uA.value = 0.85 * Math.min(1, (TIDE.ringFar - R2.r) / 2); u.uR.value = R2.r; } }
+    this.showWedge(this.slice, s === 'haul', this.face, TIDE.reach, q); this.showDisc(this.hole, s === 'draw', this.x, this.z, TIDE.drawR, q); this.glows(dt, 0.5);
+    this.suck.forEach((o, i) => { const on = s === 'draw'; o.q.visible = on; if (on) { const k = (q * 3 + i * 0.5) % 1; o.q.position.set(this.x, 0.05, this.z); o.q.scale.setScalar(mix(8, 1.2, k)); o.q.material.opacity = 0.5 * Math.sin(k * PI); } });
+    const next = P && this.walls.find(W => W.wait > 0 || W.on && (W.p - (W.v ? P.x : P.z)) * W.sd < 0.5);   /* the path for the wall that comes next is bright, the one after it faint */
+    for (const W of this.walls) { const pre = W.wait > 0 && W.wait < TIDE.wallWait, on = W.on, far = W.v ? 10.8 : 7.8; W.k = clamp((W.k || 0) + (on || W.wait > 0 && W.wait < 0.5 ? dt * 3 : -dt * 3), 0, 1); W.men.visible = W.k > 0.01 && (on || pre); W.UW.uUp.value = 0.2 + 0.8 * soft(W.k) * soft((far - W.p * W.sd) / 1.2); if (W.men.visible) W.men.position.set(W.v ? W.p : 0, 0, W.v ? 0 : W.p);
+      W.crest.forEach((o, i) => { o.visible = W.men.visible; if (!o.visible) return; const sp = W.v ? 7.6 : 10.6, lo = i ? W.gap + TIDE.wallGap / 2 : -sp, l = Math.max(0.05, i ? sp - lo : W.gap - TIDE.wallGap / 2 + sp), up = W.UW.uUp.value * soft(W.k); o.position.set(W.v ? W.p : lo, -0.1, W.v ? lo : W.p); o.rotation.y = W.v ? 0 : PI / 2; o.scale.set((W.v ? W.sd : -W.sd), up * (1 + (calm ? 0 : 0.1 * Math.sin(t * 6 + i * 2 + W.p))), l); });
+      W.way.visible = on || pre; if (W.way.visible) { const L = W.way, a = on ? W.p : -W.sd * far, l = Math.max(0.05, Math.abs(W.sd * far - a)); L.position.set(W.v ? a : W.gap, 0, W.v ? W.gap : a); L.rotation.y = W.v ? W.sd * PI / 2 : W.sd > 0 ? 0 : PI; L.q.forEach((o, k) => { const m = l * (k && !on ? 1 - W.wait / TIDE.wallWait : 1); o.scale.set(TIDE.wallGap, Math.max(0.05, m), 1); o.position.z = m / 2; o.material.opacity = (k ? 0.24 : 0.28) * (W === next ? 1 : 0.3); }); }
+      const span = W.v ? 7.4 : 10.4; W.wet.forEach((L, i) => { L.visible = on || pre; if (!L.visible) return; const lo = i ? W.gap + TIDE.wallGap / 2 : -span, l = Math.max(0.05, i ? span - lo : W.gap - TIDE.wallGap / 2 + span); L.position.set(W.v ? W.p : lo, 0, W.v ? lo : W.p); L.rotation.y = W.v ? 0 : PI / 2; L.q.forEach((o, k) => { o.scale.set(0.84, l, 1); o.position.z = l / 2; o.material.opacity = k ? 0.5 : 0.35; }); }); }
     this.end(dt, cam); this.bar.visible = false; R.position.y = 0; if (die) this.m.emissive.setScalar(0.035);   /* a little light stays on the body */
     this.m.userData.wound.value = Math.min(0.3, this.m.userData.wound.value);
   }

@@ -141,6 +141,10 @@ export const DEATH = {
       { const r = seg(u, 2.7, 4.6), way = 1 - (1 - r) ** 1.8, [x, z] = at(m, 0.7 + 0.9 * way, s * (0.9 + 1.1 * way)), tip = soft(seg(u, 3.5, 4.6)), wob = (1 - r) * tip, R = m.D.innerR ??= (m.inner.children[0].children[0].geometry.computeBoundingBox(), m.inner.children[0].children[0].geometry.boundingBox.max.y * 1.28 * 1.75); setW(m.inner, x, mix(R, 0.07, tip), z, k); _q.setFromEuler(_e.set(PI / 2 * tip + 0.35 * wob * Math.sin(u * 23), f + s * 0.6 + PI / 2 + 7 * tip * tip * (1 - 0.6 * r), 0, 'YXZ')); turnW(m.inner, _q, k); m.inner.children[0].rotation.z = -way * 4; }
       { m.cage.scale.setScalar(1.3); const [x, z] = at(m, 2.1, -s * 0.5); setW(m.cage, x, 0.12, z, k); _q.setFromEuler(_e.set(PI / 2 - 0.12, f - 0.5, 0, 'YXZ')); turnW(m.cage, _q, k); m.cage.scale.z *= 1 - 0.7 * k; } m.root.updateMatrixWorld(true); } },
 
+  /* The Glass Pilgrim and the Gloam Tide die in their own files: he breaks into pieces that fall as they fall (pilgrimboss.js), and he is drawn down on his knees by his own drowned (tideboss.js) */
+  pilgrim: { fall: 4.8, stay: 1, own: 1, go() {} },
+  tide: { fall: 5, stay: 1, own: 1, go() {} },
+
   /* Dirge Ghoul: sinks to its knees, throws its head back for a last cry while its bells toll, then the head drops. It dies kneeling and never falls over */
   chant: { fall: 2.7, go(m, u) {
     const a = drop(u, 0, 0.45), cry = soft(seg(u, 0.45, 0.8)) * (1 - drop(u, 1.65, 2.05)), d = drop(u, 1.65, 2.1), tr = m.calm ? 0 : Math.sin(u * 47) * 0.02 * cry, rock = shake(u, 2.1, 4, 11) * 0.06;
