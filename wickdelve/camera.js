@@ -38,7 +38,7 @@ export const CAM_CSS = `
 #campan{position:fixed;z-index:12;left:calc(10px + env(safe-area-inset-left));top:calc(164px + env(safe-area-inset-top));width:min(318px,calc(100vw - 20px));max-height:calc(100vh - 180px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;padding:10px;border:2px solid #5d4a30;border-radius:6px;background:rgba(20,16,16,.86);color:#eadfc9;font:600 14px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.6);touch-action:none}
 #campan .list{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;gap:7px;min-height:0}
 #campan h2{margin:0;font:700 18px/1.2 Georgia,Palatino,serif;color:#ffd98a}#campan .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#campan .row{display:flex;flex-wrap:wrap;gap:6px}#campan .row button{flex:1 1 auto}#campan .row.views{flex-wrap:nowrap;gap:4px}#campan .row.views button{min-width:0;padding:4px 2px;font-size:13px}
+#campan .row{display:flex;flex-wrap:wrap;gap:6px}#campan .row button{flex:1 1 auto}#campan .row.views{flex-wrap:nowrap;gap:4px}#campan .row.views button{min-width:44px;padding:4px 2px;font-size:13px}
 #campan button{min-height:44px;min-width:44px;padding:4px 10px;border-radius:6px;font-size:14px;touch-action:manipulation}#campan button.main{background:#7a3f12;border-color:#ffcf6b}#campan button:disabled{opacity:.45}
 #campan .dial{display:grid;grid-template-columns:44px 1fr 44px;gap:2px 6px;align-items:center;border-radius:6px}#campan .dial label{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px}#campan .dial output{color:#ffcf6b;font-variant-numeric:tabular-nums}
 #campan .dial button{padding:0;font-size:22px}#campan .dial.on{outline:2px solid #ffcf6b;outline-offset:2px}
@@ -96,6 +96,8 @@ export function makeCam({ get, set, el, say }) {
   C.open = () => !!box && !box.hidden;
   C.toggle = on => { if (!box) build(); box.hidden = on === undefined ? !box.hidden : !on; C.pad = false; if (box.hidden) { if (other) { now = other; other = null; fit(); } } else shape(one === null ? innerWidth < 600 || innerHeight < 480 : one); const b = document.getElementById('view'); if (b) b.setAttribute('aria-expanded', String(!box.hidden)); paint(); };
   /* a controller: up and down pick a slider, left and right move it. Held down, it repeats */
+  C.keep = () => { if (!keepB.disabled) keepB.click(); };
+  let viewN = 0; C.next = () => { const l = [...box.querySelectorAll('.views button')]; viewN = (viewN + 1) % l.length; l[viewN].click(); note.textContent = l[viewN].textContent + '. The top button keeps this view.'; say(l[viewN].textContent + ' view. The top button keeps it.'); };
   C.steer = (dx, dy, t) => { if (other) return; const d = dx ? (dx > 0 ? 'r' : 'l') : dy ? (dy > 0 ? 'd' : 'u') : 0; if (!d) { dirWas = 0; return; } if (d === dirWas && t < dirAt) return; dirAt = t + (d === dirWas ? 70 : 350); dirWas = d; C.pad = true; const keys = Object.keys(DIALS); if (dy) { go(dy); dials[keys[pickAt]].row.scrollIntoView({ block: 'nearest' }); } else { const k = keys[pickAt]; put(k, view[k] + dx * DIALS[k][3]); } };
   C.reload = () => { now = cleanCam(get()); other = null; fit(); paint(); };
   addEventListener('resize', () => { fit(); one = null; if (C.open()) C.toggle(true); });
