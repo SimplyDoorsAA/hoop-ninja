@@ -50,8 +50,8 @@ export function makeTest(g) {
   };
   /* the chosen foes stand up round the hero, and again a little after the last one falls */
   function call() {
-    const k = R.test.only; if (k === 'none') return; const M = world.maps; for (const m of mobs) if (m.on && !m.alive) m.gone();
-    for (let i = 0; i < S.n; i++) { const m = mobs.find(o => o.kind === k && !o.on); if (!m) break; const a = P.face + (i - (S.n - 1) / 2) * 0.9, at = [P.x + Math.sin(a) * 5.5, P.z + Math.cos(a) * 5.5], [x, z] = M.blocked(at[0], at[1], 0.6) ? M.freeNear(at[0], at[1]) : at; m.spawn(x, z, Math.atan2(P.x - x, P.z - z), i * 0.5); m.hp = m.top = Math.round(m.spec.hp * g.hpMul() * 1.7); if (S.form === 'elite' && ELITES[k]) world.EL.elite(m); else if (S.form === 'mark') world.EL.mark(m); }
+    const k = R.test.only; if (k === 'none') return; const M = world.maps; 
+    for (let i = 0; i < S.n; i++) { const m = world.spare(k, true); if (!m) break; const a = P.face + (i - (S.n - 1) / 2) * 0.9, at = [P.x + Math.sin(a) * 5.5, P.z + Math.cos(a) * 5.5], [x, z] = M.blocked(at[0], at[1], 0.6) ? M.freeNear(at[0], at[1]) : at; m.spawn(x, z, Math.atan2(P.x - x, P.z - z), i * 0.5); m.hp = m.top = Math.round(m.spec.hp * g.hpMul() * 1.7); if (S.form === 'elite' && ELITES[k]) world.EL.elite(m); else if (S.form === 'mark') world.EL.mark(m); }
   }
   /* true while the test decides who is here, so that no place is ever counted as cleared */
   X.tick = dt => { const t = R.test; if (!t) return false; if (!t.only) return false; if (R.phase !== 'fight') { t.only = ''; return false; } if (mobs.some(m => m.alive && m.on)) { t.t = 2.6; return true; } if ((t.t -= dt) <= 0) { t.t = 2.6; call(); } return true; };

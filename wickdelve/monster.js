@@ -73,7 +73,7 @@ export class Shellback {
   /* damage from the hero at (hx, hz). Returns what landed. */
   hit(dmg, hx, hz, kb) {
     const front = this.state !== 'stun' && Math.abs(turnTo(Math.atan2(hx - this.x, hz - this.z), this.face)) < SHELL.front; if (front) dmg *= 0.5;
-    this.hp -= dmg; this.flash = 1; this.seen = true; const d = Math.hypot(this.x - hx, this.z - hz) || 1, nx = (this.x - hx) / d, nz = (this.z - hz) / d;
+    this.hp -= dmg; this.flash = 1; this.seen = true; const d = Math.hypot(this.x - hx, this.z - hz) || 1, nx = (this.x - hx) / d, nz = (this.z - hz) / d; this.blow = [nx, nz, kb];
     if (this.state !== 'charge') { this.kx += nx * kb * (front ? 0.6 : 1); this.kz += nz * kb * (front ? 0.6 : 1); }
     const s = Math.sin(this.face), c = Math.cos(this.face), k = front ? 2.4 : 5; this.tvX += (nx * s + nz * c) * k; this.tvZ -= (nx * c - nz * s) * k;
     if (this.hp <= 0) { this.set('die', dieTime(this)); this.side = nx * c - nz * s > 0 ? -1 : 1; this.lane.visible = false; }

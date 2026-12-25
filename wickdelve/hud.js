@@ -9,7 +9,7 @@ body.mapped #pause{top:calc(138px + env(safe-area-inset-top));right:calc(24px + 
 @media(max-height:480px){body.mapped #more{top:calc(110px + env(safe-area-inset-top));right:calc(114px + env(safe-area-inset-right))}body.mapped #menu{top:calc(110px + env(safe-area-inset-top));right:calc(330px + env(safe-area-inset-right))}}
 #pause i{position:absolute;right:-7px;top:-8px;min-width:23px;height:23px;padding:0 5px;border-radius:12px;background:#d6e3e7;color:#14100c;font:800 13px/23px system-ui,-apple-system,sans-serif}#pause i[hidden]{display:none}
 #btns button,#bag,#pause,#talk{transition:opacity .35s,visibility .35s}
-body.tidy #emote,body.tidy #view,body.tidy #map,body.tidy #lock{display:none}
+body.tidy #emote,body.tidy #view,body.tidy #map,body.tidy.quiet #lock{opacity:0!important;pointer-events:none;visibility:hidden}
 body.tidy #bag:not(.up){opacity:0!important;pointer-events:none}
 body.tidy.quiet:not(.mend) #art,body.tidy.quiet:not(.ranged) #throw,body.tidy.whole #flask{opacity:0!important;pointer-events:none;visibility:hidden}body.tidy.quiet #swing,body.tidy.quiet #dash,body.tidy.quiet.ranged #throw{opacity:.72}
 body.bypad #btns button,body.bypad #more button:not(#test){opacity:0!important;pointer-events:none!important;visibility:hidden}body.bypad #bag,body.bypad #pause{opacity:0!important;pointer-events:none!important}#bag:focus-visible,#pause:focus-visible{opacity:1!important}
@@ -89,7 +89,7 @@ export function makeHud(g) {
   const held = () => { R.pausedBy = true; };
   function emotes(back) { const list = [...document.querySelectorAll('#menu button')]; show('Emotes', [], [list.map(b => btn(b.textContent, '', () => { g.hide(); b.click(); }, 'pick')), [btn('Back', '', back, 'main')]]); held(); }
   function settings(sets, back) { const again = () => settings(sets, back), lock = $('lock'), on = lock.getAttribute('aria-pressed') === 'true';
-    show('Settings', [], [[...sets.filter(b => name(b) !== 'Controls'), g.controls(again), btn(on ? 'Lock on: on' : 'Lock on: off', 'the view follows your foe', () => { lock.click(); again(); land2('Lock on'); }), btn('Buttons: tidy', 'tap to show them all, all the time', () => { save().pad.all = true; g.keep(); g.pad.apply(); back(); })], [btn('Back', '', back, 'main')]]); held(); }
+    show('Settings', [], [[...sets.filter(b => name(b) !== 'Controls'), g.controls(again), ...(g.held() ? [] : [btn(on ? 'Lock on: on' : 'Lock on: off', 'the view follows your foe', () => { lock.click(); again(); land2('Lock on'); })]), btn('Buttons: tidy', 'tap to show them all, all the time', () => { save().pad.all = true; g.keep(); g.pad.apply(); back(); })], [btn('Back', '', back, 'main')]]); held(); }
   H.allButtons = () => btn('Buttons: all', 'tap to show only what you need', () => { save().pad.all = false; g.keep(); g.pad.apply(); g.back(); });
 
   /* what the marks on the big map mean */
