@@ -1,5 +1,6 @@
 /* Wickdelve elements: five kinds of damage, what each does to a foe and to the hero, brands for the weapon and wards for the gear.
    Joined to the game by plug-elements.py. Everything the rest of the game needs hangs on world.EL. The elites are in elites.js. */
+import { MELT } from './deaths.js';
 import { makeElites } from './elites.js';
 
 /* ----- the five kinds ----- */
@@ -63,15 +64,16 @@ export function makeElements(o) {
   const still = () => calm || fx.calm;
 
   /* ----- a body takes on colour: veins for an elite, a tint for whatever ails it. Added to the skin the monster already wears ----- */
-  const dress = m => { const U = { uElC: { value: new T.Color(0) }, uElV: { value: 0 }, uStC: { value: new T.Color(0) }, uStA: { value: 0 }, uElT: EL.clock }; m.E = { U, fill: {}, pn: 0, res: null }; const seen = new Set();
+  const dress = m => { const U = { ...MELT.uniforms(), uElC: { value: new T.Color(0) }, uElV: { value: 0 }, uStC: { value: new T.Color(0) }, uStA: { value: 0 }, uElT: EL.clock }; m.E = { U, fill: {}, pn: 0, res: null }; const seen = new Set();
     m.root.traverse(q => { const mt = q.isMesh && q.material; if (!mt || !mt.userData || !mt.userData.wound || seen.has(mt)) return; seen.add(mt); const was = mt.onBeforeCompile, key = mt.customProgramCacheKey; mt.customProgramCacheKey = () => key.call(mt) + '|el';
-      mt.onBeforeCompile = (sh, r) => { was.call(mt, sh, r); Object.assign(sh.uniforms, U);
-        sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uElC, uStC; uniform float uElV, uStA, uElT;\nvoid main() {').replace('#include <lights_physical_fragment>', `
+      mt.onBeforeCompile = (sh, r) => { was.call(mt, sh, r); Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('void main() {', MELT.head + 'void main() {').replace('#include <project_vertex>', MELT.body + '#include <project_vertex>');
+        sh.fragmentShader = sh.fragmentShader.replace('void main() {', MELT.frag + 'uniform vec3 uElC, uStC; uniform float uElV, uStA, uElT;\nvoid main() {').replace('#include <lights_physical_fragment>', MELT.paint + `
 if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);
   if (uElV > 0.001) { vec3 q = vGp * 5.5; float w = gN(q * 0.55 + 7.0), v = abs(gN(q + w * 1.6) - 0.5), s = smoothstep(0.34, 0.56, gN(q * 0.4 + 2.0)), n = smoothstep(0.045, 0.006, v) * s, h = smoothstep(0.13, 0.0, v) * s, beat = 0.55 + 0.45 * sin(uElT * 2.6 + vGp.y * 5.0 + w * 6.0);
     diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * (uElC * 0.9 + 0.12), 0.42 * uElV); diffuseColor.rgb *= 1.0 - 0.6 * h * uElV; totalEmissiveRadiance += uElC * uElV * (n * (0.4 + 0.8 * beat) + h * 0.08 + eR * 0.12); }
   if (uStA > 0.001) { diffuseColor.rgb = mix(diffuseColor.rgb, uStC * (0.25 + dot(diffuseColor.rgb, vec3(0.6))), 0.6 * uStA); totalEmissiveRadiance += uStC * uStA * (0.05 + 0.45 * eR); } }
-#include <lights_physical_fragment>`); }; mt.needsUpdate = true; }); };
+#include <lights_physical_fragment>
+` + MELT.dull); }; mt.needsUpdate = true; }); };
 
   /* ----- each monster fights through its own small view of the world, so a blow is known by who dealt it ----- */
   const ownWorld = m => { const w = Object.create(world); w.hurt = (dmg, x, z, push) => EL.hurt(m, dmg, x, z, push); Object.defineProperty(w, 'calmDown', { get: () => world.calmDown, set: v => { world.calmDown = v; } }); m.E.w = w; m.E.kind = m.kind;

@@ -1,6 +1,7 @@
 /* The Shellback (shown as Bonehide), shaped in bonehide.js. It faces +z, like the hero.
    Rules are in step(), movement of its parts is in pose(). Its rules follow the real game: slow walk, a warned straight
    charge, dazed afterwards, and a front shell that halves damage. */
+import { dieTime } from './deaths.js';
 import * as T from './three.module.min.js';
 import { grim } from './gore.js';
 import { bonehideShapes, PIVOT, U } from './bonehide.js';
@@ -75,7 +76,7 @@ export class Shellback {
     this.hp -= dmg; this.flash = 1; this.seen = true; const d = Math.hypot(this.x - hx, this.z - hz) || 1, nx = (this.x - hx) / d, nz = (this.z - hz) / d;
     if (this.state !== 'charge') { this.kx += nx * kb * (front ? 0.6 : 1); this.kz += nz * kb * (front ? 0.6 : 1); }
     const s = Math.sin(this.face), c = Math.cos(this.face), k = front ? 2.4 : 5; this.tvX += (nx * s + nz * c) * k; this.tvZ -= (nx * c - nz * s) * k;
-    if (this.hp <= 0) { this.set('die', 2.4); this.side = nx * c - nz * s > 0 ? -1 : 1; this.lane.visible = false; }
+    if (this.hp <= 0) { this.set('die', dieTime(this)); this.side = nx * c - nz * s > 0 ? -1 : 1; this.lane.visible = false; }
     return { dmg, front, dead: this.hp <= 0 };
   }
   reach(w) {   // how far a charge will really go before a wall, pillar or brazier stops it
@@ -85,7 +86,7 @@ export class Shellback {
     this.w = w;
     if (!this.on) return; const { P } = w, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz) || 1, want = Math.atan2(dx, dz), off = turnTo(want, this.face); this.age += dt; this.st -= dt; this.cd -= dt; this.bite -= dt; this.hitT -= dt;
     let go = 0; const s = this.state;
-    if (s === 'die') { if (this.st <= 0) this.gone(); if (Math.random() < 0.25 && this.st < 0.9) w.puff(this.x, this.z, 0, 0, 1); }
+    if (s === 'die') { if (this.st <= 0) this.gone(); }
     else if (s === 'rise') { if (Math.random() < 0.4) w.puff(this.x, this.z, 0, 0, 1); if (this.st <= 0) this.set('walk', 0); }
     else if (s === 'wind') { if (this.st > 0.36) this.face += clamp(off, -1.1 * dt, 1.1 * dt); this.long = this.reach(w); if (this.st <= 0) { this.set('charge', SHELL.chargeFor); this.ran = 0; w.puff(this.x, this.z, -Math.sin(this.face) * 3, -Math.cos(this.face) * 3, 6); } }   // it stops aiming just before it goes
     else if (s === 'charge') {
@@ -113,18 +114,16 @@ export class Shellback {
     if (s === 'charge') { const a = Math.sin(w * 1.5), b = Math.sin(w * 1.5 + 0.9); L[0] = a * 0.95; L[1] = b * 0.95; L[2] = -a * 0.95; L[3] = -b * 0.95; y = Math.abs(Math.cos(w * 1.5)) * 0.13; pitch = 0.1 + Math.cos(w * 1.5) * 0.1; hp = 0.32; hy = 0; hz = 0.05; tail = 0; rate = 34; eye = 3; }
     if (s === 'stun') { const a = this.slam ? 1 : 0.55, out = soft(this.st / 0.35), wob = calm ? 0 : Math.sin(t * 5.5); y = -0.15 * a * out; roll = wob * 0.09 * a * out; pitch = -0.05 * a * out; hp = (0.42 + wob * 0.06) * a * out; hr = (calm ? 0.2 : Math.sin(t * 4.2) * 0.3) * a * out; hy = calm ? 0 : Math.cos(t * 4.2) * 0.25 * a * out; for (let i = 0; i < 4; i++) { L[i] = (i < 2 ? -0.5 : 0.5) * a * out; O[i] = 0.06 + 0.42 * a * out; } eye = 0.35; }
     if (s === 'butt') { const a = soft(q / 0.45) * (1 - soft((q - 0.52) / 0.12)), b = soft((q - 0.52) / 0.12) * (1 - soft((q - 0.72) / 0.28)); back = -0.2 * a + 0.34 * b; hp = 0.42 * a - 0.5 * b; hz = -0.1 * a + 0.16 * b; pitch = 0.1 * a - 0.14 * b; y = -0.05 * a + 0.04 * b; L[0] = L[1] = 0.35 * a - 0.55 * b; L[2] = L[3] = 0.2 * a + 0.4 * b; hy = 0; rate = 30; eye = 1 + 1.5 * a; }
-    if (s === 'die') { const u = 2.4 - this.st, a = soft(u / 0.55), rock = calm ? 0 : Math.exp(-u * 1.9) * Math.sin(u * 9) * 0.35; roll = this.side * (1.5 * a + (u > 0.5 ? rock * 0.4 : 0)); y = Math.sin(a * PI) * 0.2 + 0.04 * a; const tw = calm ? 0 : Math.exp(-u * 1.6) * Math.sin(u * 24) * 0.35; L[0] = -0.7 * a + tw; L[1] = -0.5 * a - tw; L[2] = 0.7 * a + tw; L[3] = 0.5 * a - tw; hp = -0.45 * a; hy = 0; tail = 0; rate = 40; eye = 1 - a; }
+    if (s === 'die') { const u = this.st0 - this.st, a = soft(u / 0.55), rock = calm ? 0 : Math.exp(-u * 1.9) * Math.sin(u * 9) * 0.35; roll = this.side * (1.5 * a + (u > 0.5 ? rock * 0.4 : 0)); y = Math.sin(a * PI) * 0.2 + 0.04 * a; const tw = calm ? 0 : Math.exp(-u * 1.6) * Math.sin(u * 24) * 0.35; L[0] = -0.7 * a + tw; L[1] = -0.5 * a - tw; L[2] = 0.7 * a + tw; L[3] = 0.5 * a - tw; hp = -0.45 * a; hy = 0; tail = 0; rate = 40; eye = 1 - a; }
     const kick = 90, damp = 9; this.tvX += (-this.tipX * kick - this.tvX * damp) * dt; this.tvZ += (-this.tipZ * kick - this.tvZ * damp) * dt; this.tipX = clamp(this.tipX + this.tvX * dt, -0.5, 0.5); this.tipZ = clamp(this.tipZ + this.tvZ * dt, -0.5, 0.5);
     const up = s === 'rise' ? -1.25 * (1 - soft(q * 1.1)) : 0, b = e('back', back, rate); this.root.visible = true; this.root.position.set(this.x + Math.sin(this.face) * b, up, this.z + Math.cos(this.face) * b); this.root.rotation.y = this.face;
     this.bod.position.y = 0.5 + e('y', y, rate); this.bod.rotation.set(e('pitch', pitch, rate) + this.tipX, 0, e('roll', roll, rate) + this.tipZ);
     this.head.rotation.set(e('hp', hp, rate), e('hy', hy, rate), e('hr', hr, rate)); this.head.position.z = PIVOT.head[2] + e('hz', hz, rate); this.tail.rotation.set(calm ? 0 : Math.sin(t * 1.1) * 0.05, e('tail', tail, 8), 0);
     const bite = s === 'butt' ? (q < 0.5 ? 0.34 * soft(q / 0.4) : 0.34 - 0.5 * soft((q - 0.56) / 0.1) + 0.16 * soft((q - 0.72) / 0.28)) : s === 'wind' ? 0.26 + (calm ? 0 : Math.sin(t * 38) * 0.03) : s === 'charge' ? 0.3 : s === 'stun' ? 0.2 : s === 'die' ? 0.3 : (calm ? 0 : Math.max(0, Math.sin(t * 1.3)) * 0.08) - 0.04; this.jaw.rotation.x = e('jaw', bite, rate);
     this.legs.forEach((l, i) => { const sd = i % 2 ? -1 : 1; const was = l.rotation.x, now = e('l' + i, L[i] * 0.62, rate); l.rotation.set(now, 0, sd * e('o' + i, O[i] - 0.06, rate)); l.position.y = l.home + (s === 'die' ? 0 : -y); const lift = clamp((was - now) / Math.max(dt, 0.004) * (i < 2 ? 0.2 : 0.16), 0, 0.75); l.low.rotation.x = e('k' + i, s === 'walk' || s === 'charge' || s === 'wind' ? lift : s === 'stun' || s === 'die' ? 0.35 : 0, 16); });   // feet stay down while the body moves
-    if (s === 'die' && !this.popped && 2.4 - this.st > 0.85 && this.w && this.w.fx) { this.popped = true; this.w.puff(this.x, this.z, 0, 0, 4); this.w.fx.wisp(this.x, 0.6, this.z, 3); if (this.w.gore) this.w.gore.pool(this.x, this.z, 'shell', 2.2); }
-    this.root.scale.setScalar(s === 'die' ? 1 - Math.min(1, Math.max(0, (2.4 - this.st - 1.7) / 0.65)) ** 2 * 0.999 : 1);   /* it collapses, lies there, then the floor takes it */   // a dead one shrinks away into dust instead of sinking
     if (s !== 'rise') {   // lift it so that its lowest point rests on the floor
       this.root.position.y = 0; this.root.updateMatrixWorld(true); let low = 0; const dip = (pts, o) => { for (const q of pts) low = Math.min(low, V0.copy(q).applyMatrix4(o.matrixWorld).y); };
-      for (const l of this.legs) { dip(TOES, l.low); if (s === 'die') dip(FEET, l); } dip(HULL, this.shell); dip(FACE, this.head); if (s === 'die') dip(TAILP, this.tail); this.root.position.y = -low * (s === 'die' ? 1 : 1.2) + (s === 'die' ? 0.07 * soft((2.4 - this.st) / 0.5) : 0);
+      for (const l of this.legs) { dip(TOES, l.low); if (s === 'die') dip(FEET, l); } dip(HULL, this.shell); dip(FACE, this.head); if (s === 'die') dip(TAILP, this.tail); this.root.position.y = -low * (s === 'die' ? 1 : 1.2) + (s === 'die' ? 0.07 * soft((this.st0 - this.st) / 0.5) : 0);
     }
     this.flash = Math.max(0, this.flash - dt * 7); this.m.emissive.setRGB(1, 0.86, 0.66).multiplyScalar(this.flash * 0.16); this.bm.emissive.copy(this.m.emissive); this.eyeM.color.setRGB(1, 0.1, 0.04).multiplyScalar(e('eye', eye, 14) * 0.9); this.m.userData.wound.value = s === 'die' ? Math.min(this.m.userData.wound.value, 0.3) : 0.12 + 0.53 * (1 - clamp(this.hp / (this.top || SHELL.hp), 0, 1));
     const st = this.stars; st.visible = s === 'stun' && this.slam; if (st.visible) { st.position.set(0, 1.55, 0.8); st.rotation.y = t * 4; for (const c of st.children) c.rotation.y = t * 3; }
