@@ -1,10 +1,12 @@
-/* How each kind of monster dies. Every kind has a death of its own; then the body lies still for five seconds, and then it melts into the ground.
+/* How each kind of monster dies. The ordinary ones fall by their own weight (FALL, ragdoll.js) and lie there until nobody can see them.
+   A guardian's death is acted out (DEATH).
    The poses here are written over the ones in monsters2.js and monster.js, after those have run. Whatever a body does, its lowest point is kept on the ground,
    so it looks heavy: only "air" lifts it. Melting itself is done where the skin is drawn (MELT below, joined on in elements.js).
    A guardian's body stays where it fell until the hero calls it up again (stay). Guardians without a death in here still use the one in monsters2.js. */
 import * as T from './three.module.min.js';
+import { Ragdoll } from './ragdoll.js';
 const LIFT = 45 * 0.0026;   /* the Bellows' lower lip, as in bellows.js */
-export const LIE = 5, MELTS = 2.4;
+const LONG = 1e6;   /* an ordinary body has no clock of its own: it goes when nobody can see it (packs.js) */
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, seg = (u, a, b) => clamp((u - a) / (b - a), 0, 1), drop = (u, a, b) => seg(u, a, b) ** 2.2;
 const bump = (u, at, long) => { const q = (u - at) / long; return q > 0 && q < 1 ? Math.sin(q * PI) : 0; }, shake = (u, at, fade, speed) => (u < at ? 0 : Math.exp(-(u - at) * fade) * Math.sin((u - at) * speed));
 const _e = new T.Euler(), _q = new T.Quaternion(), _r = new T.Quaternion(), _v = new T.Vector3(), _w = new T.Vector3(), _m = new T.Matrix4();
@@ -33,16 +35,57 @@ const legs = (m, th, sh, out = 0) => m.legs.forEach((o, i) => { const s = i ? -1
 /* a body seen from below must not look hollow: a dark lump of flesh sits where the thighs come out of the trunk */
 let lumpG = null, lumpM = null; const plug = (m, sx, sy, sz, y) => { if (!m.lump) { lumpG = lumpG || new T.SphereGeometry(1, 14, 10); lumpM = lumpM || new T.MeshStandardMaterial({ color: 0x1a0c0a, roughness: 0.7 }); const o = m.lump = new T.Mesh(lumpG, lumpM); o.scale.set(sx, sy, sz); o.position.y = y; m.trunk.add(o); } m.lump.visible = true; };
 
-export const DEATH = {
-  /* Rot Ghoul: its knees go, it sways there on them, then it drops on its face. One hand goes on clawing at the dirt a moment longer */
-  mud: { fall: 2.3, go(m, u) {
-    const a = drop(u, 0, 0.42), sw = Math.sin(seg(u, 0.4, 1.05) * PI * 2) * 0.12, f = drop(u, 0.95, 1.42), s = m.D.side, claw = seg(u, 1.45, 1.6) * (1 - seg(u, 2.05, 2.3)) * (m.calm ? 0 : 1), hit = bump(u, 1.42, 0.22);
-    plug(m, 0.25, 0.13, 0.2, 0.02); m.D.pitch = 1.42 * f - 0.06 * hit; m.D.roll = sw * (1 - f) + 0.1 * s * f; m.D.air = 0;
-    legs(m, [mix(0.12 * a, -0.05, f), mix(-0.1 * a, 0.12, f)], [mix(1.5 * a, 0.25, f), mix(1.62 * a, 0.75, f)], 0.12 * f);
-    J(m, m.trunk, mix(0.12 * a, 0.02, f) + 0.12 * hit, 0.2 * s * a, sw * 0.7); J(m, m.head, mix(0.55 * a, -0.28, f), 0.5 * s * f, 0.12 * s); J(m, m.jaw, 0.3 * a);
-    m.arms.forEach((o, i) => { const sd = i ? -1 : 1, far = (i ? -1 : 1) === s; J(m, o, mix(0.12, far ? -2.7 : -0.5, f) + (far ? 0.22 * claw * Math.sin(u * 17) : 0), 0, sd * mix(0.1, far ? 0.3 : 0.75, f)); J(m, o.low, mix(-0.15, far ? -0.35 : -0.75, f) - (far ? 0.4 * claw * (0.5 + 0.5 * Math.sin(u * 17 + 1)) : 0), 0, 0); });
-    once(m, 'knees', u, 0.42, () => thump(m, 0, 3, 0)); once(m, 'land', u, 1.42, () => thump(m, m.r * 1.6, 7)); } },
+/* How each kind of ordinary monster falls. The falling itself is worked out in ragdoll.js from weight and the last blow; what differs is how heavy each one is, what gives out first, and what
+   its own body does (fire, bells, wings, breath). body: what the falling needs to know. look: jaws, eyes, flames and the like, u seconds after the blow */
+const pair = (list, f) => list.map((o, i) => f(o, i ? -1 : 1, i));
+const armsOf = (m, mass = 5, r = 0.07, low = 'low') => pair(m.arms, (o, sd) => ({ o, low: o[low], mass, r, rest: [sd * 0.55, 0, 0.25], swing: 1.45, bend: -0.7, fold: 0.85, stiff: 0.05 })), legsOf = (m, mass = 8, r = 0.09, low = 'low', o2 = {}) => pair(m.legs, (o, sd) => ({ o, low: o[low], mass, r, rest: [sd * 0.2, 0, 0.45], swing: 1.25, bend: 0.95, fold: 1.1, stiff: 0.2, ...o2 }));
+const headOf = (m, mass, r, tip, swing = 0.6) => ({ o: m.head, mass, r, tip, swing, stiff: 0.12 });
+/* strength that keeps the trunk upright for a moment while the legs already give way */
+const upright = (rd, h, until, k) => { if (rd.t > until) return; _v.set(0, 1, 0).applyQuaternion(rd.q); const f = k * h * (1 - rd.t / until); rd.w.x += _v.z * -f; rd.w.z += _v.x * f; rd.w.multiplyScalar(1 - 5 * h); };
+/* it goes over the way it was struck, whatever its legs were doing */
+const lean = (rd, m, h, a, b, k) => { if (rd.t > a && (rd.t < b || (rd.t < b + 1.6 && _v.set(0, 1, 0).applyQuaternion(rd.q).y > 0.6))) { rd.w.x += m.D.push.z * k * h; rd.w.z -= m.D.push.x * k * h; } };
+const fwd = (rd, m) => _w.set(Math.sin(m.face), 0, Math.cos(m.face));
+/* a beast on four legs heels over onto its side: between a and b seconds it turns about its own length at up to v, until its back points as low as `to` */
+const roll = (rd, m, h, a, b, v, to) => { if (rd.t < a || rd.t > b || _v.set(0, 1, 0).applyQuaternion(rd.q).y < to) return; _w.set(0, 0, 1).applyQuaternion(rd.q); _w.y = 0; _w.normalize(); const s = m.D.side, now = rd.w.dot(_w) * s, want = v * Math.min(1, (rd.t - a) / 0.35); if (now < want) rd.w.addScaledVector(_w, s * (want - now) * Math.min(1, 45 * h)); };
+export const FALL = {
+  /* Rot Ghoul: fat and heavy. The legs fold under it and it goes over the way it was hit, belly rolling */
+  mud: { body: m => ({ core: m.bod, mass: 60, push: 0.55, top: 0.75, hold: 0.32, limbs: [...armsOf(m, 7), ...legsOf(m, 9, 0.1, 'low', { life: 0.22, stiff: 0.08 }), headOf(m, 7, 0.17, [0, 0.16, 0.03])], force: (rd, h) => { upright(rd, h, 0.25, 26); lean(rd, m, h, 0.2, 1, 7); } }),
+    look(m, u) { plug(m, 0.25, 0.13, 0.2, 0.02); J(m, m.jaw, 0.42 * soft(u / 0.4)); } },
+  /* Dirge Ghoul: the song breaks off. It drops to its knees, upright for a heartbeat while the candles gutter, and tips over */
+  chant: { body: m => ({ core: m.bod, mass: 55, push: 0.25, top: 0.3, hold: 0.5, limbs: [...armsOf(m, 6), ...legsOf(m, 7, 0.1, 'low', { life: 0.14, stiff: 0.08 }), headOf(m, 6, 0.15, [0, 0.16, 0.05])], force: (rd, h) => { upright(rd, h, 0.4, 60); lean(rd, m, h, 0.34, 0.9, 9); } }),
+    look(m, u) { plug(m, 0.24, 0.13, 0.19, 0.02); J(m, m.jaw, 0.45); m.fires.forEach((o, i) => { const f = Math.max(0, 1 - u / (0.45 + i * 0.13)) * (0.7 + 0.3 * Math.sin(u * 40 + i * 2)); o.visible = f > 0.04; o.scale.set(0.5 + 0.5 * f, f + 0.01, 0.5 + 0.5 * f); }); const s = m.calm ? 0 : Math.exp(-u * 1.3); m.bells.forEach((b, i) => { b.rotation.x = 0.06 + 0.35 * s * Math.sin(u * 11 + i); b.rotation.z = 0.6 * s * Math.sin(u * 9 - i * 0.9); }); once(m, 'cry', u, 0.05, () => { if (m.w.toll) m.w.toll(m); }); } },
+  /* Bog Stalker: thin and light. The blow takes it off its feet and it lands in a tangle of long legs; the bow falls beside it */
+  frog: { body: m => ({ core: m.bod, mass: 26, push: 1.35, up: 0.55, top: 1.5, hold: 0.22, skip: [m.bow], limbs: [...armsOf(m, 3, 0.05), ...pair(m.legs, (o, sd) => ({ o, low: o.shin, mass: 5, r: 0.06, rest: [sd * 0.25, 0, 0.35], swing: 1.15, bend: 0.9, fold: 0.9, stiff: 0.1 })), headOf(m, 4, 0.14, [0, 0.17, 0.05])] }),
+    look(m) { J(m, m.jaw, 0.35); m.nock.visible = false; },
+    after(m, u) {   /* the bow has left its hand and is kept where it falls */
+      const b = m.bow, D = m.D; m.bod.updateWorldMatrix(true, false); if (!D.b0) { D.b0 = D.bow[0]; D.bq = D.bow[1]; const [x, z] = [D.b0.x + D.push.x * 0.9 + Math.cos(m.face) * 0.5 * D.side, D.b0.z + D.push.z * 0.9 - Math.sin(m.face) * 0.5 * D.side]; D.b1 = new T.Vector3(x, 0.05, z); D.bq1 = new T.Quaternion().setFromEuler(new T.Euler(0.03, m.face + 0.8 * D.side, PI / 2 - 0.06, 'YXZ')); }
+      const f = seg(u, 0, 0.62); _v.lerpVectors(D.b0, D.b1, f); _v.y = mix(D.b0.y, D.b1.y, f * f) + 0.3 * Math.sin(f * PI) + 0.05 * bump(u, 0.62, 0.18); b.position.copy(m.bod.worldToLocal(_v)); m.bod.getWorldQuaternion(_q).invert(); b.quaternion.slerpQuaternions(D.bq, D.bq1, soft(f)).premultiply(_q); } },
+  /* Bonehide: all weight. The front legs buckle and the skull hits the ground, then the hind end follows and it rolls onto its side */
+  shell: { body: m => ({ core: m.bod, mass: 150, push: 0.35, top: 0.12, hold: 0.45, rub: 0.7, settle: 1.6, limbs: [...m.legs.map((o, i) => ({ o, low: o.low, mass: 12, r: 0.13, rest: [(i % 2 ? -1 : 1) * 0.25, 0, i < 2 ? 0.2 : -0.1], swing: 1.45, bend: i < 2 ? 1.1 : 0.9, fold: 1.25, stiff: 0.06, life: i < 2 ? 0.12 : 0.34 })), headOf(m, 16, 0.24, [0, 0.05, 0.3], 0.5), { o: m.tail, mass: 3, r: 0.06, swing: 0.7, stiff: 0.05 }], limp: 0.42, force: (rd, h) => { rd.w.y *= 1 - 9 * h; roll(rd, m, h, 0.5, 1.9, 2.2, 0.12); } }),
+    look(m, u) { J(m, m.jaw, 0.38 * soft(u / 0.5)); m.eyeM.color.setRGB(1, 0.1, 0.04).multiplyScalar(0.9 * Math.max(0, 1 - u / 0.9)); } },
+  /* Grave Moth: one wing gives out and it comes down turning, light as it is, and lies with its wings spread anyhow */
+  moth: { body: m => ({ core: m.bod, mass: 9, run: 0.8, settle: 2, push: 0.9, up: 0.3, top: 0.5, hold: 0.5, most: 6, limbs: [...pair(m.wings, (o, sd) => ({ o, mass: 0.7, r: 0.03, tip: [sd * 0.62, 0, -0.04], swing: 1.05, stiff: 0.12, air: 7 })), headOf(m, 1.6, 0.12, [0, 0, 0.18], 0.5), { o: m.tail, mass: 1.4, r: 0.1, tip: [0, -0.12, -0.42], swing: 0.7, stiff: 0.05 }], skip: [m.legs], fallK: rd => (rd.hitV ? 1 : 0.42), force: (rd, h) => { if (!rd.hitV) { rd.w.y += m.D.side * 26 * h; rd.w.x += Math.sin(rd.t * 9) * 5 * h; rd.w.multiplyScalar(1 - 1.5 * h); rd.v.x += Math.sin(rd.t * 8 + m.face) * 5 * h; rd.v.z += Math.cos(rd.t * 8 + m.face) * 5 * h; } } }),
+    look(m, u, dt, rd) { J(m, m.jaw, 0.35); m.legs.scale.y = 1 - 0.75 * soft(m.D.land ? (u - m.D.land) / 0.25 : 0); J(m, m.legs, 0.5 + 0.12 * Math.sin(u * 22) * Math.max(0, 1 - u / 1.6) * (m.calm ? 0 : 1)); if (!rd.hitV && dt) { const g = m.wings[m.D.side > 0 ? 0 : 1]; void g; if (m.w.trail && (m.D.dust = (m.D.dust || 0) + 1) % 5 === 0) m.w.trail(rd.p.x, rd.p.y, rd.p.z, 0x8a8474); } } },
+  /* Ashwing: comes down burning in the way it was flying, tumbles, and goes out. What is left is grey cinder */
+  soot: { char: 1, body: m => ({ core: m.bod, mass: 14, run: 4, push: 0.5, up: 0.2, top: 0.4, hold: 0.3, rub: 0.4, most: 6, limbs: [...pair(m.wings, (o, sd) => ({ o, mass: 0.9, r: 0.04, tip: [sd * 0.55, 0.03, -0.14], swing: 0.95, stiff: 0.1, air: 6 })), headOf(m, 1.8, 0.11, [0, 0.12, 0.08], 0.5), { o: m.tail, mass: 2, r: 0.09, swing: 0.8, stiff: 0.05 }], skip: [m.legs], force: (rd, h) => { if (!rd.hitV) { fwd(rd, m); rd.v.addScaledVector(_w, 8 * h); rd.w.x += _w.z * 9 * h; rd.w.z -= _w.x * 9 * h; } } }),
+    look(m, u, dt, rd) { const hot = Math.max(0, 1.4 - u * 0.7) * (m.calm ? 1 : 0.75 + 0.25 * Math.sin(u * 31) * Math.sin(u * 17)); J(m, m.jaw, 0.4); J(m, m.legs, 0.7); m.legs.scale.y = 1 - 0.75 * soft(m.D.land ? (u - m.D.land) / 0.25 : 0); m.crack.uniforms.k.value = hot; m.eyeB.color.setScalar(Math.max(0.03, hot * 0.7)); m.D.char = soft(seg(u, 0.9, 2.4)); if (dt && !m.calm && m.w.trail && u < 1.9 && Math.random() < (u < 1.2 ? 0.6 : 0.2)) m.w.trail(rd.p.x + Math.random() - 0.5, rd.p.y + Math.random() * 0.3, rd.p.z + Math.random() - 0.5, Math.random() < 0.5 ? 0xff6a1a : 0xffb040); },
+    land(m) { m.w.fx.scorch(m.x, m.z, 0.8); } },
+  /* Blast Tick: knocked over, it treads the air slower and slower until the legs draw in and the sac goes dark. If its fuse ran out only a burnt husk comes down */
+  tick: { body: m => ({ core: m.bod, mass: 12, spin: 12, push: m.burst ? 0.8 : 1.1, up: m.burst ? 2.2 : 1.1, top: m.burst ? 3.4 : 2.3, hold: 0.2, rub: 0.5, skip: [...m.legs, m.rope], limbs: [] }),
+    look(m, u) { const b = m.burst, curl = soft(seg(u, b ? 0.6 : 1.1, b ? 1.3 : 2.2)), go = (1 - curl) * (m.calm ? 0.3 : 1); if (b) { m.sac.visible = m.rope.visible = false; m.D.char = 1; } else { const k = 1 - 0.3 * curl; m.sac.scale.set(k * (1 + 0.2 * curl), k, k * (1 + 0.1 * curl)); m.crack.uniforms.k.value = Math.max(0, 0.75 * (1 - curl) * (0.6 + 0.4 * Math.sin(u * 19) * Math.sin(u * 7))); } m.tip.visible = false;
+      m.legs.forEach((o, i) => { const q = m.D.ph = (i ? m.D.ph : (m.D.ph || 0) + 0.02 * go) , w = q * 11 + o.ph + i * 0.8; o.rotation.set(0, Math.sin(w) * 0.45 * go * -o.sd, o.sd * mix(0.1 + 0.35 * Math.cos(w) * go, -1.35, curl)); }); J(m, m.head, 0.2 + 0.25 * curl); m.jaws.forEach((o, i) => { o.rotation.z = (i ? -1 : 1) * (0.4 * go * Math.abs(Math.sin(u * 15)) - 0.05); }); m.eyeB.color.setScalar(Math.max(0.05, 0.9 * (1 - curl) * (b ? 0 : 1))); } },
+  /* Burrower: the big digging arms slide out from under it and it slumps flat, then heels over to one side */
+  dig: { body: m => ({ core: m.bod, mass: 75, push: 0.4, top: 0.2, hold: 0.35, rub: 0.75, limbs: [...pair(m.arms, (o, sd) => ({ o, low: o.fore, mass: 11, r: 0.12, rest: [sd * 0.75, 0, 0.35], swing: 1.05, bend: -0.2, fold: 0.7, tip: [0, -0.12, 0.45], stiff: 0.25, life: 0.3 })), ...legsOf(m, 7, 0.1, 'shin', { rest: [0, 0, 0.1], life: 0.55 }), headOf(m, 10, 0.2, [0, -0.04, 0.4], 0.55), { o: m.tail, mass: 2, r: 0.08, swing: 0.7, stiff: 0.05 }], limp: 0.4, force: (rd, h) => roll(rd, m, h, 0.45, 1.8, 2.6, -0.1) }),
+    look(m, u) { J(m, m.jaw, 0.3 * soft(u / 0.6)); const k = 1 - 0.4 * soft(u / 1.2); m.star.forEach(g => g.scale.set(k, k, 1)); m.eyeB.color.setScalar(0.05); } },
+  /* Twinwick: the flames go out, and what they held up drops like a stone and rolls until it finds its flat side */
+  twin: { body: m => ({ core: m.bod, mass: 40, push: 0.75, up: 0.1, top: 2.2, spin: 9, hold: 0.25, bounce: 0.4, rub: 0.6, skip: [m.drips], limbs: pair(m.hands, (o, sd) => ({ o, mass: 1.5, r: 0.05, tip: [sd * 0.04, 0, 0.38], swing: 0.45, stiff: 0.1 })), fallK: rd => clamp(rd.t * 6, 0.1, 1.3) }),
+    look(m, u) { m.jaws.forEach((o, i) => J(m, o, i ? 0.3 : 0.16)); m.wicks.forEach((g, i) => { const f = 1 - seg(u, 0.04 + i * 0.09, 0.14 + i * 0.09); g.visible = f > 0.02; g.scale.set(f, f * 1.2, f); if (f <= 0.02) once(m, 'w' + i, 1, 0, () => { g.getWorldPosition(_w); m.w.fx.wisp(_w.x, _w.y, _w.z, 2); }); }); m.eyeB.color.setScalar(Math.max(0.03, 1 - u * 2)); } },
+  /* Sporemaw: it chokes on its own cloud, swelling; when that is out it is an empty sack that sinks in and tips over */
+  puff: { body: m => ({ core: m.bod, mass: 30, push: 0.12, top: 0.1, hold: 0.5, skip: [], limbs: [...pair(m.legs, (o, sd) => ({ o, mass: 5, r: 0.07, tip: [0, -0.28, 0.02], swing: 1, rest: [sd * 0.3, 0, 0.3], stiff: 0.5, life: 0.6 })), { o: m.cap, mass: 5, r: 0.2, tip: [0, 0.2, 0], swing: 0.5, stiff: 0.25, life: 0.7 }], force: (rd, h) => { upright(rd, h, 0.45, 90); lean(rd, m, h, 0.3, 1, 26); } }),
+    look(m, u) { const a = soft(seg(u, 0, 0.42)), out = seg(u, 0.42, 0.55), sag = soft(seg(u, 0.5, 1.6)); m.maw.morphTargetInfluences[0] = clamp(mix(0.95 * a + 0.1, 0.1, out) + 0.4 * sag, -0.12, 1); const wd = mix(1 + 0.16 * a * (1 - out), 1.12, sag), h = mix(1 - 0.04 * a, 0.72, sag); m.maw.scale.set(wd, h, wd); } },
+};
 
+export const DEATH = {
   /* Mother Mire: down on her knees she heaves up black mud, once, twice; then the great belly sinks in and she keels over on her side.
      The arms that broke out of her go on reaching for a while, one after the other they fall. Her body stays */
   mire: { fall: 4.6, stay: 1, go(m, u, dt) {
@@ -145,101 +188,30 @@ export const DEATH = {
   pilgrim: { fall: 4.8, stay: 1, own: 1, go() {} },
   tide: { fall: 5, stay: 1, own: 1, go() {} },
 
-  /* Dirge Ghoul: sinks to its knees, throws its head back for a last cry while its bells toll, then the head drops. It dies kneeling and never falls over */
-  chant: { fall: 2.7, go(m, u) {
-    const a = drop(u, 0, 0.45), cry = soft(seg(u, 0.45, 0.8)) * (1 - drop(u, 1.65, 2.05)), d = drop(u, 1.65, 2.1), tr = m.calm ? 0 : Math.sin(u * 47) * 0.02 * cry, rock = shake(u, 2.1, 4, 11) * 0.06;
-    plug(m, 0.24, 0.13, 0.19, 0.02); m.D.pitch = 0; m.D.roll = 0; legs(m, [-0.25 * a - 0.3 * d, -0.1 * a - 0.35 * d], [1.7 * a + 0.35 * d, 1.62 * a + 0.4 * d], 0.12 * a);
-    J(m, m.trunk, 0.08 * a - 0.32 * cry + 0.78 * d + rock, 0.12 * m.D.side * d, 0.1 * m.D.side * d); J(m, m.head, 0.1 * a - 0.85 * cry + tr + 0.62 * d, 0, 0.22 * m.D.side * d); J(m, m.jaw, 0.5 * cry + 0.12 * d + tr * 2);
-    m.arms.forEach((o, i) => { const sd = i ? -1 : 1; J(m, o, -0.15 * a + 0.35 * cry - 0.72 * d, 0, sd * (0.12 + 0.85 * cry)); J(m, o.low, -0.3 * a - 0.35 * cry - 0.1 * d, 0, 0); });
-    const f = cry * (0.8 + 0.3 * Math.sin(u * 23)); m.fires.forEach((o, i) => { o.visible = f > 0.04; o.scale.set(0.8 + 0.4 * f, 1.5 * f + 0.01, 0.8 + 0.4 * f); }); const sw = m.calm ? 0 : Math.sin(u * 10) * (cry + shake(u, 2.05, 2.4, 0.01) * 0) ; m.bells.forEach((b, i) => { b.rotation.x = Math.max(-0.12, -0.78 * d) + 0.06; b.rotation.z = Math.sin(u * 10 - i * 0.9) * 0.6 * cry + shake(u, 2.05, 2, 10) * 0.3; }); void sw;
-    once(m, 'knees', u, 0.45, () => thump(m, 0, 3, 0)); once(m, 'cry', u, 0.6, () => { if (m.w.toll) m.w.toll(m); }); once(m, 'land', u, 2.05, () => thump(m, 0.2, 2)); } },
-
-  /* Grave Moth: one wing gives out. It comes down in a spin, lands on its back, beats the ground a moment and folds its wings over itself like a sheet */
-  moth: { fall: 2.5, go(m, u) {
-    const a = seg(u, 0, 0.95), dn = drop(u, 0.95, 1.2), s = m.D.side, beat = (seg(u, 1.1, 1.2) * (1 - seg(u, 1.75, 2))) * (m.calm ? 0 : 1), fold = soft(seg(u, 1.75, 2.45));
-    m.D.air = m.D.air0 * (1 - a * a); m.D.yaw = s * 11 * (a - 0.18 * a * a); m.D.pitch = 0.5 * Math.sin(a * PI) * (1 - dn) + 0.12 * dn; m.D.roll = s * mix(0.75 * Math.sin(Math.min(1, a * 1.4) * PI * 0.5), 2.85, dn);
-    J(m, m.bod, 0, 0, 0); J(m, m.torso, 0); J(m, m.head, 0.1 + 0.3 * dn, 0.4 * s * dn, 0); J(m, m.jaw, 0.35); J(m, m.tail, 0.5 * a - 0.45 * dn, 0.4 * s * dn, 0); J(m, m.legs, 0.9 * a);
-    m.wings.forEach((o, i) => { const sd = i ? -1 : 1, bad = sd === s, fl = bad ? 0.1 : Math.sin(u * 38) * 0.6 * (1 - dn); const z = mix(bad ? 0.95 : fl, 0.16 + beat * (0.32 + 0.32 * Math.sin(u * 30 + i)), dn); o.rotation.set(0, sd * -0.12 * dn + sd * 0.25 * fold, sd * mix(z, -1.85, fold)); });
-    if (a < 1 && m.w.trail && (m.D.dust = (m.D.dust || 0) + 1) % 5 === 0) m.w.trail(m.x, m.D.air + 0.6, m.z, 0x8a8474); once(m, 'land', u, 0.95, () => thump(m, 0, 5)); } },
-
-  /* Ashwing: its fire flares up, it dives, ploughs through the ground on its face throwing sparks, and goes out. What is left is grey cinder */
-  soot: { fall: 2.4, char: 1, go(m, u, dt) {
-    const a = seg(u, 0, 0.55), sl = seg(u, 0.55, 1.5), s = m.D.side, hot = u < 0.55 ? 1.5 : Math.max(0, 1.2 - (u - 0.55) * 0.62) * (m.calm ? 1 : 0.75 + 0.25 * Math.sin(u * 31) * Math.sin(u * 17));
-    m.D.air = m.D.air0 * (1 - a * a) + 0.14 * bump(u, 0.62, 0.3); m.D.run = u < 0.55 ? 3.4 : 4.2 * (1 - sl) ** 1.6; m.D.pitch = mix(1.05 * a, 1.45, seg(u, 0.5, 0.75)); m.D.roll = 0.5 * s * a * (1 - seg(u, 0.55, 0.9)) + 0.14 * s * sl; m.D.yaw = 0.7 * s * soft(sl);
-    J(m, m.bod, 0, 0, 0); J(m, m.head, -0.5 * a + 0.1 * sl, 0.35 * s * sl, 0); J(m, m.jaw, 0.4); J(m, m.tail, 0.2 - 0.3 * sl + 0.45 * bump(u, 0.6, 0.5), -0.5 * s * sl, 0); J(m, m.legs, 0.9);
-    m.wings.forEach((o, i) => { const sd = i ? -1 : 1, up = sd === s; o.rotation.set(0, sd * mix(0.9 * a, up ? 0.1 : -0.05, seg(u, 0.5, 0.8)), sd * mix(0.5, up ? 0.75 + 0.05 * shake(u, 0.8, 2, 14) : 0.14, seg(u, 0.5, 0.9))); });
-    m.crack.uniforms.k.value = hot; m.eyeB.color.setScalar(Math.max(0.03, hot * 0.7)); m.D.char = soft(seg(u, 1.1, 2.4));
-    if (dt && !m.calm && m.w.trail && u < 1.9 && Math.random() < (u < 1.4 ? 0.7 : 0.2)) { const [x, z] = at(m, 0.5 * Math.random(), Math.random() - 0.5); m.w.trail(x, 0.1 + m.D.air + Math.random() * 0.4, z, Math.random() < 0.5 ? 0xff6a1a : 0xffb040); }
-    once(m, 'land', u, 0.55, () => { thump(m, 0.4, 6, 0); m.w.fx.scorch(m.x, m.z, 0.8); }); once(m, 'end', u, 1.45, () => { const [x, z] = at(m, 0.2); m.w.puff(x, z, 0, 0, 5); if (m.w.gore) m.w.gore.pool(x, z, m.kind, m.r * 2); }); } },
-
-  /* Bog Stalker: the blow lifts it clean off its feet. It lands on its shoulders, its long legs swing over, and the bow drops beside it */
-  frog: { fall: 2, go(m, u) {
-    const a = seg(u, 0, 0.5), sl = seg(u, 0.5, 1.1), s = m.D.side, over = bump(u, 0.42, 0.6), hit = seg(u, 1.02, 1.2), tw = shake(u, 1.15, 3.4, 26) * (m.calm ? 0 : 0.16);
-    m.D.air = 0.62 * Math.sin(a * PI) * (u < 0.5 ? 1 : 0); m.D.run = -(u < 0.5 ? 3.6 : 2.2 * (1 - sl) ** 2); m.D.pitch = -1.48 * soft(a * 1.05); m.D.roll = 0.2 * s * a;
-    J(m, m.trunk, mix(0.1, -0.05, hit) + 0.35 * over, 0.15 * s, 0); J(m, m.hips, 0.1); J(m, m.head, 0.45 * a - 0.75 * hit, 0.5 * s * hit, 0); J(m, m.jaw, 0.4 * a);
-    m.legs.forEach((o, i) => { const sd = i ? -1 : 1, b = sd === s; J(m, o, -0.5 * a - 1.15 * over - (b ? 0.6 : -0.62) * hit + tw * (b ? 1 : -1), 0, sd * 0.16 * a); J(m, o.shin, 0.5 * a + 0.7 * over + (b ? 0.9 : -0.45) * hit + Math.abs(tw), 0, 0); J(m, o.foot, 0.3); });
-    m.arms.forEach((o, i) => { const sd = i ? -1 : 1; J(m, o, -0.75 * bump(u, 0.05, 0.6) + 0.3 * hit, 0, sd * (0.6 * a + 0.4 * hit)); J(m, o.low, -0.35 * a, 0, sd * 0.25 * hit); });
-    m.nock.visible = false; once(m, 'land', u, 0.5, () => thump(m, -0.6, 6)); once(m, 'heels', u, 1.05, () => thump(m, 0.3, 2, 0)); },
-    after(m, u) {   /* the bow has left its hand: it is kept where it falls */
-      const b = m.bow, D = m.D; m.bod.updateWorldMatrix(true, false); if (!D.b0) { D.b0 = b.getWorldPosition(new T.Vector3()); D.bq = b.getWorldQuaternion(new T.Quaternion()); const [x, z] = at(m, -0.55, -D.side * 0.95); D.b1 = new T.Vector3(x, 0.05, z); D.bq1 = new T.Quaternion().setFromEuler(new T.Euler(0.03, m.face + 0.8 * D.side, PI / 2 - 0.06, 'YXZ')); }
-      const f = seg(u, 0, 0.72); _v.lerpVectors(D.b0, D.b1, f); _v.y = mix(D.b0.y, D.b1.y, f * f) + 0.5 * Math.sin(f * PI) + 0.05 * bump(u, 0.72, 0.18); b.position.copy(m.bod.worldToLocal(_v)); m.bod.getWorldQuaternion(_q).invert(); b.quaternion.slerpQuaternions(D.bq, D.bq1, soft(f)).premultiply(_q); } },
-
-  /* Sporemaw: holds its breath, lets its last cloud go, then empties like a torn sack, and its cap slides off sideways */
-  puff: { fall: 2.8, go(m, u) {
-    const L = 0.9, a = soft(seg(u, 0, L)), out = seg(u, L, L + 0.18), sag = soft(seg(u, L + 0.05, 2.3)), s = m.D.side, wob = m.calm ? 0 : Math.sin(u * 34) * 0.03 * a * (1 - out), puffs = m.calm ? 0 : shake(u, L + 0.2, 1.8, 13) * 0.05;
-    const h = mix(1 - 0.06 * a + 0.2 * bump(u, L, 0.3), 0.36, sag) + puffs, wd = mix(1 + 0.2 * a - 0.14 * bump(u, L, 0.3), 1.34, sag) - puffs; m.bod.scale.set(wd, h, wd);
-    J(m, m.trunk, -0.18 * a * (1 - out) + 0.1 * sag, 0, wob + 0.12 * s * sag); m.maw.morphTargetInfluences[0] = clamp(mix(0.95 * a + 0.1, -0.1, out) + 0.5 * soft(seg(u, 1.6, 2.6)), -0.12, 1);
-    m.legs.forEach((o, i) => { const sd = i ? -1 : 1; o.position.set(o.home.x * (1 + 0.55 * sag), o.home.y * (1 - 0.35 * sag), o.home.z + 0.16 * sag); o.rotation.set(-1.05 * sag, sd * 0.45 * sag, sd * 0.3 * sag); });
-    once(m, 'flop', u, 1.9, () => thump(m, 0, 4, 2.6)); },
-    after(m, u) {   /* the cap keeps its own shape while the sack under it sags, and slides off to one side */
-      const D = m.D, h = m.bod.scale.y, c = drop(u, 1.35, 1.95), s = D.side, H = D.was.get(m.cap)[1], y = m.trunk.position.y + H.y; _v.set(s * 0.74 * c, mix(y * h, 0.36, c) + 0.07 * bump(u, 1.3, 0.35), 0.16 * c); _q.setFromEuler(_e.set(0.12 * c, 0.5 * s * c, -s * (1.18 * c + 0.07 * shake(u, 1.95, 4, 16)), 'XYZ')); _w.setScalar(1);
-      m.cap.matrixAutoUpdate = false; _m.compose(_v, _q, _w).premultiply(m.root.matrixWorld); m.cap.matrix.copy(m.cap.parent.matrixWorld).invert().multiply(_m); m.cap.matrixWorldNeedsUpdate = true; m.cap.updateMatrixWorld(true); } },
-
-  /* Blast Tick: flipped on its back, all legs treading the air, slower and slower, then they curl in and the sac goes dark.
-     If its fuse ran out it did this to itself: the sac is gone and a burnt husk comes down */
-  tick: { fall: 2.6, go(m, u) {
-    const b = m.burst, h = b ? 1.7 : 0.5, T1 = b ? 0.72 : 0.45, a = seg(u, 0, T1), s = m.D.side, curl = soft(seg(u, b ? 0.9 : 1.35, b ? 1.7 : 2.3)), go = (1 - curl) * (m.calm ? 0.3 : 1), sp = 26 * (1 - 0.6 * seg(u, 0.5, 2));
-    m.D.air = 4 * h * a * (1 - a); m.D.run = -(b ? 1.6 : 1.4) * (1 - seg(u, 0, T1 + 0.3)); m.D.roll = s * ((b ? 3 : 1) * PI * a + 0.34 * shake(u, T1, 2.6, 9) + 0.16); m.D.pitch = 0.18 * shake(u, T1, 2.2, 7) + (b ? 2 * PI * a : 0);
-    if (b) { m.sac.visible = m.rope.visible = false; m.bod.scale.setScalar(1); m.D.char = 1; } else { const k = 1 - 0.34 * curl; m.sac.scale.set(k * (1 + 0.2 * curl), k, k * (1 + 0.1 * curl)); m.crack.uniforms.k.value = Math.max(0, 0.75 * (1 - curl) * (0.6 + 0.4 * Math.sin(u * 19) * Math.sin(u * 7))); } m.tip.visible = false;
-    m.legs.forEach((o, i) => { const q = u * sp * 0.45 + o.ph + i * 0.8; o.rotation.set(0, Math.sin(q) * 0.5 * go * -o.sd, o.sd * (mix(0.1 + 0.4 * Math.cos(q) * go, -1.6, curl))); }); J(m, m.head, 0.2 + 0.25 * curl); m.jaws.forEach((o, i) => { o.rotation.z = (i ? -1 : 1) * (0.4 * go * Math.abs(Math.sin(u * 15)) - 0.05); }); m.eyeB.color.setScalar(Math.max(0.05, 0.9 * (1 - curl) * (b ? 0 : 1)));
-    once(m, 'land', u, T1, () => thump(m, 0, 3, b ? 0 : 2.4)); } },
-
-  /* Burrower: tries to dig itself to safety. It gets its head and shoulders under, the claws give up, and it is left with its back end in the air */
-  dig: { fall: 2.9, own: 1, go(m, u, dt) {
-    const a = soft(seg(u, 0, 0.35)), work = seg(u, 0.3, 0.45) * (1 - seg(u, 1.5, 2)) * (m.calm ? 0.4 : 1), d = soft(seg(u, 0.35, 1.7)), limp = drop(u, 1.9, 2.35), s = m.D.side, k = shake(u, 2.35, 5, 14) * 0.05;
-    m.root.rotation.x = m.root.rotation.z = 0; m.bod.position.y = -0.1 * a - 0.4 * d - 0.1 * limp + 0.03 * work * Math.sin(u * 23); J(m, m.bod, 0.3 * a + 0.52 * d - 0.16 * limp + k, 0.1 * Math.sin(u * 11) * work, 0.32 * s * limp);
-    J(m, m.trunk, 0); J(m, m.head, 0.45 * a, 0, 0); J(m, m.jaw, 0); m.star.forEach(g => g.scale.set(0.6, 0.6, 1));
-    m.arms.forEach((g, i) => { const sd = i ? -1 : 1, q = Math.sin(u * 27 + i * PI); J(m, g, -1.0 * a + 0.75 * q * work - 0.2 * limp, 0, sd * (0.15 + 0.4 * limp)); J(m, g.fore, -0.35 + 0.35 * q * work); });
-    m.legs.forEach((g, i) => { const sd = i ? -1 : 1, q = Math.sin(u * 21 + i * PI); J(m, g, -0.35 * a + 0.35 * q * work + 0.5 * limp, 0, sd * 0.35 * limp); J(m, g.shin, 0.35 * a - 0.2 * q * work + 0.45 * limp); }); J(m, m.tail, mix(-0.35 * a + 0.2 * Math.sin(u * 19) * work, 0.55, limp), 0.5 * s * limp, 0);
-    const [x, z] = at(m, 0.62), M = m.mound; M.visible = true; M.position.set(x, -0.03, z); M.scale.set(0.62 * d + 0.01, 0.3 * d + 0.01, 0.56 * d + 0.01); M.rotation.y = 1.3; m.D.mound = d;
-    if (dt && work > 0.2 && (m.D.clod = (m.D.clod || 0) + dt) > 0.09) { m.D.clod = 0; const ox = m.x, oz = m.z; m.x = x; m.z = z; m.throwUp(1, 0.6); m.x = ox; m.z = oz; } m.eyeB.color.setScalar(0.05);
-    once(m, 'land', u, 2.3, () => thump(m, -0.2, 5, 2.6)); } },
-
-  /* Twinwick: its three flames go out one after the other, it drops like a stone, bounces and rolls away until it lies still on one cheek */
-  twin: { fall: 2.9, go(m, u) {
-    const T0 = 0.62, T1 = 0.92, a = seg(u, 0.3, T0), s = m.D.side, r = seg(u, T0, 2.6), way = 1 - (1 - r) ** 2.4;
-    m.D.air = u < T0 ? m.D.air0 * (1 - a * a) : 0.28 * bump(u, T0, T1 - T0) + 0.06 * bump(u, T1, 0.16); m.D.sideRun = u > T0 ? s * 3.6 * (1 - r) ** 1.4 : 0; m.D.pitch = 0; m.D.roll = 0;
-    m.bod.rotation.set(0, 0, 0); if (!m.D.spin) m.D.spin = m.float.quaternion.clone(); _q.setFromEuler(_e.set(0.28 * way, 0.25 * s * way, -s * (2 * PI * way + 1.25 * way) + 0.1 * shake(u, 2.45, 3, 10), 'XYZ')); m.float.quaternion.copy(_q); if (m.D.k < 1) m.float.quaternion.slerpQuaternions(m.D.spin, _q, m.D.k);
-    m.jaws.forEach((o, i) => J(m, o, i ? 0.24 : 0.1)); m.hands.forEach((o, i) => J(m, o, 0, (i ? -1 : 1) * 0.34 * way, 0));
-    m.wicks.forEach((g, i) => { const f = 1 - seg(u, 0.06 + i * 0.17, 0.2 + i * 0.17); g.visible = f > 0.02; g.scale.set(f, f * 1.2, f); if (f <= 0.02) once(m, 'w' + i, 1, 0, () => { g.getWorldPosition(_w); m.w.fx.wisp(_w.x, _w.y, _w.z, 2); }); }); m.eyeB.color.setScalar(Math.max(0.03, 1 - u * 1.4));
-    once(m, 'land', u, T0, () => thump(m, 0, 5, 2.2)); once(m, 'land2', u, T1, () => thump(m, 0, 2, 0)); } },
-
-  /* Bonehide: the front legs fold, its skull ploughs into the ground, the hind legs stand a moment longer, then the whole weight goes over on its side */
-  shell: { fall: 2.9, go(m, u) {
-    const a = drop(u, 0, 0.4), sl = seg(u, 0.4, 0.9), st = shake(u, 0.5, 1.2, 9) * 0.05 * (1 - seg(u, 1.2, 1.5)), f = drop(u, 1.3, 1.95), s = m.side || m.D.side, rock = shake(u, 1.95, 3.2, 10) * 0.12, kick = shake(u, 2, 2.6, 19) * (m.calm ? 0 : 0.2);
-    m.D.run = u < 0.4 ? 1.6 : 2.1 * (1 - sl) ** 2; m.D.pitch = 0; m.D.roll = 0; J(m, m.bod, mix(0.42 * a, 0.02, f), 0, s * (1.5 * f + rock) + st);
-    J(m, m.head, mix(-0.42 * a, -0.25, f), 0.25 * s * f, 0.25 * s * sl * (1 - f)); J(m, m.jaw, 0.1 + 0.25 * f); J(m, m.tail, 0.25 * (1 - f), 0.4 * s * f, 0);
-    m.legs.forEach((l, i) => { const sd = i % 2 ? -1 : 1, fr = i < 2; J(m, l, fr ? mix(-1.15 * a, -0.55, f) + kick * sd : mix(-0.35 * a + st * 2, 0.45, f) - kick * sd, 0, sd * mix(fr ? 0.35 * a : 0.1, 0.05, f)); J(m, l.low, fr ? mix(1.75 * a, 0.6, f) : mix(0.1, 0.45, f) + Math.abs(kick)); });
-    m.eyeM.color.setRGB(1, 0.1, 0.04).multiplyScalar(0.9 * Math.max(0, 1 - u / 1.2)); once(m, 'chin', u, 0.4, () => thump(m, 0.8, 6, 0)); once(m, 'land', u, 1.95, () => { thump(m, 0, 9, 2.6); const w = m.w; for (const q of [-0.7, 0.7]) { const [x, z] = at(m, q, -s * 0.6); w.puff(x, z, 0, 0, 3); } }); } },
 };
-export const dieTime = m => { const K = DEATH[m.kind]; return K ? K.fall + (K.stay ? 0.2 : LIE + MELTS) : m.boss ? 1.5 : 2.4; };   /* a guardian's clock stops at the end of its fall */
+for (const k of Object.keys(FALL)) DEATH[k] = { fall: 0, rag: 1 };
+export const dieTime = m => { const K = DEATH[m.kind]; return K ? K.fall + (K.stay ? 0.2 : LONG) : m.boss ? 1.5 : 2.4; };   /* a guardian's clock stops at the end of its fall */
 
 /* everything a melting body borrowed is handed back, so its next life starts whole */
 export function whole(m) { const D = m.D; if (!D) return; m.D = null; const U = m.E && m.E.U; if (U) { U.uMelt.value = 0; U.uChar.value = 0; } if (D.hid) for (const o of D.hid) o.visible = true; if (m.lump) m.lump.visible = false; if (D.cast) for (const o of D.cast) o.castShadow = true; if (m.hips) for (const o of m.legs) o.userData.slack = false; if (m.sac) m.sac.visible = m.rope.visible = true; if (m.mound) m.mound.visible = false; if (m.cap) { m.cap.matrixAutoUpdate = true; m.cap.userData.slack = false; } for (const [o, [q, p, s]] of D.was) { o.quaternion.copy(q); o.position.copy(p); o.scale.copy(s); } if (m.root) m.root.rotation.x = m.root.rotation.z = 0; }
 
+/* an ordinary monster: from the blow on, its body belongs to its own weight */
+const _p = new T.Vector3(); function fall(m, dt) {
+  const F = FALL[m.kind], R = m.root; let D = m.D; if (!D) {
+    const b = m.blow || [0, 0, 1], k = 1.5 + Math.min(4, b[2] || 0) * 0.3; R.rotation.x = R.rotation.z = 0; R.position.set(m.x, R.position.y, m.z); R.updateMatrixWorld(true);
+    D = m.D = { was: new Map(), side: Math.random() < 0.5 ? 1 : -1, face0: m.face, k: 0, u: 0, char: 0, x0: m.x, z0: m.z }; if (!b[0] && !b[1]) { b[0] = -Math.sin(m.face); b[1] = -Math.cos(m.face); } D.push = new T.Vector3(b[0], 0, b[1]); D.fore = b[0] * Math.sin(m.face) + b[1] * Math.cos(m.face) > 0; { const s = b[0] * Math.cos(m.face) - b[1] * Math.sin(m.face); if (Math.abs(s) > 0.25) D.side = s > 0 ? -1 : 1; }
+    if (m.bow) D.bow = [m.bow.getWorldPosition(new T.Vector3()), m.bow.getWorldQuaternion(new T.Quaternion())]; D.h = R.position.y; R.traverse(o => { if (o !== R) D.was.set(o, [o.quaternion.clone(), o.position.clone(), o.scale.clone()]); });
+    D.rd = new Ragdoll(m, F.body(m)); D.rd.blow(b[0], b[1], k, (Math.random() - 0.5) * 1.6); }
+  const rd = D.rd, U = m.E && m.E.U; D.u += dt; const u = D.u; D.k = soft(u / 0.2); for (const [o, [q, p]] of D.was) { o.quaternion.copy(q); o.position.copy(p); }
+  R.position.set(m.x, D.h, m.z); R.rotation.set(0, m.face, 0); R.updateMatrixWorld(true);
+  if (!rd.done && dt > 0) { let left = Math.min(dt, 0.05); while (left > 1e-4) { const d = Math.min(left, 1 / 60); rd.step(d); left -= d; } _p.copy(rd.p); m.x = _p.x; m.z = _p.z; m.kx = m.kz = 0; if (m.v) m.v = 0; m.w.keepIn(m); const dx = m.x - _p.x, dz = m.z - _p.z; if (dx || dz) { rd.shift(dx, dz); if (Math.abs(dx) + Math.abs(dz) > 0.002) { rd.v.x *= 0.6; rd.v.z *= 0.6; } } R.position.x = m.x; R.position.z = m.z; R.updateMatrixWorld(true);
+    if (rd.hitV > 0.7 && !D.land) { D.land = u; thump(m, 0, Math.round(2 + m.r * 8), 0); if (F.land) F.land(m); } if (rd.done || (D.land && u > D.land + 0.9)) once(m, 'pool', 1, 0, () => { if (m.w.gore && !m.burst) m.w.gore.pool(m.x, m.z, m.kind, m.r * 2.4); }); }
+  if (rd.done && u > 3.2) D.still = (D.still || 0) + 1; F.look(m, u, dt, rd); rd.show(); if (F.after) { R.updateMatrixWorld(true); F.after(m, u); } if (U && D.char) U.uChar.value = D.char; R.updateMatrixWorld(true);
+}
+
 /* called for every body each frame, after its own pose */
 export function dying(m, dt) {
-  const K = DEATH[m.kind]; if (!K || !m.root) return; if (!m.on || m.state !== 'die') { if (m.D) whole(m); return; }
+  const K = DEATH[m.kind]; if (!K || !m.root) return; if (!m.on || m.state !== 'die') { if (m.D) whole(m); return; } if (K.rag) { fall(m, dt); return; }
   const R = m.root, u = m.st0 - m.st; let D = m.D; if (!D || u < D.u) { if (D) whole(m); R.updateMatrixWorld(true); D = m.D = { was: new Map(), side: (m.dvs || (Math.random() < 0.5 ? 1 : -1)) >= 0 ? 1 : -1, face0: m.face, air: 0, air0: Math.max(0, lowest(R)), run: 0, sideRun: 0, pitch: 0, roll: 0, yaw: 0, char: 0, u: 0 }; R.traverse(o => { if (o !== R) D.was.set(o, [o.quaternion.clone(), o.position.clone(), o.scale.clone()]); }); }
   const real = u - D.u; D.u = u; D.k = soft(u / 0.2); const U = m.E && m.E.U;
   if (u < K.fall || !D.rest) {
@@ -248,9 +220,6 @@ export function dying(m, dt) {
     if (K.own) R.position.y = 0; else { R.rotation.x = D.pitch * (D.k); R.rotation.z = D.roll; R.position.y = 0; const b = m.bow && m.bow.visible; if (m.cap) m.cap.userData.slack = true; if (b) m.bow.visible = false; R.updateMatrixWorld(true); R.position.y = D.air - 0.03 - lowest(R); if (b) m.bow.visible = true; }
     R.updateMatrixWorld(true); D.y = R.position.y; if (K.after) K.after(m, t); if (U && D.char) U.uChar.value = D.char; if (u >= K.fall) D.rest = true;
   } else { K.go(m, K.fall, 0); R.rotation.y = m.face; if (!K.own) { R.rotation.x = D.pitch; R.rotation.z = D.roll; } R.position.set(m.x, D.y, m.z); if (K.after) { R.updateMatrixWorld(true); K.after(m, K.fall); } }
-  /* then the ground takes it: it runs down like wax, spreads, and soaks away */
-  const q = K.stay ? 0 : clamp((u - K.fall - LIE) / MELTS, 0, 1); if (q > 0 && U) { if (!D.hid) { D.hid = []; D.cast = []; const grown = new Set((m.E.grown || []).filter(g => g.visible)); D.grown = [...grown]; R.traverse(o => { if (!o.isMesh || grown.has(o)) return; if (o.userData && o.material.userData && o.material.userData.wound) { if (o.castShadow) D.cast.push(o); } else if (o.visible) D.hid.push(o); }); if (m.w.gore) m.w.gore.pool(m.x, m.z, m.kind, m.r * 3); }
-    U.uMelt.value = q; U.uMeltAt.value.set(m.x, m.z); for (const o of D.hid) o.visible = false; if (q > 0.2) for (const o of D.cast) o.castShadow = false; for (const g of D.grown) g.scale.setScalar(Math.max(0.001, 1 - q * 3.5)); if (m.mound && D.mound) m.mound.scale.y = 0.3 * D.mound * Math.max(0.01, 1 - q * 1.2); }
 }
 
 /* the melting, joined into the skin's own drawing program. uMelt runs from 0 to 1 */

@@ -14,10 +14,10 @@ export const DIALS = {
   boss: ['Step back for guardians', 0, 6, 0.1, 2, 2.4, m1],
   crowd: ['Step back in a crowd', 0, 3, 0.1, 0, 0, m1],
   follow: ['How tightly it follows', 3, 20, 1, 9, 9, v => String(v)],
-  swing: ['Swings round behind you', 0, 3, 0.1, 0.7, 0.7, v => (v ? v.toFixed(1) : 'never')],
+  swing: ['Swings round behind you', 0, 3, 0.1, 0, 0, v => (v ? v.toFixed(1) : 'never')],
   turn: ['Finger and stick turning', 0.3, 2.5, 0.1, 1, 1, times]
 };
-const SWITCH = { left: false, flip: false, hold: true };   /* hold: the camera is locked, nothing but the player changes its distance or tilt. over the left shoulder; up and down the other way round */
+const SWITCH = { left: false, flip: false, hold: true };   /* hold: the camera is locked, nothing but the player turns it, tilts it or changes its distance; it only goes where the hero goes. over the left shoulder; up and down the other way round */
 /* the first camera's sliders: [smallest, largest, normal, normal upright]. Its numbers were set against another normal view, so they are kept apart and only read */
 const OLD = { dist: [2, 9, 4.2, 6.6], height: [1, 5, 2.7, 3.3], side: [0, 1.8, 0.62, 0.35], tilt: [-20, 12, 0, 0], zoom: [35, 85, 54, 54], boss: [0, 6, 2.6, 2.6], follow: [3, 20, 10, 10], swing: [0, 3, 0.9, 0.9], turn: [0.3, 2.5, 1, 1] }, OLDSW = ['left', 'swap'];
 /* the first camera stood `height` up and `dist` back and looked at a spot three metres ahead of the hero: the same picture on the new arm */
@@ -76,7 +76,7 @@ export function makeCam({ get, set, el, say }) {
       r.addEventListener('input', () => { pickAt = Object.keys(DIALS).indexOf(k); put(k, +r.value); }); r.addEventListener('pointerup', () => r.blur());
       const step = s => { pickAt = Object.keys(DIALS).indexOf(k); put(k, view[k] + s * d[3] * (d[2] - d[1] > 30 * d[3] ? 2 : 1)); }, less = btn('−', () => step(-1)), more = btn('+', () => step(1)); less.setAttribute('aria-label', d[0] + ': less'); more.setAttribute('aria-label', d[0] + ': more');
       const lab = el('label', {}, [el('span', { textContent: d[0] }), o]); const row = el('div', { className: 'dial' }, [lab, less, r, more]); dials[k] = { r, o, row }; list.append(row); }
-    holdB = btn('', () => { const on = !view.hold, k = cleanCam(get()); for (const c of [now, k]) for (const w of ['at', 'atP']) if (on) delete c.v2[w].hold; else c.v2[w].hold = false; fit(); if (!other) set(k); note.textContent = view.hold ? 'Locked: only you change the distance.' : 'Free: it steps back for guardians and gives a little against walls.'; paint(); });
+    holdB = btn('', () => { const on = !view.hold, k = cleanCam(get()); for (const c of [now, k]) for (const w of ['at', 'atP']) if (on) delete c.v2[w].hold; else c.v2[w].hold = false; fit(); if (!other) set(k); note.textContent = view.hold ? 'Locked: it moves with you and turns only when you turn it.' : 'Free: it turns to foes by itself, steps back for guardians and shakes with heavy blows.'; paint(); });
     solo = el('div', { className: 'solo' }); listEl = list;
     sideB = btn('', () => put('left', !view.left)); swapB = btn('', () => put('flip', !view.flip)); list.append(el('div', { className: 'row' }, [sideB, swapB]));
     list.append(el('div', { className: 'row' }, [btn('Back to normal', () => { now.v2[way()] = {}; other = null; note.textContent = ''; fit(); paint(); }), btn('Copy my numbers', () => copy())]));
@@ -89,7 +89,7 @@ export function makeCam({ get, set, el, say }) {
   /* on a phone one slider shows at a time, so the fight stays in sight; the rest are one tap away */
   let one = null; const go = d => { const n = Object.keys(DIALS).length; pickAt = (pickAt + d + n) % n; shape(one); };
   function shape(v) { one = v; box.classList.toggle('one', one); sizeB.textContent = one ? 'All' : 'One'; sizeB.setAttribute('aria-label', one ? 'Show all sliders' : 'Show one slider at a time'); Object.values(dials).forEach((q, i) => { if (one && i === pickAt) solo.replaceChildren(q.row); }); Object.values(dials).forEach((q, i) => { if (!(one && i === pickAt)) sideB.parentNode.before(q.row); }); paint(); }
-  function paint() { if (!box) return; const keys = Object.keys(DIALS); keys.forEach((k, i) => { const q = dials[k]; q.r.value = view[k]; q.o.textContent = DIALS[k][6](view[k]); q.row.classList.toggle('on', C.pad && i === pickAt); const rest = view.hold && (k === 'boss' || k === 'crowd'); q.row.inert = rest; q.row.style.opacity = rest ? 0.4 : ''; });
+  function paint() { if (!box) return; const keys = Object.keys(DIALS); keys.forEach((k, i) => { const q = dials[k]; q.r.value = view[k]; q.o.textContent = DIALS[k][6](view[k]); q.row.classList.toggle('on', C.pad && i === pickAt); const rest = view.hold && (k === 'boss' || k === 'crowd' || k === 'swing'); q.row.inert = rest; q.row.style.opacity = rest ? 0.4 : ''; });
     holdB.textContent = `Lock camera: ${view.hold ? 'on' : 'off'}${C.pad ? ' (left shoulder button)' : ''}`; holdB.setAttribute('aria-pressed', String(view.hold)); holdB.classList.toggle('main', view.hold);
     sideB.textContent = `Shoulder: ${view.left ? 'left' : 'right'}`; swapB.textContent = `Up and down: ${view.flip ? 'flipped' : 'normal'}`; oldB.parentNode.hidden = !mine(); const s = same(); keepB.disabled = s; keepB.textContent = s ? 'View kept' : 'Keep this view'; flipB.textContent = other ? 'Show my new view' : 'Compare with kept'; flipB.disabled = s && !other; for (const q of [listEl, solo]) { q.inert = !!other; q.style.opacity = other ? 0.4 : ''; }   /* while the kept view is shown, the sliders rest, so the new view is never lost */ if (!out.hidden) out.value = C.text(); }
   function copy() { const t = C.text(); out.hidden = false; out.value = t; const done = ok => { note.textContent = ok ? 'Copied. Paste it into our chat.' : 'Hold a finger on the numbers below to copy them, or send a screenshot.'; };
