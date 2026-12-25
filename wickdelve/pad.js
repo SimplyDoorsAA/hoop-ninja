@@ -1,10 +1,10 @@
 /* Wickdelve: the player's own control layout. Every on-screen control can be moved and resized, and the whole set made more or less see-through.
    The layout is kept in the save as `pad`: { at: { id: [x, y, size] }, atP: the same for an upright screen, alpha, fixed }. Each way up has its own layout, so turning the iPad never stacks controls on top of each other. x and y are the middle of the control as a share of the screen (0 to 1). */
-const IDS = ['swing', 'dash', 'throw', 'art', 'pause', 'more', 'stick', 'flask', 'lock'], NAMES = { swing: 'Main attack', dash: 'Dash', throw: 'Second attack', art: 'Art', pause: 'Pause', more: 'Emotes and view', stick: 'Move stick', flask: 'Flask', lock: 'Lock on' };
+const IDS = ['swing', 'dash', 'throw', 'art', 'pause', 'more', 'stick', 'flask', 'lock', 'bag'], NAMES = { bag: 'Bag', swing: 'Main attack', dash: 'Dash', throw: 'Second attack', art: 'Art', pause: 'Pause', more: 'Emotes and view', stick: 'Move stick', flask: 'Flask', lock: 'Lock on' };
 const MIN = 0.6, MAX = 1.8, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function cleanPad(p) {   // a damaged or edited save must still load: anything odd falls back to the normal layout
   const out = { at: {}, atP: {}, alpha: 1, fixed: false }; if (!p || typeof p !== 'object' || Array.isArray(p)) return out;
-  if (typeof p.alpha === 'number' && Number.isFinite(p.alpha)) out.alpha = clamp(Math.round(p.alpha * 10) / 10, 0.3, 1); out.fixed = p.fixed === true;
+  if (typeof p.alpha === 'number' && Number.isFinite(p.alpha)) out.alpha = clamp(Math.round(p.alpha * 10) / 10, 0.3, 1); out.fixed = p.fixed === true; if (p.all === true) out.all = true;
   for (const k of ['at', 'atP']) { const src = p[k]; if (src && typeof src === 'object' && !Array.isArray(src)) for (const id of IDS) { const a = Object.prototype.hasOwnProperty.call(src, id) ? src[id] : null; if (Array.isArray(a) && a.length === 3 && a.every(v => typeof v === 'number' && Number.isFinite(v))) out[k][id] = [clamp(a[0], 0, 1), clamp(a[1], 0, 1), clamp(a[2], MIN, MAX)]; } }
   return out;
 }
@@ -20,7 +20,7 @@ export function makePad({ get, set, freeze }) {
   const $ = id => document.getElementById(id), el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
   document.head.append(el('style', { textContent: CSS }));
   const way = () => (innerWidth >= innerHeight ? 'at' : 'atP');
-  const pad = { stick: { fixed: false, x: 0, y: 0, s: 1 }, custom: false }, size = id => { const o = $(id), w = (o && o.offsetWidth) || (id === 'swing' ? 98 : id === 'stick' ? 116 : id === 'flask' ? 62 : id === 'lock' ? 52 : 78), h = (o && o.offsetHeight) || (id === 'swing' ? 98 : id === 'stick' ? 116 : id === 'pause' ? 44 : 78); return [w, h]; };
+  const pad = { stick: { fixed: false, x: 0, y: 0, s: 1 }, custom: false }, size = id => { const o = $(id), w = (o && o.offsetWidth) || (id === 'swing' ? 98 : id === 'stick' ? 116 : id === 'flask' ? 62 : id === 'lock' ? 52 : id === 'bag' ? 66 : 78), h = (o && o.offsetHeight) || (id === 'swing' ? 98 : id === 'stick' ? 116 : id === 'pause' ? 44 : 78); return [w, h]; };
   const place = (id, a) => { const [w, h] = size(id), s = a[2], hw = w * s / 2, hh = h * s / 2; return [clamp(a[0] * innerWidth, Math.min(hw, innerWidth / 2), Math.max(innerWidth - hw, innerWidth / 2)), clamp(a[1] * innerHeight, Math.min(hh, innerHeight / 2), Math.max(innerHeight - hh, innerHeight / 2))]; };   // never off the screen, whatever way up the iPad is
   function apply() {
     const p = get(), at = p[way()]; pad.custom = false;
@@ -31,7 +31,7 @@ export function makePad({ get, set, freeze }) {
     if (pad.custom) for (const id of ['flask', 'lock']) { const o = $(id); if (!o || at[id] || !o.offsetWidth) continue; const box = q => { const r = $(q); if (!r || !r.offsetWidth) return null; const b = r.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, Math.max(b.width, b.height) / 2]; }, me = box(id), rest = IDS.filter(q => q !== id && q !== 'stick').map(box).filter(Boolean), hit = (x, y) => rest.some(b => Math.hypot(b[0] - x, b[1] - y) < b[2] + me[2] - 2); if (!hit(me[0], me[1])) continue;
       let best = null; for (let r = 20; r < 420 && !best; r += 20) for (let k = 0; k < 16 && !best; k++) { const x = me[0] + Math.cos(k / 16 * 6.283) * r, y = me[1] + Math.sin(k / 16 * 6.283) * r; if (x > me[2] + 6 && x < innerWidth - me[2] - 6 && y > me[2] + 6 && y < innerHeight - me[2] - 6 && !hit(x, y)) best = [x, y]; }
       if (best) { const st = o.style; st.position = 'fixed'; st.left = best[0] - o.offsetWidth / 2 + 'px'; st.top = best[1] - o.offsetHeight / 2 + 'px'; st.right = st.bottom = 'auto'; } }
-    for (const id of ['btns', 'more', 'pause']) { const o = $(id); if (o) { if (p.alpha < 1) o.style.opacity = p.alpha; else o.style.removeProperty('opacity'); } }
+    for (const id of ['btns', 'more', 'pause', 'bag']) { const o = $(id); if (o) { if (p.alpha < 1) o.style.opacity = p.alpha; else o.style.removeProperty('opacity'); } }
     { const m = $('menu'), q = at.more && $('more').getBoundingClientRect(); if (m) { if (q) { const left = q.left - 216 > 8 ? q.left - 216 : Math.min(innerWidth - 208, q.right + 16); m.style.right = 'auto'; m.style.left = Math.max(8, left) + 'px'; m.style.top = clamp(q.top, 8, Math.max(8, innerHeight - 170)) + 'px'; } else for (const k of ['left', 'top', 'right']) m.style.removeProperty(k); } }   /* the Emotes list opens beside its button, wherever that is */
     const a = at.stick || [0.14, 0.72, 1], [x, y] = place('stick', a); Object.assign(pad.stick, { fixed: p.fixed, x, y, s: a[2], alpha: p.alpha });
     if (pad.onChange) pad.onChange(); if (redraw) redraw();
@@ -41,7 +41,7 @@ export function makePad({ get, set, freeze }) {
   let box = null, redraw = null;
   const rectOf = id => { const at = get()[way()]; if (id === 'stick') { const a = at.stick || [0.14, 0.72, 1]; return a.slice(); } if (at[id]) return at[id].slice(); const o = $(id), r = o && o.getBoundingClientRect(); return r && r.width ? [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight, 1] : null; };
   function open(done) {
-    if (box) return; freeze(); let p = cleanPad(get()), sel = null; const hs = {};
+    if (box) return; freeze(); document.body.classList.remove('tidy', 'quiet', 'whole', 'bypad'); let p = cleanPad(get()), sel = null; const hs = {};
     const commit = () => { set(p); apply(); draw(); };
     const info = el('p'), small = el('button', { type: 'button', textContent: 'Smaller' }), big = el('button', { type: 'button', textContent: 'Bigger' }), seeL = el('button', { type: 'button', textContent: 'More see-through' }), seeM = el('button', { type: 'button', textContent: 'More solid' }), fix = el('button', { type: 'button' });
     const hideB = el('button', { type: 'button', textContent: 'Hide this box', onclick: () => { const m = panel.classList.toggle('mini'); hideB.textContent = m ? 'Show the options' : 'Hide this box'; } });

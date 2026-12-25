@@ -59,16 +59,16 @@ export function makeGore(T, scene) {
 }
 /* the mature look: every monster's skin is darker, blotched and wet, and it gets bloodier the more it is hurt */
 export function grim(mat, tone = 0.72, own = false) {   /* own: the skin keeps its painted colours and only takes blood */
-  mat.userData.wound = { value: 0.1 }; mat.customProgramCacheKey = () => 'grim' + tone + own;
-  mat.onBeforeCompile = sh => { sh.uniforms.uWound = mat.userData.wound;
+  mat.userData.wound = { value: 0.1 }; const uTone = { value: tone }; mat.customProgramCacheKey = () => 'grim' + own;
+  mat.onBeforeCompile = sh => { sh.uniforms.uWound = mat.userData.wound; sh.uniforms.uTone = uTone;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vGp; uniform float uWound;
+varying vec3 vGp; uniform float uTone; uniform float uWound;
 float gH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float gN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(gH(i), gH(i + vec3(1, 0, 0)), f.x), mix(gH(i + vec3(0, 1, 0)), gH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(gH(i + vec3(0, 0, 1)), gH(i + vec3(1, 0, 1)), f.x), mix(gH(i + vec3(0, 1, 1)), gH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-{ vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 0.62) * ${tone.toFixed(2)};
+{ vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 0.62) * uTone;
   float n = gN(vGp * 7.0) * 0.6 + gN(vGp * 19.0) * 0.4, v = abs(gN(vGp * 4.0 + 9.0) - 0.5);
   ${own ? `c = mix(vec3(l), diffuseColor.rgb, ${own === 'skin' ? '0.62' : '0.9'}) * (0.85 + 0.3 * n) * ${own === 'skin' ? 'vec3(1.0, 1.02, 1.12)' : 'vec3(1.0)'};` : 'c = pow(c, vec3(1.3)); c *= 0.55 + 0.6 * n; c = mix(c, c * vec3(0.4, 0.22, 0.3), smoothstep(0.09, 0.0, v) * 0.5);'}   /* dark veins */
   float b = gN(vGp * 5.0 + 3.0) * 0.65 + gN(vGp * 15.0) * 0.35 + ${own ? '0.1' : '(0.3 - vGp.y * 0.12)'}, k = smoothstep(0.94 - uWound * 0.6, 1.1 - uWound * 0.6, b);

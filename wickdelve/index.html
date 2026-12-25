@@ -44,13 +44,14 @@ button[aria-pressed=true],button[aria-expanded=true]{background:#6d3c14}
 #end p{margin:0;font-size:22px;font-weight:700}#end button{pointer-events:auto;height:52px;padding:0 26px;border-radius:26px;border-color:#ffcf6b}
 #hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 30px #b3261e}#low{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 9vmin 2.5vmin rgba(255,40,20,.9),inset 0 0 22vmin 5vmin rgba(190,20,10,.5)}
 .pop{position:fixed;left:0;top:0;pointer-events:none;font-weight:800;font-size:20px;color:#fff;text-shadow:0 2px 4px #000,0 0 2px #000;white-space:nowrap;opacity:0}
+#ready{position:fixed;z-index:30;left:calc(20px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));width:170px;padding-top:9px;font:600 13px/1.3 Georgia,serif;color:#e6d3ab;text-shadow:0 1px 3px #000;pointer-events:none}#ready i{position:absolute;left:0;top:0;width:100%;height:4px;border-radius:2px;background:#ffb95a;transform-origin:0 0;box-shadow:0 0 8px rgba(255,150,50,.6)}#ready.now{pointer-events:auto;left:50%;top:50%;bottom:auto;width:min(300px,80vw);transform:translate(-50%,-50%);padding:24px 16px 14px;text-align:center;font-size:17px;border:2px solid #5d4a30;border-radius:6px;background:rgba(18,16,17,.97)}#ready.now i{left:16px;top:14px;width:calc(100% - 32px)}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div id="vig"></div>
 <div id="stage" role="img" aria-label="Dark open country at night, with a hooded hero carrying a lantern"></div>
-<div id="top"><div><h1>Wickdelve</h1><p id="goal" role="status">Something is under the ground…</p><div id="life" role="img" aria-label="Life"><i></i><b>100</b></div></div><span id="fps"></span></div>
+<div id="top"><div><h1>Wickdelve</h1><p id="goal" role="status">Something is awake out there…</p><div id="life" role="img" aria-label="Life"><i></i><b>100</b></div></div><span id="fps"></span></div>
 <div id="stick" hidden><i></i></div>
 <div id="menu" role="group" aria-label="Emotes" hidden></div>
 <div id="more"><button id="emote" type="button" aria-expanded="false" aria-controls="menu">Emotes</button><button id="wpn" type="button">Bow</button><button id="view" type="button" aria-expanded="false">Camera</button><button id="test" type="button" hidden>Test</button></div>
@@ -64,10 +65,17 @@ import { makeHero, Ribbon } from './hero.js';
 import { makeHeroes } from './heroes.js';
 import { makeMoves } from './moves.js';
 import { makeArms } from './arms.js';
-import { dress } from './scenery.js';
+import { makeWarm } from './warm.js';
+import { soon, work } from './soon.js';
+import { simplerBody } from './coarse.js';
 import { makeFx } from './fx.js';
+import { makeGemFx } from './fx.js';
+import { GEM_GLOSSARY, gemArt, gemsScreen } from './gems.js';
+import { itemIcon } from './gearlook.js';
+import { makeSpecials } from './gemfight.js';
 import { makeGore } from './gore.js';
 import { makeWilds } from './wilds.js';
+import { makeRelief } from './relief.js';
 import { gp as gpad, startGamepad } from './gamepad.js';
 import { Shellback, turnTo, SHELL } from './monster.js';
 import { Mudling, Moth, FrogArcher, Puffcap, FuseTick, Sootwing, Chanter, Ashdigger, Twinwick } from './monsters2.js';
@@ -86,11 +94,13 @@ let renderer;
 try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('msg').textContent = 'This browser can’t show 3D, so the test can’t run here.'; throw e; }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-const post = makePost(renderer); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.38;
+const post = makePost(renderer); { const c = renderer.compile; renderer.compile = (...a) => { const was = renderer.getRenderTarget(); if (!was) renderer.setRenderTarget(post.target()); try { return c.apply(renderer, a); } finally { renderer.setRenderTarget(was); } }; }   /* things are always readied for the hidden picture they will be drawn into, or it would all have to be done twice */
+renderer.debug.checkShaderErrors = location.search.includes('still'); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.38;
 $('stage').appendChild(renderer.domElement);
 
 const scene = new T.Scene(); scene.background = new T.Color(0x05080d); scene.fog = new T.Fog(0x05080d, 24, 46);
 const cam = new T.PerspectiveCamera(34, 1, 0.1, 80);
+const relief = makeRelief(T, renderer, scene, cam);   /* hills: before anything at all is drawn */
 const ambient = new T.HemisphereLight(0x7fa6c0, 0x1a1410, 0.42); scene.add(ambient);
 const moon = new T.DirectionalLight(0x86b4d6, 0.52); moon.position.set(-5, 12, 4); scene.add(moon);
 
@@ -99,51 +109,14 @@ function mesh(geo, m, parent, x = 0, y = 0, z = 0, cast = true) {
   const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; parent.add(o); return o;
 }
 
-/* ---------- the hall ---------- */
-const hallFrom = scene.children.length;
-{
-  const n = (ROOM.w * 2 + 1) * ROOM.d * 2, tiles = new T.InstancedMesh(new T.BoxGeometry(0.96, 0.3, 0.96), mat(0xffffff, 0.82), n);
-  const M = new T.Matrix4(), C = new T.Color(); let i = 0;
-  for (let x = -ROOM.w - 1; x < ROOM.w; x++) for (let z = -ROOM.d; z < ROOM.d; z++) {
-    M.setPosition(x + 0.5 + (z & 1) * 0.5, -0.15 - rnd() * 0.045, z + 0.5); tiles.setMatrixAt(i, M);
-    C.setHSL(0.53 + rnd() * 0.04, 0.12 + rnd() * 0.08, 0.2 + rnd() * 0.08); tiles.setColorAt(i++, C);
-  }
-  tiles.receiveShadow = true; scene.add(tiles);
-  const under = mesh(new T.PlaneGeometry(60, 60), mat(0x0a0f14), scene, 0, -0.32, 0, false); under.rotation.x = -Math.PI / 2;
-  const stone = mat(0x46565e, 0.9), cap = mat(0x5d7078, 0.8);
-  const wall = (x, z, w, d, h) => { mesh(new T.BoxGeometry(w, h, d), stone, scene, x, h / 2 - 0.2, z); mesh(new T.BoxGeometry(w + 0.12, 0.18, d + 0.12), cap, scene, x, h - 0.15, z); };
-  wall(0, -ROOM.d - 0.4, ROOM.w * 2 + 1.6, 0.8, 3); wall(-ROOM.w - 0.4, 0, 0.8, ROOM.d * 2, 1.7); wall(ROOM.w + 0.4, 0, 0.8, ROOM.d * 2, 1.7); wall(0, ROOM.d + 0.4, ROOM.w * 2 + 1.6, 0.8, 0.55);
-  for (let x = -9; x <= 9; x += 4.5) mesh(new T.BoxGeometry(0.7, 3.3, 0.35), cap, scene, x, 1.45, -ROOM.d + 0.1);
-  const water = mat(0x2c6a80, 0.12, 0, { transparent: true, opacity: 0.5 });
-  for (const [x, z, r] of [[-5, 3, 1.7], [4.6, -3.4, 1.4], [7, 4.6, 1.1]]) { const o = new T.Shape(), a0 = rnd() * 6; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, q = r * (1 + 0.13 * Math.sin(a * 2 + a0) + 0.08 * Math.sin(a * 3 + a0 * 2)); o[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q * 0.7); } mesh(new T.ShapeGeometry(o), water, scene, x, 0.012, z, false).rotation.x = -Math.PI / 2; }
-}
-const pillars = [[-4, -2.6, 1], [4, 2, 1], [-1, 4.8, 0.45], [7.4, -1, 0.6]].map(([x, z, s]) => {
-  const m = mat(0x566870, 0.85, 0, { transparent: true }), g = new T.Group(); g.position.set(x, 0, z); scene.add(g);
-  mesh(new T.CylinderGeometry(0.78, 0.86, 0.3, 40), m, g, 0, 0.15); mesh(new T.CylinderGeometry(0.56, 0.62, 2.5 * s, 36), m, g, 0, 0.3 + 1.25 * s);
-  if (s === 1) mesh(new T.CylinderGeometry(0.8, 0.6, 0.3, 40), m, g, 0, 2.9);
-  for (const y of s === 1 ? [0.5, 2.62] : [0.5]) mesh(new T.TorusGeometry(0.6, 0.05, 8, 28), m, g, 0, y).rotation.x = Math.PI / 2;   // carved bands
-  if (s < 1) mesh(new T.CylinderGeometry(0.4, 0.57, 0.18, 9), m, g, 0.06, 0.34 + 2.5 * s).rotation.z = 0.12;   // a broken top
-  return { x, z, r: 0.86, m, g, tall: s === 1 };
-});
-
-const scenery = dress(T, scene, ROOM, pillars);
-
-/* ---------- braziers ---------- */
-const brass = mat(0x7a5a2a, 0.42, 0.7), iron = mat(0x2c3338, 0.55, 0.6);
+/* ---------- the guardian's ring: four pillars and four braziers, always in the same places. The land draws their stones (wilds.js); here is only where they stand ---------- */
+const pillars = [[-4, -2.6], [4, 2], [-1, 4.8], [7.4, -1]].map(([x, z]) => ({ x, z, r: 0.86 }));
 const flameM = new T.MeshBasicMaterial({ color: 0xffb347 }), flameCore = new T.MeshBasicMaterial({ color: 0xfff1c0 });
 const drop = new T.LatheGeometry([[0, 0], [0.13, 0.04], [0.2, 0.15], [0.19, 0.27], [0.12, 0.42], [0.05, 0.56], [0, 0.68]].map(q => new T.Vector2(...q)), 16);
 function flame(parent, s) { const g = new T.Group(); parent.add(g); for (const [m, k] of [[flameM, 1], [flameCore, 0.55]]) { const f = mesh(drop, m, g, 0, 0, k < 1 ? 0.02 : 0, false); f.scale.setScalar(s * k); f.receiveShadow = false; } return g; }
-const braziers = [[-9.3, -6.3], [9.3, -6.3], [-9.3, 6.3], [9.3, 6.3]].map(([x, z]) => {
-  const g = new T.Group(); g.position.set(x, 0, z); scene.add(g);
-  mesh(new T.CylinderGeometry(0.12, 0.3, 0.8, 10), iron, g, 0, 0.4); mesh(new T.CylinderGeometry(0.55, 0.28, 0.4, 16), brass, g, 0, 0.95);
-  mesh(new T.CylinderGeometry(0.48, 0.48, 0.05, 16), mat(0x17120e), g, 0, 1.14);
-  const f = flame(g, 1.7); f.position.y = 1.12; f.visible = false;
-  const l = new T.PointLight(0xff9a45, 0, 13, 1.6); l.position.y = 2; g.add(l);   // made at the start and turned up later, so lighting one never stutters
-  return { x, z, r: 0.6, f, l, lit: false, t: 0 };
-});
+const braziers = [[-9.3, -6.3], [9.3, -6.3], [-9.3, 6.3], [9.3, 6.3]].map(([x, z]) => { const g = new T.Group(); g.position.set(x, 2.75, z); scene.add(g); const f = flame(g, 1.7); f.visible = false; return { x, z, r: 0.6, f, lit: false, t: 0 }; });   /* a lit one burns on top of its stone while the ring is closed */
 
-const hallParts = scene.children.slice(hallFrom);   /* everything that belongs to the guardians' hall, so it can be put away on a dungeon floor */
-const maps = makeWilds(T, scene); maps.lights({ scene, moon, ambient, cam });   /* open country instead of dungeon floors */
+const maps = makeWilds(T, scene); maps.relief = relief; maps.lights({ scene, moon, ambient, cam });   /* open country instead of dungeon floors */
 /* ---------- the hero (faces +z) ---------- */
 const hero = new T.Group(); hero.rotation.order = 'YXZ'; scene.add(hero);
 const K = makeHero(); hero.add(K.rig); const heroes = makeHeroes(K, hero, scene);
@@ -184,7 +157,6 @@ const DUST = 28, dust = Array.from({ length: DUST }, () => { const o = new T.Mes
 function puff(x, z, vx, vz, n) { for (let i = 0; i < n; i++) { const d = dust[dustAt++ % DUST]; d.t = d.life = 0.35 + Math.random() * 0.25; d.o.position.set(x + (Math.random() - 0.5) * 0.4, 0.08, z + (Math.random() - 0.5) * 0.4); d.vx = vx + (Math.random() - 0.5) * 1.6; d.vz = vz + (Math.random() - 0.5) * 1.6; } }
 /* The light follows the hero but doesn't swing with the arm, so shadows stay steady. */
 const lamp = new T.PointLight(0xffcf98, 17, 16, 1.5); lamp.castShadow = true; lamp.shadow.mapSize.set(768, 768); lamp.shadow.bias = -0.004; lamp.shadow.normalBias = 0.05; lamp.shadow.radius = 5; lamp.shadow.camera.near = 0.25; lamp.shadow.camera.far = 15; scene.add(lamp);
-let motes; if (!calm) { const p = new Float32Array(360); for (let i = 0; i < 360; i += 3) { p[i] = (rnd() * 2 - 1) * ROOM.w; p[i + 1] = 0.3 + rnd() * 3; p[i + 2] = (rnd() * 2 - 1) * ROOM.d; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); motes = new T.Points(g, new T.PointsMaterial({ color: 0xffdca0, size: 0.045, transparent: true, opacity: 0.5, depthWrite: false })); scene.add(motes); }
 
 /* ---------- controls ---------- */
 let flaskWas = -1, padFlick = false, yaw = 0, camD = 0, camS = 1, camL = 0, camWant = [1, 0], camT = 0, camHold = 0, camBad = 0, camMain = 1, camTurn = 0, camDrag = null, camX = 0, lockOn = true, lockT = null, lockWait = 0, lockPin = 0, dragSum = 0, splitYaw = null, splitT = 0;   /* the close view behind the hero, and the foe it has marked */
@@ -218,7 +190,7 @@ tap($('wpn'), () => nextWeapon());
 let held = false; { const b = $('throw'); b.addEventListener('pointerdown', e => { held = true; try { b.setPointerCapture(e.pointerId); } catch (_) {} }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => held = false); }   // the bow draws for as long as the button is held
 const holding = () => held || keys.has('l') || keys.has('e') || (padWas & 4) > 0;
 { const tap = (id, fn) => { let at = 0; const go = e => { if (e.type === 'click' && performance.now() - at < 500) return; at = performance.now(); fn(); }; $(id).addEventListener('pointerdown', go); $(id).addEventListener('click', go); }; tap('view', () => delve.cam.toggle()); tap('test', () => { if (!P.down) delve.test.open(delve.resume); }); tap('lock', () => setLock(!lockOn)); tap('flask', () => delve.camp.drink()); }   /* they answer the moment they are touched, even with a thumb on the stick */
-addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || delve.paused) return; const k = e.key.toLowerCase(); if (/^arrow|^ $/.test(k) && e.target.tagName !== 'BUTTON') e.preventDefault(); keys.add(k); if (e.repeat) return; if (k === 'escape') showMenu(false); if (k >= '1' && k <= '6') startEmote(EMOTES[k - 1][0]); if (k === 'j' || (k === ' ' && e.target.tagName !== 'BUTTON')) wantSwing = true; if (k === 'k' || k === 'shift') wantDash = true; if (k === 'l' || k === 'e') wantThrow = true; if (k === 'f') wantArt = true; if (k === 'q') nextWeapon(); if (k === 'v') delve.cam.toggle(); if (k === 't') setLock(!lockOn); if (k === 'r') nextLock(); if (k === 'h') delve.camp.drink(); if (k === 'g') delve.camp.talk(); });
+addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || delve.paused) return; const k = e.key.toLowerCase(); if (/^arrow|^ $/.test(k) && e.target.tagName !== 'BUTTON') e.preventDefault(); keys.add(k); if (e.repeat) return; if (k === 'escape') { if (delve.cam.open()) delve.cam.toggle(false); showMenu(false); } if (k >= '1' && k <= '6') startEmote(EMOTES[k - 1][0]); if (k === 'j' || (k === ' ' && e.target.tagName !== 'BUTTON')) wantSwing = true; if (k === 'k' || k === 'shift') wantDash = true; if (k === 'l' || k === 'e') wantThrow = true; if (k === 'f') wantArt = true; if (k === 'q') nextWeapon(); if (k === 'v') delve.cam.toggle(); if (k === 't') setLock(!lockOn); if (k === 'r') nextLock(); if (k === 'h') delve.camp.drink(); if (k === 'g') delve.camp.talk(); });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { keys.clear(); held = false; });
 document.addEventListener('contextmenu', e => e.preventDefault());
 function input() {
@@ -227,10 +199,10 @@ function input() {
   const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected) : null;
   if (gp && (gpad.menu || delve.paused)) padWas = 0xffff;   /* a menu is open: the controller drives the menu, and a button still held when it closes does nothing */
   else if (gp) { if (Math.hypot(gp.axes[0], gp.axes[1]) > 0.2) { x += gp.axes[0]; y += gp.axes[1]; } let b = 0; for (let i = 0; i < 16; i++) if (gp.buttons[i] && gp.buttons[i].pressed) b |= 1 << i; if (b & 64) b |= 4; /* left trigger is the special too */ const hit = b & ~padWas & ~gpad.mask;   /* a button still held from a menu does nothing until it is let go */
-    if ((hit & 1) && delve.camp.near()) { delve.camp.talk(); padWas = b; return [0, 0]; } if (hit & (1 | 128)) wantSwing = true; if (hit & (2 | 32)) wantDash = true; if (hit & 4) wantThrow = true; if (hit & 8) wantArt = true; if (hit & 16) nextWeapon();
+    if ((hit & 1) && delve.camp.near()) { delve.camp.talk(); padWas = b; return [0, 0]; } if (hit & (1 | 128)) wantSwing = true; if (hit & 2 && delve.cam.open()) delve.cam.toggle(false); else if (hit & (2 | 32)) wantDash = true; if (hit & 4) wantThrow = true; if (hit & 8) wantArt = true; if (hit & 16) nextWeapon();
     if (hit & 2048) setLock(!lockOn); if (hit & 1024) delve.cam.toggle(); { const fl = lockT && Math.abs(gp.axes[2] || 0) > 0.7; if (fl && !padFlick) nextLock(); padFlick = fl; }
     if (delve.cam.open()) { delve.cam.steer((b >> 15 & 1) - (b >> 14 & 1), (b >> 13 & 1) - (b >> 12 & 1), performance.now()); padWas = b; }   /* with the camera sliders up, the D-pad works them */
-    else { if (hit & 4096) delve.camp.drink(); if (hit & 8192) startEmote(EMOTES[5][0]); if (hit & 16384) startEmote(EMOTES[1][0]); if (hit & 32768) startEmote(EMOTES[3][0]); padWas = b; } } else padWas = 0;
+    else { if (hit & 4096) delve.camp.drink(); if (hit & 8192 && !delve.build.bag.wearNow()) startEmote(EMOTES[5][0]); if (hit & 16384) delve.openMap(); if (hit & 32768) startEmote(EMOTES[3][0]); padWas = b; } } else padWas = 0;
   camTurn = on('c') - on('z') + (gp && !lockT && !(gpad.menu || delve.paused) && Math.abs(gp.axes[2] || 0) > 0.2 ? gp.axes[2] : 0);
   if (!(delve.R && delve.R.title)) { const c = Math.cos(yaw), s = Math.sin(yaw), wx = x * c + y * s, wz = -x * s + y * c; x = wx; y = wz; }   /* in the close view, up on the stick is away from the camera */
   const l = Math.hypot(x, y); return l > 1 ? [x / l, y / l] : l < 0.12 ? [0, 0] : [x, y];
@@ -249,7 +221,7 @@ const DA = 0.26, P = { weapon: 'sword', dashes: 3, dfill: 0, dq: 0, bowY: 1.4, d
 let lit = 0;
 /* ---------- the fight: four rounds, mixing four kinds of monster ---------- */
 const BLOW = { sword: 'cut', axes: 'chop', bow: 'stab', bolt: 'zap', frost: 'shatter', ember: 'ember', storm: 'storm', gloom: 'rot' };   // what each weapon sounds like when it lands
-const ROUNDS = [['mud', 'mud', 'moth'], ['shell', 'moth', 'moth'], ['frog', 'frog', 'mud'], ['shell', 'frog', 'mud', 'moth', 'moth']], KINDS = { shell: [Shellback, 'Bonehide', 'Bonehides'], mud: [Mudling, 'Rot Ghoul', 'Rot Ghouls'], moth: [Moth, 'Grave Moth', 'Grave Moths'], frog: [FrogArcher, 'Bog Stalker', 'Bog Stalkers'], puff: [Puffcap, 'Sporemaw', 'Sporemaws'], tick: [FuseTick, 'Blast Tick', 'Blast Ticks'], chant: [Chanter, 'Dirge Ghoul', 'Dirge Ghouls'], soot: [Sootwing, 'Ashwing', 'Ashwings'], dig: [Ashdigger, 'Burrower', 'Burrowers'], mire: [MotherMire, 'Mother Mire', ''], warden: [WickWarden, 'Wick Warden', ''], bell: [Bellwright, 'Bellwright', ''], eel: [SiltEel, 'Silt Eel', ''], dim: [Dimkeeper, 'Dimkeeper', ''], bellows: [GreatBellows, 'Great Bellows', ''], wright: [Threadwright, 'Threadwright', ''], astro: [PaleAstronomer, 'Pale Astronomer', ''], pilgrim: [GlassPilgrim, 'Glass Pilgrim', ''], tide: [GloamTide, 'Gloam Tide', ''], twin: [Twinwick, 'Twinwick', 'Twinwicks'] }, SPOTS = [[-7, 0], [7, 2.2], [0, -5], [-6.5, 5.5], [8.3, -4], [1.5, 6.3]], mobs = ['shell', 'shell', 'shell', 'mud', 'mud', 'mud', 'mud', 'moth', 'moth', 'moth', 'moth', 'frog', 'frog', 'frog', 'puff', 'puff', 'puff', 'tick', 'tick', 'tick', 'tick', 'chant', 'chant', 'soot', 'soot', 'dig', 'dig', 'twin', 'twin', 'mire', 'warden', 'bell', 'eel', 'dim', 'bellows', 'wright', 'astro', 'pilgrim', 'tide'].map(k => { const m = new KINDS[k][0](scene, calm); m.kind = k; m.spec = m.spec || SHELL; const hit = m.hit.bind(m); const spawn = m.spawn.bind(m); m.spawn = (...a) => { m.shield = 0; m.chill = 0; m.burn = 0; m.rare = false; spawn(...a); }; m.hit = (dmg, ...a) => { if (!m.alive) return { dmg: 0, front: false, dead: false };   /* a monster already beaten cannot be beaten again */ if (m.shield > 0) { m.shield = 0; pop(m.x, 2.1, m.z, 'Shield!', '#ffe9a0'); spark(m.x, 1, m.z, 0, 0, 14, 0xffe9a0); return { dmg: 0, front: true, dead: false }; } const B = delve.build.pre(); if (B) { dmg *= B.mul; if (a.length > 2) a[2] *= B.kb; } const src = delve.R.src, crit = delve.crit(B ? B.crit : 0), r = hit(Math.round(dmg * delve.power(m) * (crit ? 2 : 1) * (m.stag > 0 ? (src && m.open ? FINISH[P.weapon === 'bow' && P.rod ? 'rod' : P.weapon] * (m.boss ? 0.8 : 1) : 1.5) : 1)), ...a); if (src && m.stag > 0 && m.open && r.dmg > 0) { m.open = false; finisher(m, r); } if (r.dmg > 0 && !r.dead && src) shaken(m, r.dmg * (src === 'special' ? 1.5 : 1)); if (crit && !r.dead) pop(m.x, 2.1, m.z, 'Keen!', '#fff1b8'); if (r.dmg > 0 || r.dead) { m.jolt = 0.14; sfx(src ? BLOW[P.rod ? P.magic : P.weapon] || 'hit' : 'hit', m.r, m); if (src && (src === 'special' || m.stag > 0)) sfx('crunch', m.r, m); if (r.dead) sfx('die', 0, m); else if (src && Math.random() < 0.4) sfx('yelp', 0, m); } else sfx('clang', 0, m); if (r.dmg > 0) gore.hit(m, a[0], a[1], r.dead); if (r.dead) delve.gain(m); delve.build.post(m, r, dmg, a[0], a[1]); return r; }; return m; }), W = { n: 0, state: 'wait', t: 1.6 };
+const ROUNDS = [['mud', 'mud', 'moth'], ['shell', 'moth', 'moth'], ['frog', 'frog', 'mud'], ['shell', 'frog', 'mud', 'moth', 'moth']], KINDS = { shell: [Shellback, 'Bonehide', 'Bonehides'], mud: [Mudling, 'Rot Ghoul', 'Rot Ghouls'], moth: [Moth, 'Grave Moth', 'Grave Moths'], frog: [FrogArcher, 'Bog Stalker', 'Bog Stalkers'], puff: [Puffcap, 'Sporemaw', 'Sporemaws'], tick: [FuseTick, 'Blast Tick', 'Blast Ticks'], chant: [Chanter, 'Dirge Ghoul', 'Dirge Ghouls'], soot: [Sootwing, 'Ashwing', 'Ashwings'], dig: [Ashdigger, 'Burrower', 'Burrowers'], mire: [MotherMire, 'Mother Mire', ''], warden: [WickWarden, 'Wick Warden', ''], bell: [Bellwright, 'Bellwright', ''], eel: [SiltEel, 'Silt Eel', ''], dim: [Dimkeeper, 'Dimkeeper', ''], bellows: [GreatBellows, 'Great Bellows', ''], wright: [Threadwright, 'Threadwright', ''], astro: [PaleAstronomer, 'Pale Astronomer', ''], pilgrim: [GlassPilgrim, 'Glass Pilgrim', ''], tide: [GloamTide, 'Gloam Tide', ''], twin: [Twinwick, 'Twinwick', 'Twinwicks'] }, SPOTS = [[-7, 0], [7, 2.2], [0, -5], [-6.5, 5.5], [8.3, -4], [1.5, 6.3]], mobs = ['shell', 'shell', 'shell', 'mud', 'mud', 'mud', 'mud', 'moth', 'moth', 'moth', 'moth', 'frog', 'frog', 'frog', 'puff', 'puff', 'puff', 'tick', 'tick', 'tick', 'tick', 'chant', 'chant', 'soot', 'soot', 'dig', 'dig', 'twin', 'twin', 'mire', 'warden', 'bell', 'eel', 'dim', 'bellows', 'wright', 'astro', 'pilgrim', 'tide'].map(kind => ({ kind, stub: true, on: false, alive: false, state: 'off', x: 0, z: 0, r: 0.5, shield: 0, stag: 0, root: null, E: {}, gone() {}, pose() {}, step() { return null; }, hit() { return { dmg: 0, front: false, dead: false }; } })), body = k => { const m = new KINDS[k][0](scene, calm); m.kind = k; m.spec = m.spec || SHELL; const hit = m.hit.bind(m); const spawn = m.spawn.bind(m); m.spawn = (...a) => { m.shield = 0; m.chill = 0; m.burn = 0; m.rare = false; spawn(...a); }; m.hit = (dmg, ...a) => { if (!m.alive) return { dmg: 0, front: false, dead: false };   /* a monster already beaten cannot be beaten again */ if (m.shield > 0) { m.shield = 0; pop(m.x, 2.1, m.z, 'Shield!', '#ffe9a0'); spark(m.x, 1, m.z, 0, 0, 14, 0xffe9a0); return { dmg: 0, front: true, dead: false }; } const B = delve.build.pre(m); if (B) { dmg *= B.mul; if (a.length > 2) a[2] *= B.kb; } const src = delve.R.src, crit = delve.crit(B ? B.crit : 0), r = hit(Math.round(dmg * delve.power(m) * (crit ? 2 : 1) * (m.stag > 0 ? (src && m.open ? FINISH[P.weapon === 'bow' && P.rod ? 'rod' : P.weapon] * (m.boss ? 0.8 : 1) : 1.5) : 1)), ...a); if (src && m.stag > 0 && m.open && r.dmg > 0) { m.open = false; finisher(m, r); } if (r.dmg > 0 && !r.dead && src) shaken(m, r.dmg * (src === 'special' ? 1.5 : 1)); if (crit && !r.dead) pop(m.x, 2.1, m.z, 'Keen!', '#fff1b8'); if (r.dmg > 0 || r.dead) { m.jolt = 0.14; sfx(src ? BLOW[P.rod ? P.magic : P.weapon] || 'hit' : 'hit', m.r, m); if (src && (src === 'special' || m.stag > 0)) sfx('crunch', m.r, m); if (r.dead) sfx('die', 0, m); else if (src && Math.random() < 0.4) sfx('yelp', 0, m); } else sfx('clang', 0, m); if (r.dmg > 0) gore.hit(m, a[0], a[1], r.dead); if (r.dead) delve.gain(m); delve.build.post(m, r, dmg, a[0], a[1]); return r; }; return m; }, W = { n: 0, state: 'wait', t: 1.6 };
 /* Footing: blows landed close together wear down a foe's footing. When it goes, the foe reels: it all but stops, and every blow on it bites half as deep again. A perfect dodge throws the attacker off its feet at once */
 function reel(m, secs) { if (!m.alive || m.stag > 0 || m.stagRest > 0) return; m.stag = secs; m.poise = 0; m.open = true; pop(m.x, 2.4, m.z, 'Staggered!', '#ffcf6b', true); fx.ring(m.x, m.z, m.r + 1, 0xffcf6b, 0.35); sfx('slam'); hold = Math.max(hold, 0.08); if (!calm) shake = Math.max(shake, 0.2); }
 /* the first blow on a staggered foe is a finisher, and each weapon has its own: the sword gives back life, the axes bring a rage, the arrow breaks into splinters, a rod lets its magic loose all round */
@@ -270,7 +242,10 @@ const punch = { x: 0, z: 0, vx: 0, vz: 0, in: 0, ox: 0, oz: 0 };
 function knock(dx, dz, k) { if (calm || fx.calm) return; const d = Math.hypot(dx, dz) || 1; punch.vx += dx / d * k * 3.6; punch.vz += dz / d * k * 3.6; if (k > 0.55) punch.in = Math.max(punch.in, Math.min(1, k * 0.7)); }
 function spring(dt) { const h = Math.min(dt, 0.034); for (const [p, v] of [['x', 'vx'], ['z', 'vz']]) { punch[v] += (-punch[p] * 420 - punch[v] * 24) * h; punch[p] += punch[v] * h; } punch.in *= Math.exp(-9 * dt); if (punch.in < 0.004) punch.in = 0; return punch; }
  const TINTS = [[0x7fa6c0, 0x86b4d6], [0x8fbf9a, 0x9ad0a8], [0xc0a27f, 0xd6b486], [0x9a8fc8, 0xa89ae0], [0xc08a8a, 0xd69a9a], [0x7fc0c0, 0x86d6d0], [0xc0b87f, 0xd6cc86], [0xb08fc0, 0xc89ad6]];
-let sayT = 0; const say = t => { const g = $('goal'); if (g.textContent !== t) g.textContent = t; else if (g.style.opacity !== '0') return; g.style.opacity = 1; clearTimeout(sayT); sayT = setTimeout(() => g.style.opacity = 0, 5000 + t.length * 45); };   /* a hint stays long enough to read, then clears the view */
+let sayT = 0, sayQ = [], sayNext = 0, sayBy = 0; const say = t => { const g = $('goal'), now = performance.now(), on = g.style.opacity !== '0' && g.textContent; if (on && g.textContent === t) return; if (/^You (fell|wake)/.test(t)) sayQ = [], sayBy = 0;
+  if (on && now < sayBy) { if (!sayQ.some(q => q.t === t)) { sayQ.push({ t, at: now }); if (sayQ.length > 3) sayQ.splice(sayQ.reduce((m, q, i) => (q.t.length < sayQ[m].t.length ? i : m), 0), 1); } clearTimeout(sayNext); sayNext = setTimeout(sayMore, sayBy - now + 20); return; }   /* one hint at a time: the next waits until this one could be read */
+  g.textContent = t; g.style.opacity = 1; sayBy = now + (t.length > 45 ? 900 + t.length * 32 : 600); clearTimeout(sayT); sayT = setTimeout(() => g.style.opacity = 0, 5000 + t.length * 45); if (sayQ.length) { clearTimeout(sayNext); sayNext = setTimeout(sayMore, sayBy - now + 20); } };
+const sayMore = () => { const now = performance.now(); while (sayQ.length) { const q = sayQ.shift(); if (q.t.length < 60 && now - q.at > 4000) continue; say(q.t); return; } };   /* a hint stays long enough to read, then clears the view */
 const solids = [...pillars, ...braziers], blocked = (x, z, r) => maps.on ? maps.blocked(x, z, r) : Math.abs(x) > ROOM.w - r || z < -ROOM.d + r + 0.1 || z > ROOM.d - r || solids.some(o => Math.hypot(x - o.x, z - o.z) < o.r + r - 0.06);
 const pops = Array.from({ length: 14 }, () => { const o = document.createElement('div'); o.className = 'pop'; o.setAttribute('aria-hidden', 'true'); document.body.append(o); return { o, t: 0, p: new T.Vector3() }; }); let popAt = 0;
 const bubbles = [0, 1, 2, 3, 4, 5].map(() => { const b = new T.Mesh(new T.SphereGeometry(1, 16, 10), new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false })); b.visible = false; scene.add(b); return b; });   // the Dirge Ghoul's shields
@@ -284,19 +259,22 @@ const SPK = 180, spk = { p: new Float32Array(SPK * 3).fill(-50), c: new Float32A
 { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(spk.p, 3)); g.setAttribute('color', new T.BufferAttribute(spk.c, 3)); spk.o = new T.Points(g, new T.PointsMaterial({ size: 0.13, map: puffTex, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); spk.o.frustumCulled = false; scene.add(spk.o); }
 function spark(x, y, z, dx, dz, n, col) { const c = new T.Color(col); for (let i = 0; i < n; i++) { const k = spk.at++ % SPK, v = spk.v[k]; spk.p.set([x, y, z], k * 3); v[0] = dx * 3 + (Math.random() - 0.5) * 6; v[1] = 1 + Math.random() * 4; v[2] = dz * 3 + (Math.random() - 0.5) * 6; v[3] = 0.25 + Math.random() * 0.3; v[4] = c.r * 1.6; v[5] = c.g * 1.6; v[6] = c.b * 1.6; } }
 const trailC = new T.Color(); const fx = makeFx(T, scene, puffTex); fx.calm = calm; const gore = makeGore(T, scene); gore.on = true; gore.calm = calm; gore.open = (x, z) => !blocked(x, z, 0.05); { const fc = fx.clear; fx.clear = () => { fc(); gore.clear(); }; }
+let gem = null; fx.gems = makeGemFx(T, scene, puffTex); { const fc = fx.clear; fx.clear = () => { fc(); if (gem) gem.clear(); }; }   /* gems.js, gemfight.js: what the special move does */
+let warm = null;   /* warm.js: readies everything before it is needed */
 const world = {
   P, puff, blocked, fx, gore, calmDown: false, maps,
-  layout(f, hall, rooms) {   /* a guardian's floor is the old hall; every other floor is a dungeon of its own */
-    if (hall) { if (maps.on) { P.x = 0; P.z = 1; } maps.buildArena(f, Math.floor((f - 1) / 5), ROOM.w, ROOM.d, [...pillars.map(p => [p.x, p.z, p.r]), ...braziers.map(b => [b.x, b.z, 0.45])]); } else maps.build(f, rooms, Math.floor((f - 1) / 5)); for (const o of hallParts) o.visible = false; for (const p of pillars) p.g.visible = false; if (motes) motes.visible = false; yaw = hall ? 0 : Math.atan2(maps.start[0] - maps.rooms[1].x, maps.start[1] - maps.rooms[1].z); lockT = null; camD = 0;   /* the guardian's hall is now a ring of standing stones under the open sky */ look.x = maps.on ? maps.start[0] : 0; look.z = maps.on ? maps.start[1] : 0; },
-  ready(k) {   /* may the next pack arrive? In a dungeon, only once the hero has walked into its chamber */
-    if (!maps.on) return true; const q = Math.min(k, maps.rooms.length - 1); if (!maps.inRoom(P.x, P.z, q)) { world.goal = q; return false; } world.goal = -1; const at = maps.spots(q, P.x, P.z, SPOTS.length); SPOTS.forEach((s, i) => { s[0] = at[i][0]; s[1] = at[i][1]; }); return true; },
-  goal: -1, exit() { if (!maps.on) return [0, 0]; const q = maps.rooms[maps.rooms.length - 1]; return maps.blocked(q.x, q.z, 0.5) ? maps.freeNear(q.x, q.z) : [q.x, q.z]; },
+  /* one of the six lands is laid out round the guardian's ring, whose pillars and braziers never move */
+  layout(band, lit) { maps.build(band, [...pillars.map(p => [p.x, p.z, p.r]), ...braziers.map(b => [b.x, b.z, 0.45])], lit); lockT = null; if (warm) warm.start(); },
+  put(x, z, tx, tz) { P.x = x; P.z = z; P.vx = P.vz = 0; yaw = Math.atan2(x - tx, z - tz); P.face = Math.atan2(tx - x, tz - z); lockT = null; camD = 0; look.x = x; look.z = z; },   /* the hero stands here and looks there */
+  goal: -1,
   hurt(dmg, x, z, push) {
     if (P.ward > 0 && !P.down) { spark(P.x, 1, P.z, P.x - x, P.z - z, 6, 0x9fd8ff); return false; }   // the Ward Art: nothing can hurt you while it lasts
-    const big = dmg > 10; dmg = delve.taken(dmg); if (P.rod && (P.draw > 0 || P.shot > 0)) { dmg = Math.max(1, Math.round(dmg * ROD.ward)); fx.ring(P.x, P.z, 1.1, MAGIC[P.magic], 0.3); } else if (P.swing > 0 && P.weapon !== 'bow') dmg = Math.max(1, Math.round(dmg * GRIT.hold));   /* a rod being charged wards its bearer: four tenths of the blow is turned aside */
+    if (gem.guard(dmg, x, z)) return false;   /* in the air of a leap, or behind a raised blade */
+    const big = dmg > 10; dmg = gem.soft(delve.taken(dmg)); if (P.rod && (P.draw > 0 || P.shot > 0)) { dmg = Math.max(1, Math.round(dmg * ROD.ward)); fx.ring(P.x, P.z, 1.1, MAGIC[P.magic], 0.3); } else if (P.swing > 0 && P.weapon !== 'bow') dmg = Math.max(1, Math.round(dmg * GRIT.hold));   /* a rod being charged wards its bearer: four tenths of the blow is turned aside */
     if (P.dash > 0 && !P.down && !P.pd && P.safe <= 0) {   // a perfect dodge: a hit that would have landed while you were dashing. It charges the special move
-      P.pd = true; P.power = POWER; P.safe = Math.max(P.safe, 0.3); hold = 0.1; { let by = null, bd = 2.2; for (const m of mobs) if (m.alive && m.on && !/walk|idle|rise|daze|shoot|aim/.test(m.state)) { const q = Math.hypot(m.x - x, m.z - z) - m.r; if (q < bd) { bd = q; by = m; } } if (by) reel(by, by.boss ? 1.6 : 1.8); } pop(P.x, 2.05, P.z, 'Perfect dodge!', '#ffe08a', true); spark(P.x, 1, P.z, 0, 0, 16, 0xffe08a); say(`Perfect dodge! Your next ${NAMES[wname()][2]} is powered up.`); fx.ring(P.x, P.z, 2.2, 0xffe08a, 0.45); fx.beam(P.x, P.z, 0.5, 0xffe08a, 0.4); if (!fx.calm) fx.slow = Math.max(fx.slow, 0.22); }
+      P.pd = true; P.power = POWER; P.safe = Math.max(P.safe, 0.3); hold = 0.1; { let by = null, bd = 2.2; for (const m of mobs) if (m.alive && m.on && !/walk|idle|rise|daze|shoot|aim/.test(m.state)) { const q = Math.hypot(m.x - x, m.z - z) - m.r; if (q < bd) { bd = q; by = m; } } if (by) reel(by, by.boss ? 1.6 : 1.8); } pop(P.x, 2.05, P.z, 'Perfect dodge!', '#ffe08a', true); spark(P.x, 1, P.z, 0, 0, 16, 0xffe08a); if ((world.dodgeTold = (world.dodgeTold || 0) + 1) < 3) say(`Perfect dodge! Your next ${NAMES[wname()][2]} is powered up.`); fx.ring(P.x, P.z, 2.2, 0xffe08a, 0.45); fx.beam(P.x, P.z, 0.5, 0xffe08a, 0.4); if (!fx.calm) fx.slow = Math.max(fx.slow, 0.22); }
     if (P.safe > 0 || P.dash > 0 || P.down) return false; const d = Math.hypot(P.x - x, P.z - z) || 1, nx = (P.x - x) / d, nz = (P.z - z) / d;
+    if (delve.build.wall()) return false;   /* four pieces of the heavy set: now and then a blow breaks on the armour */
     if (guarding() && Math.abs(turnTo(Math.atan2(x - P.x, z - P.z), P.face)) < 1.3) {   // the left axe stops a hit from the front: a headbutt does nothing, a charge does half and shoves you back
       dmg = big ? Math.round(dmg / 2) : 0; P.hp = Math.max(0, P.hp - dmg); if (P.hp <= 0 && delve.secondWind()) { P.hp = 1; pop(P.x, 2.4, P.z, 'Second Wind!', '#9fe8a0'); } P.safe = 0.45; P.block = 0.3; P.vx = nx * push * 0.7; P.vz = nz * push * 0.7; shake = 0.16; hold = 0.06; pop(P.x, 1.9, P.z, dmg ? 'Blocked! -' + dmg : 'Blocked!', '#bfe6ff', true); spark(P.x - nx * 0.45, 1.15, P.z - nz * 0.45, nx, nz, 14, 0xcfe8ff);
     } else {
@@ -305,12 +283,12 @@ const world = {
     if (P.hp <= 0) { P.throw = P.tq = 0; showMenu(false); P.down = 0.001; gore.fall(P.x, P.z); world.calmDown = true; say('You fell.'); } return true;
   },
   cloud(x, z, rad, col) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; spark(x + Math.sin(a) * rad * 0.8, 0.4, z + Math.cos(a) * rad * 0.8, Math.sin(a) * 0.4, Math.cos(a) * 0.4, 2, col); } puff(x, z, 0, 0, 6); fx.ring(x, z, rad, col, 0.45); fx.flash(x, 0.6, z, col, rad * 1.5, 0.22); fx.kick(x, 1.2, z, col, 12); },
-  summon(kind, x, z) { const m = mobs.find(o => o.kind === kind && !o.on); if (!m) return; x = clamp(x, -ROOM.w + 1, ROOM.w - 1); z = clamp(z, -ROOM.d + 1.2, ROOM.d - 1); m.spawn(x, z, Math.atan2(P.x - x, P.z - z), 0.2); m.hp = m.top = Math.round(m.spec.hp * delve.hpMul()); },
+  summon(kind, x, z) { const m = mobs.find(o => o.kind === kind && !o.on); if (!m) return; if (maps.on) [x, z] = maps.freeNear(x, z); else { x = clamp(x, -ROOM.w + 1, ROOM.w - 1); z = clamp(z, -ROOM.d + 1.2, ROOM.d - 1); } m.spawn(x, z, Math.atan2(P.x - x, P.z - z), 0.2); m.hp = m.top = Math.round(m.spec.hp * delve.hpMul()); },
   tell(t) { say(t); },
   trail(x, y, z, col) { const k = spk.at++ % SPK, v = spk.v[k], c = trailC.set(col); for (let i = 0; i < 2; i++) { const k2 = i ? spk.at++ % SPK : k, w = spk.v[k2]; spk.p.set([x + (Math.random() - 0.5) * 0.12, y + (Math.random() - 0.5) * 0.12, z + (Math.random() - 0.5) * 0.12], k2 * 3); w[0] = w[2] = 0; w[1] = 2.2; w[3] = 0.34; w[4] = c.r * 3; w[5] = c.g * 3; w[6] = c.b * 3; } void v; },   /* two bright dots that hang in the air along the flight line */
   litCount: () => lit, unlight() { for (const b of braziers) { b.lit = false; b.t = 0; b.f.visible = false; } lit = 0; }, snuff(b) { if (b.lit) { b.lit = false; b.t = 0; b.f.visible = false; lit--; } },
   farBrazier() { let best = null, bd = -1; for (const b of braziers) if (b.lit) { const d = Math.hypot(b.x - P.x, b.z - P.z); if (d > bd) { bd = d; best = b; } } return best; },
-  tint(band) { const [a, m] = TINTS[band % TINTS.length]; ambient.color.setHex(a); moon.color.setHex(m); scenery.tint(m); },   // each band of five floors has its own light
+  tint(band) { const [a, m] = TINTS[band % TINTS.length]; ambient.color.setHex(a); moon.color.setHex(m); },   // each band of five floors has its own light
   slowT: 0, slowFor(s) { world.slowT = Math.max(world.slowT, s); },
   shield(from) { let best = null, bd = 7; for (const o of mobs) if (o !== from && o.alive && !o.boss && o.kind !== 'chant' && !o.shield && o.state !== 'rise') { const d = Math.hypot(o.x - from.x, o.z - from.z); if (d < bd) { bd = d; best = o; } } if (best) best.shield = 1; return !!best; },
   growl(m) { if (Math.hypot(m.x - P.x, m.z - P.z) < 16) sfx('growl', 0, m); },   /* you hear an attack coming before it lands */
@@ -350,27 +328,28 @@ function useArt() {
   else if (a.id === 'rush') { P.dashes = DASHES_MAX; P.dfill = 0; }
   else if (a.id === 'mend') { P.hp = Math.min(delve.maxLife(), P.hp + Math.round(delve.maxLife() * 0.25)); sfx('heal'); world.cloud(P.x, P.z, 0.9, 0x9fe8a0); }
 }
-function homeHero() { world.slowT = 0; P.acool = 0; P.ward = 0; wantArt = false; P.x = maps.on ? maps.start[0] : 0; P.z = maps.on ? maps.start[1] : 1; P.vx = P.vz = 0; P.safe = 1.2; for (const o of arrows) o.on = false; }
-function restart() { delve.menu(); }
+function homeHero() { world.slowT = 0; P.acool = 0; P.ward = 0; wantArt = false; P.x = maps.on ? maps.start[0] : 0; P.z = maps.on ? maps.start[1] : 1; P.vx = P.vz = 0; P.safe = 1.2; for (const o of arrows) o.on = false; if (gem) gem.clear(); }
+function restart() { if (delve.R.guest) delve.menu(); }
 function ending(text, button) { $('end').firstChild.textContent = text; $('again').textContent = button; $('end').hidden = false; }
 $('again').addEventListener('click', restart);
 function fight(dt) {
   if (P.down) { P.down += dt; if (P.down > 1.5 && delve.R.phase !== 'dead') delve.down(); }
   else delve.tick(dt);
-  for (const m of mobs) if (!(delve.R.test && delve.R.test.still && m.alive && m.on && m.state !== 'rise')) world.EL.run(m, dt, footing(m, dt));   /* what ails it, how fast its clock runs, and its move */
+  for (const m of mobs) if (!(delve.R.test && delve.R.test.still && m.alive && m.on && m.state !== 'rise')) { if (m.nap && m.on && m.alive) world.nap(m, dt); else world.EL.run(m, dt, footing(m, dt)); }   /* what ails it, how fast its clock runs, and its move */
   world.EL.tick(dt);
-  if (P.swing > 0) {   // each cut can land once on each monster its blade passes
+  if (P.swing > 0 && P.gem !== P.cut) {   // each cut can land once on each monster its blade passes
     // the bow does little harm up close but shoves them away
     // the sword's third cut spins all the way round; the axes' third comes down on a spot just ahead and hits everything near it
-    const q = 1 - P.swing / P.dur, spin = P.hit === 2, ax = P.weapon === 'axes', [q0, q1] = ax ? (spin ? [0.46, 0.64] : [0.3, 0.55]) : spin ? [0.3, 0.7] : [0.29, 0.52], off = ax && spin ? 0.8 : 0, cx = P.x + Math.sin(P.face) * off, cz = P.z + Math.cos(P.face) * off, reach = ax ? (spin ? 1.15 : 1.18) : P.sup ? 1.9 : 1.32;
+    const q = 1 - P.swing / P.dur, spin = P.hit === 2, ax = P.weapon === 'axes', [q0, q1] = ax ? (spin ? [0.46, 0.64] : [0.3, 0.55]) : spin ? [0.3, 0.7] : [0.29, 0.52], off = ax && spin ? 0.8 : 0, cx = P.x + Math.sin(P.face) * off, cz = P.z + Math.cos(P.face) * off, reach = ax ? (spin ? 1.15 : 1.18) : (P.sup ? 1.9 : 1.32) * (spin && gem.plain() ? gem.wide() : 1);
     if (q > q0 && q < q1) for (const m of mobs) {
       if (!m.alive || m.state === 'rise' || m.cut === P.cut) continue; const d2 = Math.hypot(m.x - cx, m.z - cz), dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1; if (d2 > reach + m.r || (!spin && Math.abs(turnTo(Math.atan2(dx, dz), P.face)) > 1.15)) continue;
-      m.cut = P.cut; delve.R.src = spin && !ax ? 'special' : 'attack'; const r = m.hit(WPN[P.weapon].dmg[P.hit] * (P.sup ? 2 : 1) * (m.boss && P.weapon !== 'bow' ? GRIT.big : 1), P.x, P.z, P.weapon === 'bow' ? 5.5 : spin ? (ax ? 5 : 4.5) : ax ? 2.2 : 2.6), hx = m.x - dx / d * 0.6, hz = m.z - dz / d * 0.6; hold = Math.max(hold, r.dead ? 0.16 : spin ? 0.125 : 0.09); knock(dx, dz, r.front ? -0.5 : r.dead ? 1.1 : spin ? 0.95 : 0.5); if (!calm) shake = Math.max(shake, r.dead ? 0.24 : spin ? 0.2 : 0.12);   /* every blow lands with weight */
+      m.cut = P.cut; delve.R.src = spin && !ax && gem.plain() ? 'special' : 'attack'; const r = m.hit(WPN[P.weapon].dmg[P.hit] * (P.sup ? 2 : 1) * (m.boss && P.weapon !== 'bow' ? GRIT.big : 1), P.x, P.z, P.weapon === 'bow' ? 5.5 : spin ? (ax ? 5 : 4.5) : ax ? 2.2 : 2.6), hx = m.x - dx / d * 0.6, hz = m.z - dz / d * 0.6; hold = Math.max(hold, r.dead ? 0.16 : spin ? 0.125 : 0.09); knock(dx, dz, r.front ? -0.5 : r.dead ? 1.1 : spin ? 0.95 : 0.5); if (!calm) shake = Math.max(shake, r.dead ? 0.24 : spin ? 0.2 : 0.12);   /* every blow lands with weight */
       if (P.weapon !== 'bow' && !r.front && P.grit !== P.cut) { P.grit = P.cut; const top = delve.maxLife(); if (P.hp < top) P.hp = Math.min(top, P.hp + Math.max(1, Math.round(top * GRIT.mend))); }
       pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(hx, 0.75, hz, -dx / d * (r.front ? 1 : -0.6), -dz / d * (r.front ? 1 : -0.6), r.front ? 8 : 14, r.front ? 0xbfd0ff : 0xffb050); fx.flash(hx, 0.9, hz, r.front ? 0xbfd0ff : 0xffc878, r.dead ? 2 : spin ? 1.6 : 1.1); if (P.sup) fx.ring(m.x, m.z, 1.6, 0xffe08a, 0.3);
     }
   }
   flight(dt); fly(dt);
+  gem.step(dt);
   if (P.dash <= 0 && !P.down) for (const m of mobs) if (m.alive && m.state !== 'rise') { const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz) || 1, r = m.r + 0.3; if (d < r) { const k = Math.min(r - d, 6 * dt); P.x += dx / d * k; P.z += dz / d * k; } }   // eased, so a dash can pass through
 }
 function startEmote(id) { if (P.swing > 0 || P.dash > 0 || P.down || P.throw > 0 || P.draw > 0 || A.state !== 'hand') return; P.emote = id; P.et = 0; }
@@ -386,33 +365,34 @@ function cutNow(n) {   // turns toward the monster it picks. With the right axe 
 /* ---------- the thrown axe ---------- */
 function home() { A.state = 'hand'; K.fly.visible = false; K.axR.visible = P.weapon === 'axes'; }
 function comeBack() { A.state = 'back'; A.v = 5; A.id = --A.n; }
-function letFly() { const m = P.mark && P.mark.alive ? P.mark : null, a = m ? Math.atan2(m.x - P.x, m.z - P.z) : P.face; A.state = 'out'; A.dx = Math.sin(a); A.dz = Math.cos(a); A.x = P.x + A.dx * 0.5; A.z = P.z + A.dz * 0.5; A.trav = A.t = 0; A.id = --A.n; A.pow = P.power > 0; P.power = 0; K.fly.scale.setScalar(A.pow ? 1.6 : 1); flyRib.col.set(A.pow ? 0xffc860 : 0x9fe6f0); K.axR.visible = false; K.fly.visible = true; sfx('heave'); sfx('effort'); }
+function letFly() { if (gem.flyAxe(P.mark && P.mark.alive ? P.mark : null)) return; const m = P.mark && P.mark.alive ? P.mark : null, a = m ? Math.atan2(m.x - P.x, m.z - P.z) : P.face; A.state = 'out'; A.dx = Math.sin(a); A.dz = Math.cos(a); A.x = P.x + A.dx * 0.5; A.z = P.z + A.dz * 0.5; A.trav = A.t = 0; A.id = --A.n; A.pow = P.power > 0; P.power = 0; K.fly.scale.setScalar(A.pow ? 1.6 : 1); flyRib.col.set(A.pow ? 0xffc860 : 0x9fe6f0); K.axR.visible = false; K.fly.visible = true; sfx('heave'); sfx('effort'); }
 function flight(dt) {   // out in a straight line to the first thing it meets, then home to the hand, cutting whatever stands in between
-  if (A.state === 'hand') return; A.t += dt; A.spin += dt * 30;
-  const cutAt = (dmg, kb) => { for (const m of mobs) { if (!m.alive || m.state === 'rise' || m.axeCut === A.id || Math.hypot(m.x - A.x, m.z - A.z) > m.r + 0.3) continue;
+  if (A.state === 'hand' || A.state === 'gem') return; A.t += dt; A.spin += dt * 30;
+  const cutAt = (dmg, kb) => { for (const m of mobs) { if (!m.alive || m.state === 'rise' || m.axeCut === A.id || Math.hypot(m.x - A.x, m.z - A.z) > m.r + 0.3 * gem.wide()) continue;
     m.axeCut = A.id; delve.R.src = 'special'; const r = m.hit(dmg, A.x - A.dx, A.z - A.dz, kb); hold = Math.max(hold, r.dead ? 0.12 : 0.06); knock(A.dx, A.dz, r.dead ? 0.8 : 0.35); if (!calm) shake = Math.max(shake, r.dead ? 0.2 : 0.08); fx.flash(m.x, 0.9, m.z, 0xffc878, r.dead ? 2 : 1.3);
     pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(A.x, 0.85, A.z, -A.dx, -A.dz, r.front ? 8 : 12, r.front ? 0xbfd0ff : 0xffb050); return true; } return false; };
-  const far = THROW.range * (A.pow ? 1.3 : 1), x2 = A.pow ? 2 : 1;   // charged by a perfect dodge: twice the damage, and it goes through every monster instead of stopping at the first
+  const far = THROW.range * (A.pow ? 1.3 : 1), x2 = (A.pow ? 2 : 1) * gem.classicK();   // charged by a perfect dodge: twice the damage, and it goes through every monster instead of stopping at the first
   if (A.state === 'out') {
     const v = 19 * Math.max(0.3, 1 - (A.trav / far) ** 2), nx = A.x + A.dx * v * dt, nz = A.z + A.dz * v * dt;
     if (blocked(nx, nz, 0.12)) { spark(A.x, 0.95, A.z, -A.dx, -A.dz, 9, 0xdfe8ff); comeBack(); } else { A.x = nx; A.z = nz; A.trav += v * dt; if ((cutAt(THROW.dmg * x2, 3) && !A.pow) || A.trav >= far) comeBack(); }
   } else {
     const dx = P.x - A.x, dz = P.z - A.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, (A.v = Math.min(24, A.v + 60 * dt)) * dt); A.dx = dx / d; A.dz = dz / d; A.x += A.dx * s; A.z += A.dz * s; cutAt(THROW.back * x2, 1.5);
-    if (d - s < 0.55 || A.t > 3) { home(); P.grab = 0.2; P.scool = THROW.wait; }   // a short wait before the next throw, so throws can't be chained without a gap
+    if (d - s < 0.55 || A.t > 3) { home(); P.grab = 0.2; P.scool = THROW.wait / gem.quick(); }   // a short wait before the next throw, so throws can't be chained without a gap
   }
 }
 /* ---------- arrows ---------- */
 function loose(c) {   // c is how far the bow was drawn, 0 to 1. A full draw goes through every monster; charged by a perfect dodge it is three full arrows at once
-  const m = P.mark && P.mark.alive ? P.mark : null; let a = P.face; if (m) { const w = Math.atan2(m.x - P.x, m.z - P.z); if (Math.abs(turnTo(w, a)) < 0.6) a = w; } const fan = P.power > 0, hit = new Set(); P.power = 0;
-  for (const off of fan ? [-0.2, 0, 0.2] : [0]) { const o = arrows.find(q => !q.on) || arrows[0]; Object.assign(o, { on: true, dx: Math.sin(a + off), dz: Math.cos(a + off), trav: 0, full: c >= 1, pierce: c >= 1 || !!P.rod, bolt: !!P.rod, magic: P.rod ? P.magic : '', dmg: Math.round((P.rod ? mix(ROD.dmg, ROD.max, c) : mix(ARROW.dmg, ARROW.max, c)) * (P.rod ? { bolt: 1, frost: 0.82, ember: 0.95, storm: 0.98 }[P.magic] || 1 : 1)), hit }); o.x = P.x + o.dx * 0.6; o.z = P.z + o.dz * 0.6; }   // drawn from the bow: see pose
+  const m = P.mark && P.mark.alive ? P.mark : null; let a = P.face; if (m) { const w = Math.atan2(m.x - P.x, m.z - P.z); if (Math.abs(turnTo(w, a)) < 0.6) a = w; } const gemmed = c >= 1 && gem.loose(a, m), fan = P.power > 0, hit = new Set(); P.power = 0;
+  for (const off of gemmed ? [] : fan ? [-0.2, 0, 0.2] : [0]) { const o = arrows.find(q => !q.on) || arrows[0]; Object.assign(o, { on: true, dx: Math.sin(a + off), dz: Math.cos(a + off), trav: 0, full: c >= 1, pierce: c >= 1 || !!P.rod, bolt: !!P.rod, magic: P.rod ? P.magic : '', dmg: Math.round((P.rod ? mix(ROD.dmg, ROD.max, c) : mix(ARROW.dmg, ARROW.max, c)) * (c >= 1 ? gem.classicK() : 1) * (P.rod ? { bolt: 1, frost: 0.82, ember: 0.95, storm: 0.98 }[P.magic] || 1 : 1)), hit }); o.x = P.x + o.dx * 0.6; o.z = P.z + o.dz * 0.6; }   // drawn from the bow: see pose
   K.bow.getWorldPosition(Va); P.bowY = clamp(Va.y, 1, 1.6);
   sfx(P.rod ? P.magic : 'loose'); P.draw = 0; P.full = false; P.shot = 0.22; P.scool = (P.rod ? ROD.wait : 0.25) * delve.haste();   /* faster attacks mean quicker shots too */ if (c >= 1) { P.vx -= Math.sin(a) * 2.5; P.vz -= Math.cos(a) * 2.5; if (!calm) shake = Math.max(shake, 0.08); if (!P.rod) { fx.ring(P.x + Math.sin(a) * 0.8, P.z + Math.cos(a) * 0.8, 1.1, 0xffe08a, 0.26, 1.1); fx.flash(P.x + Math.sin(a) * 0.8, 1.2, P.z + Math.cos(a) * 0.8, 0xffe08a, 2, 0.16); } }
+  if (c >= 1) gem.loosed();
   if (P.rod) { P.bowY = 1.3; burst = c >= 1 ? 2 : 1; }   // the light breaks out when the staff is all the way out: see castLight
 }
 function fly(dt) {
   for (const o of arrows) if (o.on) {
     const s = ARROW.speed * dt, nx = o.x + o.dx * s, nz = o.z + o.dz * s; if (blocked(nx, nz, 0.08) || (o.trav += s) > ARROW.range) { spark(o.x, 1, o.z, -o.dx, -o.dz, 5, 0xdfe8ff); o.on = false; continue; } o.x = nx; o.z = nz; if ((o.tr = (o.tr || 0) + dt) > 0.028) { o.tr = 0; world.trail(o.x, 1, o.z, o.bolt ? MAGIC[o.magic] || 0x9fd8ff : o.pierce ? 0xffe08a : 0xdfe8ff); }   /* every shot leaves a glowing trail */
-    for (const m of mobs) { if (!m.alive || m.state === 'rise' || o.hit.has(m) || Math.hypot(m.x - o.x, m.z - o.z) > m.r + 0.18) continue;
+    for (const m of mobs) { if (!m.alive || m.state === 'rise' || o.hit.has(m) || Math.hypot(m.x - o.x, m.z - o.z) > m.r + 0.18 * (o.full ? gem.wide() : 1)) continue;
       o.hit.add(m); delve.R.src = o.full ? 'special' : 'attack'; const r = m.hit(o.dmg * (m.boss ? 1.8 : 1), o.x - o.dx, o.z - o.dz, o.pierce ? 4 : 2); hold = Math.max(hold, r.dead ? 0.11 : o.pierce ? 0.075 : 0.035); knock(o.dx, o.dz, r.dead ? 0.8 : o.pierce ? 0.6 : 0.2); if (!calm) shake = Math.max(shake, r.dead ? 0.2 : 0.07);
       pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(o.x, 0.9, o.z, -o.dx, -o.dz, r.front ? 7 : 11, r.front ? 0xbfd0ff : 0xffb050); fx.flash(o.x, 0.9, o.z, o.bolt ? MAGIC[o.magic] || 0x9fd8ff : 0xffd9a0, o.pierce ? 1.7 : 1.1); if (o.bolt) fx.ring(o.x, o.z, o.magic === 'storm' ? 1.5 : 1, MAGIC[o.magic] || 0x9fd8ff, 0.28, 0.5);
       if (o.magic === 'frost' && !r.dead && r.dmg) m.chill = Math.max(m.chill || 0, 3); else if (o.magic === 'ember' && !r.dead && r.dmg) { m.burn = Math.max(m.burn || 0, 3); m.burnT = 0.6; }
@@ -444,14 +424,14 @@ function sipLook() {
 function setWeapon(w, tell, rod = false, magic = 'bolt', force = false) {   // only between moves, and never while the axe is out of the hand. The Rod is held and aimed like the bow, so it shares the bow's moves
   if (w === P.weapon && rod === !!P.rod && (!rod || magic === P.magic)) return; if (force) { P.swing = P.throw = P.draw = 0; P.full = false; if (A.state !== 'hand') return; } else if (P.swing > 0 || P.throw > 0 || P.dash > 0 || P.draw > 0 || A.state !== 'hand' || P.down) return; P.weapon = w; P.rod = rod; P.magic = magic; rodLook(rod); K.arms.gem(GEM[magic]); const ax = w === 'axes', free = w === 'sword'; P.emote = null; P.still = 0; P.queued = false; P.tq = 0;
   flask.visible = false; K.sword.visible = free; K.axR.visible = K.axL.visible = ax; K.bow.visible = w === 'bow'; hang(free);   // with the left hand full, the lantern hangs from the belt
-  const [name, hit, special, hint] = NAMES[wname()]; $('throw').textContent = special; btnWas = null; $('swing').textContent = hit; $('wpn').textContent = name; $('wpn').setAttribute('aria-label', `Weapon: ${name}. Press to change`);
+  const [name, hit, special, hint] = NAMES[wname()]; $('throw').textContent = special; btnWas = null; if (gem) gem.clear(); $('swing').textContent = hit; $('wpn').textContent = name; $('wpn').setAttribute('aria-label', `Weapon: ${name}. Press to change`);
   if (tell && W.state !== 'on') say(hint);
 }
 function step(dt) {
   if (hold > 0) { hold -= dt; return; }   // a tiny freeze makes a hit feel heavy
   P.t += dt; P.safe -= dt; P.ouch = Math.max(0, P.ouch - dt); let [ix, iz] = input(); const ox = P.vx, oz = P.vz;
   P.acool = Math.max(0, (P.acool || 0) - dt); if ((P.ward = Math.max(0, (P.ward || 0) - dt)) > 0 && (P.wardT = (P.wardT || 0) + dt) > 0.18) { P.wardT = 0; const a = Math.random() * 6.3; spark(P.x + Math.sin(a) * 0.6, 0.4 + Math.random() * 1.2, P.z + Math.cos(a) * 0.6, 0, 0, 2, 0x9fd8ff); }
-  if (wantArt) { wantArt = false; if (!P.down && P.acool <= 0 && delve.R.phase === 'fight') useArt(); }
+  if (wantArt) { wantArt = false; if (!P.down && P.acool <= 0 && /fight|in/.test(delve.R.phase)) useArt(); }
   if (P.down) { ix = iz = 0; if (wantSwing && P.down > 1.5) restart(); wantDash = wantSwing = wantThrow = false; P.tq = 0; } else if (P.ouch > 0.12) { ix = iz = 0; wantDash = false; P.dq = 0; }
   if (world.EL.H.ice > 0) { ix = iz = 0; wantDash = wantSwing = wantThrow = wantArt = false; P.dq = P.tq = 0; P.queued = false; }   /* frozen: nothing pressed now is spent */
   if (P.sip > 0) { ix *= 0.35; iz *= 0.35; wantSwing = wantThrow = false; P.queued = false; if (wantDash || P.dash > 0) P.sip = 0; }   /* drinking takes a moment on slow feet; a dash breaks it off */
@@ -461,15 +441,15 @@ function step(dt) {
   P.power = Math.max(0, P.power - dt); P.scool -= dt; P.grab = Math.max(0, P.grab - dt); P.gt = Math.max(0, P.gt - dt); P.block = Math.max(0, P.block - dt);   // a throw pressed a moment early still comes out
   if (P.sip > 0) P.tq = 0; if (P.rage > 0) { P.rage -= dt; if (!calm && Math.random() < 0.3) spark(P.x, 0.5 + Math.random(), P.z, 0, 0, 1, 0xff5a30); }
   if (P.tq > 0 && A.state === 'hand' && P.draw <= 0 && P.throw <= 0 && P.swing <= 0 && P.dash <= 0 && P.ouch <= 0.12) {   // the special move: the axes throw, the sword goes straight to its spin
-    if (P.scool > 0) ; else if (P.weapon === 'bow') { P.tq = 0; sfx(P.rod ? 'gather' : 'draw'); P.draw = 0.001; P.full = false; P.emote = null; P.queued = false; P.mark = pick(ARROW.range); }
+    if (P.scool > 0) ; else if (gem.start()) ; else if (P.weapon === 'bow') { P.tq = 0; sfx(P.rod ? 'gather' : 'draw'); P.draw = 0.001; P.full = false; P.emote = null; P.queued = false; P.mark = pick(ARROW.range); }
     else if (P.weapon === 'axes') { P.tq = 0; P.gt = THROW.guard; P.throw = THROW.time; P.emote = null; P.queued = false; P.mark = pick(THROW.range + 0.5); }
-    else { P.tq = 0; cutNow(2); P.sup = P.power > 0; P.power = 0; P.scool = SPIN.wait; fx.ring(P.x, P.z, P.sup ? 3 : 2.1, P.sup ? 0xffe08a : 0xffd9a0, 0.34, 0.5); if (P.sup) { fx.beam(P.x, P.z, 0.7, 0xffe08a, 0.5); fx.kick(P.x, 1.4, P.z, 0xffe08a, 30); } }
+    else { P.tq = 0; cutNow(2); P.sup = P.power > 0; P.power = 0; P.scool = SPIN.wait; gem.plainCast('spin'); fx.ring(P.x, P.z, (P.sup ? 3 : 2.1) * gem.wide(), P.sup ? 0xffe08a : 0xffd9a0, 0.34, 0.5); if (P.sup) { fx.beam(P.x, P.z, 0.7, 0xffe08a, 0.5); fx.kick(P.x, 1.4, P.z, 0xffe08a, 30); } }
   }
   P.shot = Math.max(0, P.shot - dt);
   if (P.draw > 0) {   // drawing the bow: it looses when the button is let go
-    P.draw += dt; wantSwing = false; if (!P.mark || !P.mark.alive) P.mark = pick(ARROW.range); const c = P.power > 0 ? 1 : clamp((P.draw - ARROW.nock) / ARROW.full, 0, 1);
+    P.draw += dt; wantSwing = false; if (!P.mark || !P.mark.alive) P.mark = pick(ARROW.range); const c = P.power > 0 ? 1 : clamp((P.draw - ARROW.nock) / (ARROW.full * gem.drawK()), 0, 1);
     if (c >= 1 && !P.full) spark(P.x + Math.sin(P.face) * 0.7, 1.4, P.z + Math.cos(P.face) * 0.7, 0, 0, 7, 0xffe08a); P.full = c >= 1;
-    if (P.draw >= ARROW.nock && !holding()) loose(c);
+    if (P.draw >= ARROW.nock && (!holding() || gem.draw(dt))) loose(c);
   }
   if (P.throw > 0) { const was = P.throw; P.throw = Math.max(0, P.throw - dt); if (was > THROW.let && P.throw <= THROW.let) letFly(); wantSwing = false; }
   if (wantSwing) { if (P.swing <= 0 && P.dash <= 0) cutNow(0); else P.queued = true; }
@@ -483,7 +463,8 @@ function step(dt) {
   } else if (P.dash <= 0) P.queued = false;
   const busy = P.swing > 0 || P.dash > 0 || P.throw > 0 || P.draw > 0 || P.shot > 0 || A.state !== 'hand' || Math.hypot(ix, iz) > 0.12; if (busy) P.emote = null; P.still = busy || P.emote ? 0 : P.still + dt;
   if (P.emote) { P.et += dt; if (P.et > EMOTES.find(e => e[0] === P.emote)[2]) P.emote = null; }
-  const sp = P.swing > 0 ? 1.7 : P.draw > 0 ? 2.6 : guarding() ? 3 : 4.3 * delve.speedK(), skid = P.swing <= 0 && P.cool > 0.75 - DA - 0.16 && Math.hypot(ix, iz) <= 0.12, k = 1 - Math.exp(-(P.swing > 0 ? 9 : skid ? 7 : 13) * dt);
+  { const free = P.swing <= 0 && P.draw <= 0 && !guarding() && Math.hypot(ix, iz) > 0.7 && maps.on && delve.R.phase === 'in' && maps.onRoad(P.x, P.z); P.road = Math.max(0, Math.min(3, (P.road || 0) + (free ? dt : -2.5 * dt))); if (delve.R.phase === 'fight' || P.swing > 0) P.road = Math.min(P.road, 1.9); }   /* two seconds of running on a quiet road, and the hero gets into his stride */
+  const sp = P.swing > 0 ? 1.7 : P.draw > 0 ? 2.6 : guarding() ? 3 : 4.3 * delve.speedK() * (1 + 0.25 * Math.max(0, Math.min(1, ((P.road || 0) - 2) / 0.7))), skid = P.swing <= 0 && P.cool > 0.75 - DA - 0.16 && Math.hypot(ix, iz) <= 0.12, k = 1 - Math.exp(-(P.swing > 0 ? 9 : skid ? 7 : 13) * dt);
   if (skid && P.dash <= 0 && Math.random() < 0.5) puff(P.x + Math.sin(P.face) * 0.35, P.z + Math.cos(P.face) * 0.35, P.vx * 0.6, P.vz * 0.6, 1);
   if (P.dash > 0) { const v = 6 + 13 * (P.dash / DA) ** 0.8; P.vx = P.dx * v; P.vz = P.dz * v; } else { const slow = (world.slowT -= dt) > 0 ? 0.55 : 1; P.vx += (ix * sp * slow - P.vx) * k; P.vz += (iz * sp * slow - P.vz) * k; }   // slick silt slows walking, never a dash
   P.ax += ((P.vx - ox) / dt - P.ax) * 0.18; P.az += ((P.vz - oz) / dt - P.az) * 0.18;
@@ -498,6 +479,7 @@ function step(dt) {
     if (!b.lit && Math.hypot(P.x - b.x, P.z - b.z) < 1.7) { b.lit = true; b.f.visible = true; lit++; if (W.state === 'won') say(lit < 4 ? `You won. Braziers lit: ${lit} of 4` : 'You won, and the hall is lit.'); }
     if (b.lit) b.t = Math.min(1, b.t + dt * 1.4);
   }
+  gem.late(dt);
 }
 /* Every joint eases toward its target, so one move flows into the next instead of snapping. */
 const J = {}; function ease(name, to, rate, dt) { const v = J[name] === undefined ? to : J[name]; return (J[name] = v + (to - v) * (1 - Math.exp(-rate * dt))); }
@@ -535,11 +517,12 @@ const moves = makeMoves({ K, hero, heroes, P, legacy, calm });
 let lifeWas = 100, lowWas = '0', glowWas = '0.00', btnWas = '', artWas = '', pipsWas = -1;
 function pose(dt) {
   fx.tick(dt, P.x, 1.1, P.z); gore.tick(dt); heroes.wear(delve.build.worn());
-  const sp = Math.hypot(P.vx, P.vz), run = clamp(sp / 4.3, 0, 1), dash = P.dash > 0, swing = P.swing > 0, q = swing ? 1 - P.swing / P.dur : -1; P.walk += Math.min(sp, 5) * dt * mix(3.5, 2.45, clamp((sp - 1.5) / 2.5, 0, 1));
-  hero.position.set(P.x, hero.position.y * (P.down ? 1 : Math.exp(-14 * dt)), P.z); P.away = A.state !== 'hand'; P.camp = !!(maps.on && maps.inRoom && maps.inRoom(P.x, P.z, 0));
+  const sp = Math.hypot(P.vx, P.vz), run = clamp(sp / 4.3, 0, 1), dash = P.dash > 0, swing = P.swing > 0, q = swing ? 1 - P.swing / P.dur : -1; P.walk += Math.min(sp, 6.5) * dt * mix(3.5, 2.45, clamp((sp - 1.5) / 2.5, 0, 1));
+  hero.position.set(P.x, hero.position.y * (P.down ? 1 : Math.exp(-14 * dt)), P.z); P.away = A.state !== 'hand'; P.camp = !!(maps.on && maps.restful(P.x, P.z));
   moves.set(dt, delve.R.phase === 'fight' && mobs.some(m => m.alive && m.on && Math.hypot(m.x - P.x, m.z - P.z) < 11)); const ax = P.weapon === 'axes', bow = P.weapon === 'bow';
   arrows.forEach((o, i) => { const g = K.arrows[i]; g.visible = o.on; if (!o.on) return; g.position.set(o.x, P.bowY, o.z); g.rotation.y = Math.atan2(o.dx, o.dz); g.glow.material = o.pierce ? K.streakM : K.paleM; g.glow.scale.set(0.5, 0.5, o.pierce ? 0.6 : 0.35); g.glow.visible = true; g.scale.setScalar(o.bolt ? 1 : o.pierce ? 1.9 : 1.5); if (o.bolt && !g.bolt) { g.bolt = spell(); g.add(g.bolt); } for (const c of g.children) c.visible = (c === g.bolt) === !!o.bolt; if (o.bolt) { const hx = MAGIC[o.magic] || MAGIC.bolt; g.bolt.look(hx, o.full ? 1.5 : 1, P.t * 30 + i); if (o.trav < 1.1) g.visible = false; if (!calm && Math.random() < 0.7) spark(o.x, P.bowY, o.z, -o.dx, -o.dz, 1, hx); } });
   if (K.fly.visible) { K.fly.position.set(A.x, 1, A.z); K.fly.rotation.set(A.spin, Math.atan2(A.dx, A.dz), 0); }
+  gem.pose(dt, cam);
   sipLook();
   // the lantern hangs straight down and swings as you speed up and stop
   const kx = -P.ax * 0.035, kz = -P.az * 0.035; lagVX += ((clamp(kx, -0.9, 0.9) - lagX) * 90 - lagVX * 7) * dt; lagVZ += ((clamp(kz, -0.9, 0.9) - lagZ) * 90 - lagVZ * 7) * dt; lagX += lagVX * dt; lagZ += lagVZ * dt;
@@ -571,11 +554,13 @@ function pose(dt) {
   heroes.hurt(P.down ? 0 : P.ouch / 0.36); hero.visible = !(P.safe > 0 && !P.ouch && !P.down && !calm && P.hp < 100 && Math.sin(P.t * 40) > 0.55);
   hero.updateMatrixWorld(true); heroes.step(Math.min(dt, 1 / 30), P.t);
   lamp.intensity *= 1 - 0.6 * ease('dim', P.down ? 1 : 0, 3, dt);
-  let lights = 0; for (const b of braziers) { lights += b.t; b.l.intensity = 20 * b.t * (calm ? 1 : 1 + Math.sin(P.t * 9 + b.x) * 0.05); b.f.scale.setScalar(b.t * fl); } if (maps.on) lights = 1.5; maps.tick(P.t, P.x, P.z, mobs.some(m => m.alive) ? -1 : world.goal, calm);
-  ambient.intensity = maps.on && maps.glow ? maps.glow : 0.42 + lights * 0.18; if (motes) motes.position.y = Math.sin(P.t * 0.4) * 0.25;
-  for (const o of pillars) if (o.tall) { const behind = q => Math.abs(q.x - o.x) < 1.3 && q.z < o.z && q.z > o.z - 3.4, hide = behind(P) || mobs.some(m => m.on && behind(m)); o.m.opacity += ((hide ? 0.35 : 1) - o.m.opacity) * Math.min(1, dt * 8); }
+  let lights = 0; for (const b of braziers) { lights += b.t; b.f.visible = b.lit && maps.sealed(); if (b.lit) b.f.scale.setScalar(b.t * fl); } if (maps.on) lights = 1.5; maps.tick(P.t, P.x, P.z, -1, calm || fx.calm);
+  ambient.intensity = maps.on && maps.glow ? maps.glow : 0.42 + lights * 0.18;
 }
 let sharp = 1, top = 1;
+/* in the open land many monsters stand about at once: those out of the picture are not drawn, and only those near the lantern throw a shadow */
+const cullV = new T.Vector3(); function cull() { if (!maps.on) { for (const m of mobs) if (m.on && m.shOff) shade(m, true); return; } for (const m of mobs) if (m.on && m.root) { const d = Math.hypot(m.x - P.x, m.z - P.z), near = d < (m.shOff ? 9 : 10); if (near === !!m.shOff) shade(m, near); if (m.lod) m.lod.far = d > 10; if (d > 7) { cullV.set(m.x, 1, m.z).applyMatrix4(cam.matrixWorldInverse); if (cullV.z > 3 || Math.abs(cullV.x) > (-cullV.z * Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 4) m.root.visible = false; } } }
+function shade(m, on) { m.shOff = !on; m.root.traverse(o => { if (o.isMesh) { if (o.castWas === undefined) o.castWas = o.castShadow; o.castShadow = on && o.castWas; } }); }
 const camAt = new T.Vector3(), camTo = new T.Vector3(), lookTo = new T.Vector3(), lookAt = new T.Vector3(); let camSet = false;
 function aim(dt) {
   if (delve && delve.R && delve.R.title) {   /* the title screen: the hero stands by the camp fire, close to, and the view drifts slowly round */
@@ -584,10 +569,11 @@ function aim(dt) {
     cam.position.set(P.x + Math.sin(a) * d, 1.5 + bob, P.z + Math.cos(a) * d); cam.lookAt(P.x + rx * side, 0.95 - drop, P.z + rz * side); look.x = P.x; look.z = P.z; return; }
   const V = delve.cam.view();   /* the player's own camera: camera.js */
   { const Q = spring(dt), fv = V.zoom * (1 - 0.07 * Q.in); if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); } if (maps.wild) { scene.fog.near = 9; scene.fog.far = 84; } }
+  if (maps.haze) maps.haze(scene.fog);   /* each land has its own long view */
   if (maps.hole) maps.hole(P.x, 1.0, P.z, 0.9);   /* trees and rocks open a window, so the hero is never hidden */
   {   /* over the shoulder: the camera sits back and a little to one side of the hero's shoulder, looking past him at what is ahead. It only swings round by itself when he runs forward; with a foe marked it holds hero and foe both in the picture */
     lockWait = Math.max(0, lockWait - dt); lockPin = Math.max(0, lockPin - dt);
-    if (lockOn) { const dOf = m => Math.hypot(m.x - P.x, m.z - P.z) - (m.boss ? 6 : 0); if (lockT && (!lockT.alive || !lockT.on || lockT.copyT > 0 || dOf(lockT) > 17)) { lockT = null; lockWait = 0.45; }
+    if (lockOn) { const dOf = m => Math.hypot(m.x - P.x, m.z - P.z) - (m.boss ? 6 : 0) + (m.nap ? 5 : 0); if (lockT && (!lockT.alive || !lockT.on || lockT.copyT > 0 || dOf(lockT) > 17)) { lockT = null; lockWait = 0.45; }
       if (lockWait <= 0 && lockPin <= 0) { let best = lockT, bd = lockT ? dOf(lockT) - 1.2 : 13; for (const m of mobs) if (m.alive && m.on && m.state !== 'rise' && m !== lockT && !(m.copyT > 0)) { const d = dOf(m); if (d < bd) { bd = d; best = m; } } lockT = best; } } else lockT = null;
     const sp = Math.hypot(P.vx, P.vz), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), split = lockOn && !lockT && mobs.find(m => m.alive && m.on && m.copyT > 0), boss = (lockT && lockT.boss) || split, big = lockT && !boss ? clamp((lockT.r - 0.55) * 2.6, 0, 1.6) : 0;
     if (!split) { splitYaw = null; splitT = 0; } else if (camDrag !== null || Math.abs(camTurn) >= 0.1) splitT = 9;   /* a hand on the camera wins */
@@ -599,18 +585,19 @@ function aim(dt) {
     else { camWant = [main, 0]; for (let q = 1.2; q <= full; q += 0.4) if (solids.some(o => Math.hypot(P.x + sn * q - o.x, P.z + cs * q - o.z) < o.r + 0.3)) { d = Math.max(3.1, q - 0.4); break; } }
     camS += (camWant[0] - camS) * (1 - Math.exp(-3.5 * dt)); camL += (camWant[1] - camL) * (1 - Math.exp(-3.5 * dt));
     camD += (d - camD) * (1 - Math.exp(-(d < camD ? 14 : 3) * dt)); const fell = P.down > 0 ? Math.min(1, P.down * 1.6) : 0, rise = Math.min(0.9, V.height / 3), h = V.height - rise + rise * camD / full + (split ? 1.1 : boss ? 0.5 : 0) + camL + fell * 0.5, off = camS * side * clamp(camD / full, 0.4, 1) * (1 - fell);   /* pressed close by a tree, the camera also comes in behind the shoulder, so the hero stays near the middle */
-    camTo.set(P.x + sn * camD + cs * off, h, P.z + cs * camD - sn * off); if (lockT) { const ld = Math.min(8, Math.hypot(lockT.x - P.x, lockT.z - P.z)); lookTo.set(P.x - sn * ld * 0.55 + cs * side * main * 0.4, 0.95 + lockT.r * 0.35, P.z - cs * ld * 0.55 - sn * side * main * 0.4); } else lookTo.set(P.x - sn * 3 + cs * off * 0.5, split ? 1.75 : 1.05, P.z - cs * 3 - sn * off * 0.5); if (fell) lookTo.lerp(camAt.set(P.x, 0.35, P.z), fell);   /* a fallen hero stays in the picture */
+    camTo.set(P.x + sn * camD + cs * off, h, P.z + cs * camD - sn * off); if (lockT) { const ld = Math.min(8, Math.hypot(lockT.x - P.x, lockT.z - P.z)); lookTo.set(P.x - sn * ld * 0.55 + cs * side * main * 0.4, 0.95 + lockT.r * 0.35, P.z - cs * ld * 0.55 - sn * side * main * 0.4); } else { const ahead = 3 - camL * 1.1; lookTo.set(P.x - sn * ahead + cs * off * 0.5, split ? 1.75 : 1.05 - camL * 0.12, P.z - cs * ahead - sn * off * 0.5); }   /* the higher the camera had to climb, the more it looks down, so that the hero stays in the picture */ if (fell) lookTo.lerp(camAt.set(P.x, 0.35, P.z), fell);   /* a fallen hero stays in the picture */
+    if (maps.on && maps.great && !lockT && !fell && delve.R.phase === 'in') lookTo.y += maps.great.gaze(P.x, P.z, sn, cs);   /* the eyes lift a little toward a great building ahead */
     const k = camSet ? 1 - Math.exp(-V.follow * dt) : 1; camSet = true; cam.position.x -= punch.ox; cam.position.z -= punch.oz; cam.position.lerp(camTo, k); lookAt.lerp(lookTo, k); cam.position.x += punch.ox = punch.x; cam.position.z += punch.oz = punch.z; cam.lookAt(lookAt.x + punch.x * 0.6, lookAt.y - punch.in * 0.05, lookAt.z + punch.z * 0.6); if (V.tilt) cam.rotateX(V.tilt * Math.PI / 180); look.x = P.x; look.z = P.z;
     lockRing.visible = !!lockT; if (lockT) { lockRing.position.set(lockT.x, 0.05, lockT.z); lockRing.scale.setScalar(lockT.r * 1.35 + 0.25); lockRing.rotation.z += dt * 1.5; }
     if (shake > 0) { shake -= dt; if (!calm && !fx.calm) { const s = shake * 0.3; cam.position.x += (Math.random() - 0.5) * s; cam.position.y += (Math.random() - 0.5) * s; } } }
 }
 function size() { const w = innerWidth, h = innerHeight; top = Math.min(devicePixelRatio || 1, 2, 2000 / Math.max(w, h, 1)); renderer.setPixelRatio(top * sharp); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); post.render(scene, cam); }   // draw at once: resizing wipes the picture
-function keepSmooth(fps) { if (document.hidden) return; if (fps < 56 && post.on && sharp <= 0.77) { post.on = false; post.free(); sharp = 0.88; size(); } else if (fps < 56 && sharp > 0.5) { sharp = Math.max(0.5, sharp - 0.12); size(); } }   // trades a little sharpness for speed; if that is not enough, the glow goes too
-addEventListener('resize', size); size(); renderer.compile(scene, cam);
+function keepSmooth(fps) { if (document.hidden) return; if (fps < 56 && !post.lite && sharp <= 0.77) { post.lite = true; sharp = 0.88; size(); } else if (fps < 56 && sharp > 0.5) { sharp = Math.max(0.5, sharp - 0.12); size(); } }   // trades a little sharpness for speed; if that is not enough, the glow goes too
+addEventListener('resize', size);
 
 const PACE = 1.2;   // how fast everything plays: 1.2 is 20% faster, for travel and animation alike
 /* what the sound needs to know about the moment: where the ears are, the camp fire, the nearest thing that is still alive, and how close the hero is to dying */
-function around() { let near = null, best = 15; for (const m of mobs) if (m.on && m.alive && m.state !== 'rise') { const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < best) { best = d; near = m; } } const top = delve.maxLife(), low = P.down || P.hp <= 0 ? 0 : P.hp / top; return { ear: [P.x, P.z, yaw], fire: maps.on ? maps.camp : null, near, low: low > 0 && low < 0.3 ? 0.05 + low * 3 : 0, girl: (delve.save || {}).hero === 1 }; }
+function around() { let near = null, best = 15; for (const m of mobs) if (m.on && m.alive && m.state !== 'rise') { const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < best) { best = d; near = m; } } const top = delve.maxLife(), low = P.down || P.hp <= 0 ? 0 : P.hp / top; return { ear: [P.x, P.z, yaw], fire: maps.on ? maps.fireNear(P.x, P.z) : null, near, low: low > 0 && low < 0.3 ? 0.05 + low * 3 : 0, girl: (delve.save || {}).hero === 1, worn: delve.build && delve.build.worn ? delve.build.worn() : null }; }
 moves.onStep = hard => { const R = delve.R; if (R && R.phase !== 'menu') footfall(Math.floor((R.floor - 1) / 5), hard); };
 let moodN = 0, last = 0, acc = 0, frames = 0, since = 0;
 function frame(now) {
@@ -618,21 +605,42 @@ function frame(now) {
   while (acc >= 1 / 60) { if (!delve.paused) step(PACE / 60 * (fx.slow > 0 ? 0.3 : 1)); else fx.slow = 0; acc -= 1 / 60; }
   delve.pose(now / 1000);
   const slowK = fx.slow > 0 ? 0.3 : 1; if (fx.slow > 0) fx.slow -= raw / 1000;   /* a slow-motion beat slows everything you see, not only the rules */
-  const dt = Math.min(raw / 1000, 0.05) * PACE * slowK; pose(dt); aim(dt); scenery.tick(now / 1000); if (++moodN % 12 === 0) { const R = delve.R; mood(Math.floor((R.floor - 1) / 5), R.phase === 'menu' ? 'menu' : R.phase === 'dead' ? 'wild' : R.phase === 'fight' && mobs.some(m => m.alive && m.on && Math.hypot(m.x - P.x, m.z - P.z) < 18) ? (mobs.some(m => m.boss && m.alive && m.on) ? 'boss' : 'fight') : maps.on && maps.inRoom(P.x, P.z, 0) ? 'camp' : 'wild', around()); } post.render(scene, cam);
+  const dt = Math.min(raw / 1000, 0.05) * PACE * slowK; pose(dt); aim(dt); cull(); if (++moodN % 12 === 0) { const R = delve.R; mood(Math.floor((R.floor - 1) / 5), R.phase === 'menu' ? 'menu' : R.phase === 'dead' ? 'wild' : R.phase === 'fight' && mobs.some(m => m.alive && m.on && Math.hypot(m.x - P.x, m.z - P.z) < 18) ? (mobs.some(m => m.boss && m.alive && m.on) ? 'boss' : 'fight') : maps.on && maps.restful(P.x, P.z) ? 'camp' : 'wild', around()); } if (delve.R.title || delve.paused || delve.R.phase !== 'fight') warm.tick(delve.R.title ? clamp(raw * 0.6, 14, warm.wanted() ? 1500 : 400) : 5); post.render(scene, cam);
   if (raw > 250) { frames = since = 0; return; }   // back from another app: don't count the gap
   frames++; since += raw; if (since > 1000) { $('fps').textContent = Math.round(frames * 1000 / since) + ' frames a second' + (sharp < 1 ? ', ' + Math.round(sharp * 100) + '% sharp' : ''); if (now > 2500) keepSmooth(frames * 1000 / since); frames = since = 0; }
 }
-for (const m of mobs) m.w = world;
+mobs.forEach((s, i) => soon(() => { const m = mobs[i] = body(s.kind); world.EL.join(m); m.lod = simplerBody(m.root); }));   /* the monsters' bodies are shaped one by one while the title shows (soon.js). Until then an empty place is kept for each */
 world.EL = makeElements({ T, scene, P, mobs, world, pop, spark, sfx, say, calm, puffTex });   /* damage types, status effects and elites: elements.js, elites.js */
-world.EL.elites.warm(renderer, cam);
    /* so even a monster's first arrival can flash */
 startGamepad();
-const delve = makeRun({ setLook, T, scene, P, mobs, world, say, pop, spark, SPOTS, puffTex, calm, sfx, setMuted, setMusic, kinds: { mud: 'Rot Ghouls', moth: 'Grave Moths', frog: 'Bog Stalkers', puff: 'Sporemaws', shell: 'Bonehides', tick: 'Blast Ticks', chant: 'Dirge Ghouls', soot: 'Ashwings', dig: 'Burrowers', twin: 'Twinwicks' }, home: document.documentElement.dataset.home || '', resetHero, homeHero, rod: k => { if (P.rod) setWeapon('bow', false, true, k, true); }, freeze: dropAll });
+const delve = makeRun({ setLook, ready: fn => warm.ready(fn), unready: () => { if (warm) warm.cancel(); }, T, scene, P, mobs, world, say, pop, spark, SPOTS, puffTex, calm, sfx, setMuted, setMusic, kinds: { mud: 'Rot Ghouls', moth: 'Grave Moths', frog: 'Bog Stalkers', puff: 'Sporemaws', shell: 'Bonehides', tick: 'Blast Ticks', chant: 'Dirge Ghouls', soot: 'Ashwings', dig: 'Burrowers', twin: 'Twinwicks' }, home: document.documentElement.dataset.home || '', resetHero, homeHero, rod: k => { if (P.rod) setWeapon('bow', false, true, k, true); }, freeze: dropAll });
+delve.build.bag.cam = cam;   /* the names over loot on the ground need to know where the camera looks */
+/* a picture of one thing by itself, for the bag and the glossary: everything else is put away for an instant, and the world is drawn again after */
+const shotCam = new T.PerspectiveCamera(30, 1, 0.05, 60), shotC = document.createElement('canvas'), shotL = [new T.DirectionalLight(0xffe2bc, 2.6), new T.PointLight(0x86b4ff, 1.5, 0, 0), new T.PointLight(0, 0)], shotB = new T.Color(0x14100e); shotC.width = 360; shotC.height = 460; shotL[2].castShadow = true;   /* as many lights as in the open land (one like the moon, two lamps, one of them throwing shadows), so that nothing has to be readied afresh; a lamp that never fades, far away, is as good as a second moon */
+function takePicture(obj, angle, tall, mid, out = shotC) {
+  let fogN = 0, fogF = 0; const was = scene.children.map(o => o.visible), bg = scene.background, fog = scene.fog, c = renderer.domElement, face = obj.rotation.y, amb = ambient.intensity, ow = obj.visible; for (const o of scene.children) if (o !== obj) o.visible = false; ambient.visible = obj.visible = true; ambient.intensity = 1.5; scene.background = shotB; if (fog) { fogN = fog.near; fogF = fog.far; fog.near = 900; fog.far = 1000; }
+  const ar = out.width / out.height, ch = Math.min(c.height, c.width / ar), span = tall * c.height / ch, d = 7, a = face + angle, px = obj.position.x, pz = obj.position.z; shotCam.aspect = c.width / c.height; shotCam.fov = Math.atan(span / 2 / d) * 360 / Math.PI; shotCam.updateProjectionMatrix(); shotCam.position.set(px + Math.sin(a) * d, mid + tall * 0.12, pz + Math.cos(a) * d); shotCam.lookAt(px, mid, pz);
+  shotL.forEach((l, i) => { const q = a + (i ? 2.4 : -0.8); l.position.set(px + Math.sin(q) * (i ? 600 : 6), i ? 600 : 6, pz + Math.cos(q) * (i ? 600 : 6)); if (l.target) l.target.position.set(px, mid, pz); scene.add(l); if (l.target) scene.add(l.target); });
+  try { post.shot(scene, shotCam); const g = out.getContext('2d'), cw = ch * ar; g.drawImage(c, (c.width - cw) / 2, (c.height - ch) / 2, cw, ch, 0, 0, out.width, out.height); }
+  finally { for (const l of shotL) { scene.remove(l); if (l.target) scene.remove(l.target); } scene.children.forEach((o, i) => { o.visible = was[i]; }); obj.visible = ow; scene.background = bg; if (fog) { fog.near = fogN; fog.far = fogF; } ambient.intensity = amb; } return out;
+}
+const inkShape = c => { const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, r = d[0], n = d[1], b = d[2]; for (let i = 0; i < d.length; i += 4) { const k = Math.min(1, (Math.abs(d[i] - r) + Math.abs(d[i + 1] - n) + Math.abs(d[i + 2] - b)) / 90); d[i] = 74 - 66 * k; d[i + 1] = 62 - 55 * k; d[i + 2] = 50 - 44 * k; } g.putImageData(im, 0, 0); };   /* a thing not met yet: only its dark shape */
+delve.build.bag.portrait = angle => { const v = hero.visible; hero.visible = true; try { return takePicture(hero, angle, 2.35, 1.02); } finally { hero.visible = v; post.render(scene, cam); } };
+delve.glossary.portrait = (kind, out, vein, dark) => { const m = mobs.find(q => q.kind === kind && !q.on); if (!m) return false; const w = m.w, box = new T.Box3(), b1 = new T.Box3(), pool = m.root.parent;   /* one that is not in the fight steps up, stands still for the picture and goes back */
+  try { m.w = null; m.spawn(300, 300, 0, 0); m.state = 'walk'; m.st = 1; for (let i = 0; i < 40; i++) m.pose(1 / 40, cam); if (vein) { m.E.U.uElC.value.set(vein); m.E.U.uElV.value = 1.3; } m.root.updateMatrixWorld(true);
+    m.root.traverseVisible(q => { if (q.isMesh && (q.castShadow || q.userData.threw) && !q.userData.only && q.geometry.attributes.position && !(q.material && q.material.opacity < 0.5)) { if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); b1.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld); box.union(b1); } }); const low = Math.max(-0.1, box.min.y), top = Math.min(9, box.max.y), wide = Math.max(box.max.x - box.min.x, box.max.z - box.min.z), tall = Math.max(top - low, wide * 0.8) * 1.12;
+    m.root.rotation.y = 0; if (dark) shotB.set(0xffffff); takePicture(m.root, 0.45, tall, (low + top) / 2, out); if (dark) inkShape(out); } finally { shotB.set(0x14100e); m.gone(); m.E.U.uElV.value = 0; m.w = w; post.render(scene, cam); } return true; };
 layout = delve.pad; padS = layout.stick; layout.onChange = restKnob; layout.apply();
+gem = makeSpecials({ T, P, K, A, mobs, world, fx, pop, spark, sfx, calm, MAGIC, turnTo, arrows, hero, blocked, pick, cutNow, home, knock, reel, input, holding, puff, flyRib, button: $('throw'), special: () => NAMES[wname()][2], hold: v => { hold = Math.max(hold, v); }, shake: v => { shake = Math.max(shake, v); }, tip: v => v.set(0, K.arms.tipY(), 0).applyMatrix4(K.rodG.matrixWorld) }); gem.bind(delve); gem.shapes();
+delve.land.roads.arms(A, arrows);
 P.weapon = ''; setWeapon('sword'); delve.menu();
-if (new URLSearchParams(location.search).has('still')) window.test = { DRAW, heard, scene, lamp, turn: v => { yaw = v; },  get moves() { return { key: moves.cast, F: moves.F, cur: moves.cur }; }, arrows, hold: v => { held = v; }, A, setWeapon, P, K, hero, look, keys, step, pose, aim, render: () => post.render(scene, cam), emote: id => startEmote(id), lids: () => {}, heroes, set slow(v) { stick.x = -0.32 * v; stick.y = 0; }, press: k => { if (k === 'swing') wantSwing = true; else if (k === 'throw') wantThrow = true; else wantDash = true; }, info: renderer.info, braziers, mobs, W, world, restart, cam, run: delve, stick };
+delve.gems = back => gemsScreen(back); delve.build.bag.setIcon(itemIcon); delve.glossary.add('Gems', GEM_GLOSSARY.map(e => (e.art ? { ...e, pic: () => { const d = document.createElement('div'); d.innerHTML = gemArt(e.art); return d.firstElementChild; } } : e)));
+relief.who = P; size(); warm = makeWarm(renderer, scene, cam, post); if (new URLSearchParams(location.search).has('still')) work(); warm.start();
+heroes.studio(renderer);   /* pictures of gear and of the hero, for the bag */
+if (new URLSearchParams(location.search).has('still')) window.test = { DRAW, gem, heard, scene, lamp, turn: v => { yaw = v; },  get moves() { return { key: moves.cast, F: moves.F, cur: moves.cur }; }, arrows, hold: v => { held = v; }, A, setWeapon, P, K, hero, look, keys, step, pose, aim, render: () => { cam.updateMatrixWorld(); cull(); post.render(scene, cam); }, emote: id => startEmote(id), lids: () => {}, heroes, set slow(v) { stick.x = -0.32 * v; stick.y = 0; }, press: k => { if (k === 'swing') wantSwing = true; else if (k === 'throw') wantThrow = true; else wantDash = true; }, info: renderer.info, braziers, mobs, W, world, restart, cam, run: delve, stick };
 else requestAnimationFrame(frame);
-$('msg').hidden = true;
+window.test && (test.warm = warm);
+$('msg').hidden = true; if (!new URLSearchParams(location.search).has('still')) warm.show();
 </script>
 <script>
 /* one offline helper for all of Heat Games (sw.js in the main folder) */

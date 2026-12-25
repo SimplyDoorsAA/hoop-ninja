@@ -1,3 +1,6 @@
+import { setOf } from './items.js';
+import { gemOf } from './gems.js';
+import { plan } from './land.js';
 /* Feats: badges earned by playing. They give nothing but the badge, so they never change how strong the hero is.
    Earned feats live in the save as save.feats = { id: true }. Most are worked out from what the save already holds
    (deepest floor, level, guardians beaten), so a player with an old save gets those the first time the game opens. */
@@ -5,12 +8,18 @@ const MONSTERS = ['mud', 'moth', 'frog', 'puff', 'shell', 'tick', 'chant', 'soot
 const GUARDIANS = ['mire', 'warden', 'bell', 'eel', 'dim', 'bellows', 'wright', 'astro', 'pilgrim', 'tide'];
 const beat = (s, list) => list.filter(k => s.beaten && s.beaten[k] > 0).length;
 
+/* counting what the save holds. Everything is read with care: these run on every kill, and on old saves */
+const bits = n => { let k = 0; for (n = n | 0; n; n >>>= 1) k += n & 1; return k; }, sum = o => (o && typeof o === 'object' ? Object.values(o).reduce((a, n) => a + bits(n), 0) : 0), milesOld = s => (s.land && s.land.old) || 0;
+const fires = s => (s.land ? sum(s.land.lit) : 0), places = s => (s.land ? sum(s.land.seen) : 0), found = s => (Array.isArray(s.sets) ? s.sets : []), whole = s => { const on = s.gear && s.gear.on; return !!on && ['cap', 'coat', 'grips', 'boots'].every(k => on[k] && setOf(on[k]) >= 0 && setOf(on[k]) === setOf(on.cap)); };
+const gemsOf = s => Object.keys((s.gems && s.gems.own) || {}).filter(k => gemOf(k)), CLASSIC = 4;   /* the four plain cores everybody starts with do not count */
+const landWalked = s => { const L = s.land; if (!L || !L.seen) return false; return Object.keys(L.walked || {}).length > 0 || Object.keys(L.seen).some(b => (L.seen[b] & 131071) === 131071 && plan(+b).places.every((q, i) => L.seen[b] >> i & 1)); };
+
 /* `test` is for feats the save can prove on its own. Feats without one are given when the thing happens (see tick) */
 export const FEATS = [
-  { id: 'step', name: 'First Steps', how: 'Clear mile 1', test: s => s.best >= 1 },
-  { id: 'f10', name: 'Down the Well', how: 'Clear mile 10', test: s => s.best >= 10 },
-  { id: 'f25', name: 'Deep Delver', how: 'Clear mile 25', test: s => s.best >= 25 },
-  { id: 'f50', name: 'The Bottom', how: 'Clear mile 50', test: s => s.best >= 50 },
+  { id: 'step', name: 'First Steps', how: 'Clear your first place', test: s => s.best >= 1 },
+  { id: 'f10', name: 'Far from Home', how: 'Beat the guardian of the second land', test: s => s.best >= 10 },
+  { id: 'f25', name: 'Long Walker', how: 'Beat the guardian of the fifth land', test: s => s.best >= 25 },
+  { id: 'f50', name: 'Where the Road Ends', how: 'Beat the guardian of the tenth land', test: s => s.best >= 50 },
   { id: 'boss1', name: 'Guardian Breaker', how: 'Beat a guardian', test: s => beat(s, GUARDIANS) >= 1 },
   { id: 'boss5', name: 'Five Down', how: 'Beat 5 different guardians', test: s => beat(s, GUARDIANS) >= 5 },
   { id: 'boss10', name: 'Keeper of the Finds', how: 'Beat all 10 guardians', test: s => beat(s, GUARDIANS) >= 10 },
@@ -21,10 +30,25 @@ export const FEATS = [
   { id: 'l20', name: 'Steady Flame', how: 'Reach level 20', test: s => s.level >= 20 },
   { id: 'l40', name: 'Full Blaze', how: 'Reach level 40, the top', test: s => s.level >= 40 },
   { id: 'rank5', name: 'Keen Blade', how: 'Raise Sharpen to rank 5 in Upgrades', test: s => s.rank >= 5 },
-  { id: 'clean', name: 'Untouched', how: 'Clear mile 3 or later without being hurt' },
+  { id: 'clean', name: 'Untouched', how: 'Clear a place in mile 3 or later without being hurt' },
   { id: 'flawless', name: 'Flawless', how: 'Beat a guardian without being hurt' },
   { id: 'hard', name: 'Hard Road', how: 'Beat a guardian on Hard' },
-  { id: 'bless5', name: 'Well Blessed', how: 'Hold 5 blessings at once in one run' }
+  { id: 'bless5', name: 'Well Blessed', how: 'Hold 5 blessings at once' },
+  /* the open country */
+  { id: 'fire5', name: 'Keeper of Fires', how: 'Light 5 bonfires', test: s => fires(s) >= 5 || milesOld(s) >= 10 },
+  { id: 'fire15', name: 'The Road Is Lit', how: 'Light 15 bonfires', test: s => fires(s) >= 15 || milesOld(s) >= 30 },
+  { id: 'see20', name: 'Off the Trail', how: 'Find 20 places on the map', test: s => places(s) >= 20 || milesOld(s) >= 15 },
+  { id: 'see60', name: 'No Blank Corners', how: 'Find 60 places on the map', test: s => places(s) >= 60 },
+  { id: 'land', name: 'Every Last Stone', how: 'Find every place in one land', test: landWalked },
+  /* the great sets */
+  { id: 'set1', name: 'A Piece of Something', how: 'Find a piece of a great set', test: s => found(s).some(n => n > 0) },
+  { id: 'set4', name: 'Dressed for the Dark', how: 'Wear all four pieces of one great set', test: whole },
+  { id: 'set16', name: 'The Full Armoury', how: 'Find every piece of all five great sets', test: s => found(s).length === 5 && found(s).every(n => n === 15) },
+  /* gems */
+  { id: 'gem5', name: 'Bright Pockets', how: 'Own 5 gems besides the plain ones', test: s => gemsOf(s).length >= CLASSIC + 5 },
+  { id: 'gem20', name: 'The Jeweller\u2019s Eye', how: 'Own 20 gems besides the plain ones', test: s => gemsOf(s).length >= CLASSIC + 20 },
+  { id: 'gemring', name: 'A Closed Ring', how: 'Fill all four support sockets', test: s => !!(s.gems && Array.isArray(s.gems.sup) && s.gems.sup.length === 4 && s.gems.sup.every(Boolean)) },
+  { id: 'gem10', name: 'Cut to Perfection', how: 'Raise a gem to level 10', test: s => gemsOf(s).some(k => s.gems.own[k].l >= 10) }
 ];
 const BY_ID = Object.fromEntries(FEATS.map(f => [f.id, f]));
 
@@ -32,14 +56,14 @@ const CSS = `
 #feat{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;top:calc(76px + env(safe-area-inset-top));z-index:30;max-width:min(92vw,460px);opacity:0;padding:10px 18px;border-radius:22px;border:2px solid #ffcf6b;background:rgba(20,16,6,.94);color:#ffe7ae;font-weight:700;font-size:16px;text-align:center;pointer-events:none;text-shadow:0 1px 3px #000}
 #feat.on{opacity:1}
 @media(max-width:600px){#feat{top:calc(132px + env(safe-area-inset-top))}}
-.card ul.feats{list-style:none;margin:0;padding:4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;text-align:left;max-height:calc(100vh - 250px);max-height:calc(100dvh - 250px);min-height:110px;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#ffcf6b #141d22}
+.card ul.feats{list-style:none;margin:0;padding:4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;text-align:left;max-height:calc(100vh - 285px);max-height:calc(100dvh - 285px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:110px;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#ffcf6b #141d22}
 .card ul.feats li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:9px 12px;border-radius:14px;border:1px solid #4a5c62;background:#141d22;color:#b9c7cc;font-size:15px}
 .card ul.feats li b{color:#d6e3e7;font-size:16px}
 .card ul.feats li i{grid-row:span 2;font-style:normal;font-size:22px;width:26px;text-align:center}
 .card ul.feats li span{grid-column:2}
 .card ul.feats li.got{border-color:#ffcf6b;background:#33280f;color:#f0e2c0}
 .card ul.feats li.got b{color:#ffcf6b}
-@media(max-height:480px){.card ul.feats{max-height:calc(100dvh - 170px);min-height:90px}.card ul.feats li{padding:6px 10px}}`;
+@media(max-height:480px){.card ul.feats{max-height:calc(100dvh - 170px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:90px}.card ul.feats li{padding:6px 10px}}`;
 
 /* Throws away anything in a loaded save's feats that is not a known feat set to true, so a damaged save still loads */
 export function cleanFeats(save) {
@@ -57,9 +81,11 @@ export function makeFeats(g) {
   toast.setAttribute('role', 'status'); document.body.append(toast);
   const queue = []; let showing = false;
   /* finds a free strip near the top, clear of every heading, line and button; if there is none, the news waits until there is */
-  function place() {
-    const busy = []; for (const e of document.querySelectorAll('h1,h2,h3,button,p,.card span,.card b,.card li')) { if (e === toast || e.id === 'fps') continue; const c = e.getBoundingClientRect(); if (c.width && c.bottom > 0 && c.top < innerHeight * 0.5 && e.textContent.trim() && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0') busy.push(c); }
-    for (const top of innerWidth <= 600 ? [132, 176, 220, 264, 308, 76] : [76, 20, 124, 172]) { toast.style.top = `calc(${top}px + env(safe-area-inset-top))`; const a = toast.getBoundingClientRect(); if (!busy.some(c => c.left < a.right && c.right > a.left && c.top < a.bottom && c.bottom > a.top)) return true; }
+  const SKIP = new Set(['stage', 'vig', 'hurt', 'low', 'feat', 'fps', 'gptip']), seen = (e, top) => { for (let q = e; q; q = q.parentElement) { const c = getComputedStyle(q); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.05) return false; if (q === top) return true; } return true; };
+  function place() {   /* never over an open menu or the name of a place; only the title may keep its own line */
+    const sheet = document.querySelector('.sheet:not([hidden])'), title = sheet && (sheet.classList.contains('title') || sheet.classList.contains('scene')); if ((sheet && !title) || document.getElementById('padedit')) return false; const name = document.getElementById('place'); if (name && name.textContent && seen(name, name)) return false;
+    const busy = []; for (const top of document.body.children) { if (SKIP.has(top.id) || top.className === 'pop' || top.className === 'loot' || /SCRIPT|STYLE/.test(top.tagName) || top.hidden || (title && top !== sheet)) continue; for (const e of [top, ...top.querySelectorAll('*')]) { const text = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()); if (!text && !/^(BUTTON|CANVAS|svg|I|IMG|INPUT)$/.test(e.tagName)) continue; const c = e.getBoundingClientRect(); if (c.width && c.height && c.bottom > 0 && c.top < innerHeight * 0.62 && seen(e, top)) busy.push(c); } }
+    for (const top of innerWidth <= 600 ? [132, 176, 220, 264, 308, 76] : [76, 20, 124]) { toast.style.top = `calc(${top}px + env(safe-area-inset-top))`; const a = toast.getBoundingClientRect(); if (!busy.some(c => c.left < a.right + 6 && c.right > a.left - 6 && c.top < a.bottom + 4 && c.bottom > a.top - 4)) return true; }
     return false;
   }
   function nextToast() {

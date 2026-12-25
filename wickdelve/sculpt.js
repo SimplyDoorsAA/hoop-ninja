@@ -1,9 +1,10 @@
 /* The shape kit: cloth, skin, hair, wood and iron made in code. Everything is a bendable sheet of points ("patch");
    a sheet that closes on itself is a limb, a robe or a rope. Colour is painted on the points and fine grain comes from small painted pictures. */
 import * as T from './three.module.min.js';
+import { soon } from './soon.js';
 
 const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
-export const n3 = (x, y, z = 0) => { const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), s = t => t * t * (3 - 2 * t), u = s(x - a), v = s(y - b), w = s(z - c), L = (p, q, t) => p + (q - p) * t; return L(L(L(h3(a, b, c), h3(a + 1, b, c), u), L(h3(a, b + 1, c), h3(a + 1, b + 1, c), u), v), L(L(h3(a, b, c + 1), h3(a + 1, b, c + 1), u), L(h3(a, b + 1, c + 1), h3(a + 1, b + 1, c + 1), u), v), w); };
+export const n3 = (x, y, z = 0) => { const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), s = t => t * t * (3 - 2 * t), u = s(x - a), v = s(y - b), w = s(z - c), L = (p, q, t) => p + (q - p) * t; if (w === 0) return L(L(h3(a, b, c), h3(a + 1, b, c), u), L(h3(a, b + 1, c), h3(a + 1, b + 1, c), u), v); return L(L(L(h3(a, b, c), h3(a + 1, b, c), u), L(h3(a, b + 1, c), h3(a + 1, b + 1, c), u), v), L(L(h3(a, b, c + 1), h3(a + 1, b, c + 1), u), L(h3(a, b + 1, c + 1), h3(a + 1, b + 1, c + 1), u), v), w); };
 export const fbm = (x, y, z = 0) => n3(x, y, z) * 0.55 + n3(x * 2.1, y * 2.1, z * 2.1) * 0.3 + n3(x * 4.3, y * 4.3, z * 4.3) * 0.15;
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const G = (x, s) => Math.exp(-(x * x) / (s * s));
@@ -76,7 +77,7 @@ export class Pile {
 /* fine grain: small grey pictures that repeat without a join, used for light and for bumps */
 let grain = null;
 function grains() {
-  if (grain) return grain; const make = (s, f) => { const c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d'), d = g.createImageData(s, s); for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const v = clamp(f(x / s, y / s)) * 255, k = (y * s + x) * 4; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; };
+  if (grain) return grain; const make = (s, f) => { const c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d'), d = g.createImageData(s, s); g.fillStyle = '#999'; g.fillRect(0, 0, s, s); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; soon(function* () { for (let y = 0; y < s; y++, y % 24 || (yield)) for (let x = 0; x < s; x++) { const v = clamp(f(x / s, y / s)) * 255, k = (y * s + x) * 4; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } g.putImageData(d, 0, 0); t.needsUpdate = true; }); return t; };
   /* noise that meets itself at the edges */
   const lat = (i, j, n, s) => h3(((i % n) + n) % n + s * 17.3, ((j % n) + n) % n + s * 5.1, s), tn = (x, y, n, s = 1) => { const a = Math.floor(x * n), b = Math.floor(y * n), u = step(0, 1, x * n - a), v = step(0, 1, y * n - b); return mix(mix(lat(a, b, n, s), lat(a + 1, b, n, s), u), mix(lat(a, b + 1, n, s), lat(a + 1, b + 1, n, s), u), v); }, tf = (x, y, n, s) => tn(x, y, n, s) * 0.55 + tn(x, y, n * 2, s + 1) * 0.3 + tn(x, y, n * 4, s + 2) * 0.15;
   const cell = (x, y, n, s) => { let a = 9, b = 9; const X = x * n, Y = y * n, i = Math.floor(X), j = Math.floor(Y); for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { const d = Math.hypot(i + p + lat(i + p, j + q, n, s) - X, j + q + lat(i + p, j + q, n, s + 3) - Y); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; };

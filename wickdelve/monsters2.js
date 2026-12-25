@@ -39,7 +39,7 @@ const WINDS = { wind: 1, lift: 1, aim: 1, fuse: 1, ready: 1, warn: 1, draw: 1, c
 /* how low a lying body really reaches: a few hundred skin points per part, and the lowest few in a hundred (a finger or a horn) may sink in */
 const _lv = new T.Vector3();
 function lowest(root) {
-  const Y = []; root.traverseVisible(o => { if (!o.isMesh || !o.castShadow) return; const p = o.geometry.attributes.position, n = Math.max(1, Math.floor(p.count / 160)); for (let i = 0; i < p.count; i += n) Y.push(_lv.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).y); });
+  const Y = []; root.traverseVisible(o => { if (!o.isMesh || !(o.castShadow || o.userData.threw) || o.userData.only) return; const p = o.geometry.attributes.position, n = Math.max(1, Math.floor(p.count / 160)); for (let i = 0; i < p.count; i += n) Y.push(_lv.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).y); });
   if (!Y.length) { _box.setFromObject(root); return _box.min.y; } Y.sort((a, b) => a - b); return Y[Math.floor(Y.length * 0.03)];
 }
 const TOPPLE = { mud: 0.62, frog: 0.62, chant: 0.62, tick: 0.6, mire: 0.8, warden: 0.6, eel: 0.6, dim: 0.6, bellows: 0.62, wright: 0.6, astro: 0.6, pilgrim: 0.6, tide: 0.7 };   /* the Bellwright tips over in its own pose */   /* kinds that fall over backwards when beaten, and how high their middle rests (in body sizes) once they lie */
