@@ -1,6 +1,6 @@
 /* Wickdelve: the player's own control layout. Every on-screen control can be moved and resized, and the whole set made more or less see-through.
    The layout is kept in the save as `pad`: { at: { id: [x, y, size] }, atP: the same for an upright screen, alpha, fixed }. Each way up has its own layout, so turning the iPad never stacks controls on top of each other. x and y are the middle of the control as a share of the screen (0 to 1). */
-const IDS = ['swing', 'dash', 'throw', 'art', 'pause', 'more', 'stick', 'flask', 'lock', 'bag'], NAMES = { bag: 'Bag', swing: 'Main attack', dash: 'Dash', throw: 'Second attack', art: 'Art', pause: 'Pause', more: 'Emotes and view', stick: 'Move stick', flask: 'Flask', lock: 'Lock on' };
+const IDS = ['swing', 'dash', 'throw', 'art', 'pause', 'more', 'stick', 'flask', 'lock', 'bag'], NAMES = { bag: 'Bag', swing: 'Main attack', dash: 'Roll', throw: 'Second attack', art: 'Art', pause: 'Pause', more: 'Emotes and view', stick: 'Move stick', flask: 'Flask', lock: 'Lock on' };
 const MIN = 0.6, MAX = 1.8, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function cleanPad(p) {   // a damaged or edited save must still load: anything odd falls back to the normal layout
   const out = { at: {}, atP: {}, alpha: 1, fixed: false }; if (!p || typeof p !== 'object' || Array.isArray(p)) return out;

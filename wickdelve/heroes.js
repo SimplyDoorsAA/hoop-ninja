@@ -124,6 +124,7 @@ export function makeHeroes(K, hero, scene) {
     for (const o of [K.head, K.chest, K.body]) o.scale.setScalar(1); hero.scale.setScalar(SIZE); H.ratio = P.leg[1] / 0.794; H.sole = s.M.SOLE;
     s.dye.a.value = tint === 0xffffff ? 0 : 0.92; s.dye.c.value.setHex(tint); lit = s.all; gear.use(who, s);
   };
+  Object.defineProperty(H, 'who', { get: () => Math.max(0, now) });   /* 0 Wren, 1 Sorrel: each has a gait of their own, see moves.js */
   H.trunk = y => set[now].trunk(y);   /* half width, half depth, middle: the trunk and hips at a height, seen from the chest */
   /* what is worn, seen: { cap, coat, grips, boots: tier or -1, look: { ...0..2 }, arm }. The body's own shoulder plate, bracers, knee plates and braid make way for what covers them */
   H.coat = false; H.gear = gear; H.wear = w => { const s = set[now]; H.coat = (w.coat ?? -1) >= 0; if (K.arms && K.arms.wear) K.arms.wear(w.arm || null); if (!s || !gear.wear(w)) return; const L = w.look || {}, on = k => (w[k] ?? -1) >= 0, sub = (k, v) => { const o = s.groups[k].children[1]; if (o) o.visible = v; };

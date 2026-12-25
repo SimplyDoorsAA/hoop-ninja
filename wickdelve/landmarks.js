@@ -84,6 +84,7 @@ function stoneMat() {
   m.customProgramCacheKey = () => 'landmark'; m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; varying vec4 vK; varying vec3 vWp, vWn; varying vec2 vM;').replace('#include <project_vertex>', `#include <project_vertex>\nvK = aK; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = mat3(modelMatrix) * objectNormal; vM = uv / ${TILE}.0;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+#define LAMPCAP 0.36
 varying vec4 vK; varying vec3 vWp, vWn; varying vec2 vM; uniform sampler2D uTx; uniform vec3 uTop, uHot, uHeroL, uRimL; uniform vec2 uTopK; uniform float uTimeL; ${NOI}
 float gL(vec2 p) { vec4 t = texture2D(uTx, p); return vK.x < 0.5 ? t.r : vK.x < 1.5 ? t.g : vK.x < 2.5 ? t.b : t.a; }
 float fL(vec2 p, float near) { float h = gL(p); if (near > 0.0) h += (texture2D(uTx, p * 4.7 + 0.37).g - 0.5) * 0.5 * near; return h; } float topL = 0.0;`)
@@ -93,7 +94,7 @@ float fL(vec2 p, float near) { float h = gL(p); if (near > 0.0) h += (texture2D(
   float up = normalize(vWn).y, s = nL(vWp * 1.3 + 20.0) * 0.6 + nL(vWp * 5.0) * 0.4; topL = smoothstep(uTopK.x, uTopK.x + 0.3, up + (hL0 - 0.5) * 0.35 + (s - 0.5) * 0.9) * vK.z * uTopK.y; topL = max(topL, vK.z * uTopK.y * smoothstep(0.64, 0.8, s) * smoothstep(3.0, 0.0, vWp.y) * 0.45); diffuseColor.rgb = mix(diffuseColor.rgb, uTop * (0.55 + 0.7 * s), topL); }`)
       .replace('#include <normal_fragment_maps>', `{ vec2 dx = dFdx(vM), dy = dFdy(vM); float a = fL(vM + dx, nearL) - hL0, b = fL(vM + dy, nearL) - hL0, far = 1.0 - smoothstep(20.0, 70.0, distance(vWp, cameraPosition)); vec3 X = dFdx(-vViewPosition), Y = dFdy(-vViewPosition), R1 = cross(Y, normal), R2 = cross(normal, X); float det = dot(X, R1) * faceDirection; vec3 gr = sign(det) * (a * R1 + b * R2); normal = normalize(abs(det) * normal - gr * 0.075 * vK.w * (1.0 - 0.6 * topL) * far); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHot * vK.y * (0.86 + 0.14 * sin(uTimeL * 5.3 + vWp.x * 1.3) * sin(uTimeL * 3.1 + vWp.y)) * (vK.y > 0.9 ? 0.35 + 1.1 * nL(vec3(vWp.xz * 0.9, vWp.y * 0.7 - uTimeL * 0.5)) : diffuseColor.g * 3.0);')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float lit = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), reflectedLight.directDiffuse.b), k = lit > 0.0001 ? 0.36 * (1.0 - exp(-lit / 0.36)) / lit : 1.0; reflectedLight.directDiffuse *= k; reflectedLight.directSpecular *= 0.6 * k; }')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.6;')
       .replace('#include <opaque_fragment>', '{ vec3 V = normalize(cameraPosition - vWp); outgoingLight += uRimL * diffuseColor.rgb * pow(1.0 - max(0.0, dot(normalize(vWn), V)), 2.0) * 0.8; outgoingLight += uRimL * diffuseColor.rgb * 0.35 * smoothstep(3.0, 14.0, vWp.y); }\n#include <opaque_fragment>')
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
 #ifdef FOG_EXP2
