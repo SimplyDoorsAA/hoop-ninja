@@ -244,7 +244,7 @@ function input() {
 
 /* ---------- play ---------- */
 /* The two weapons. cuts: how long each move of the combo takes; dmg: what it does. The axes are quicker and shorter than the sword, and the right one can be thrown. */
-const WPN = { sword: { cuts: [0.44, 0.42, 0.66], dmg: [12, 12, 20] }, axes: { cuts: [0.36, 0.36, 0.62], dmg: [10, 10, 22] }, bow: { cuts: [0.36, 0.4], dmg: [8, 10] } }, ARROW = { nock: 0.16, full: 0.54, dmg: 14, max: 43, speed: 27, range: 14 },   // an arrow needs nock seconds to leave the string; held full seconds longer it is a power shot
+const WPN = { sword: { cuts: [0.44, 0.42, 0.66], dmg: [13, 13, 22] }, axes: { cuts: [0.36, 0.36, 0.62], dmg: [10, 10, 22] }, bow: { cuts: [0.36, 0.4], dmg: [8, 10] } }, ARROW = { nock: 0.16, full: 0.54, dmg: 14, max: 43, speed: 27, range: 14 },   // an arrow needs nock seconds to leave the string; held full seconds longer it is a power shot
   ROD = { dmg: 14, max: 41, wait: 0.3, ward: 0.6 }, GRIT = { mend: 0.012, hold: 0.75, big: 1.15 },   /* fighting in reach pays: each sword or axe blow that lands mends a little life, a blow taken mid-swing hurts less, and guardians feel the steel more */
   THROW = { time: 0.2, let: 0.07, dmg: 10, back: 6, range: 7.5, wait: 1, guard: 0.7 }, SPIN = { wait: 2.5 }, POWER = 5;   // POWER: seconds a perfect dodge keeps the special move charged
 const arrows = Array.from({ length: 8 }, () => ({ on: false, x: 0, z: 0, dx: 0, dz: 1 }));
