@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.26.0', HASH = 'e183bd4bd9';
+const RELEASE = '1.27.0', HASH = '2e63689147';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -56,7 +56,7 @@ const FILES = {
  "wickdelve/build.js": "d5dfe9bef785",
  "wickdelve/burrower-skin.js": "a69cd6945a47",
  "wickdelve/burrower.js": "7c7ad0dda384",
- "wickdelve/camera.js": "f3ad7aaed8e1",
+ "wickdelve/camera.js": "7fbabf216e37",
  "wickdelve/camp.js": "443fa9c1e8f3",
  "wickdelve/campset.js": "624149726657",
  "wickdelve/chests.js": "c44f5a87e4fa",
@@ -96,7 +96,7 @@ const FILES = {
  "wickdelve/hud.js": "82eba0473414",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "971cd0b847a8",
+ "wickdelve/index.html": "3d29bdda93cb",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "140a67626461",
  "wickdelve/landmarks.js": "bec3da9da985",
@@ -109,7 +109,7 @@ const FILES = {
  "wickdelve/monsters2.js": "3bcf0ac66d43",
  "wickdelve/moth-skin.js": "bfb5ac5c6c48",
  "wickdelve/moth.js": "5b419fcee42a",
- "wickdelve/moves.js": "d542715ead62",
+ "wickdelve/moves.js": "8bf88d65e3c2",
  "wickdelve/music.js": "cb5b7c23c42a",
  "wickdelve/oddafig-skin.js": "e29851800dbf",
  "wickdelve/oddafig.js": "ed3ecd792767",
