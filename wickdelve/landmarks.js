@@ -11,9 +11,11 @@ import { patch, tube, n3, fbm, clamp, mix, step, hex } from './sculpt.js';
 import { skull, HERO, CLEAR } from './propkit.js';
 
 /* ---------- one repeating picture with four greys in it: laid stone, raw rock, wood, shingles. Its size is TILE metres ---------- */
+
+import { timber, tones } from './photo.js';
 const TILE = 4; let pic = null;
 function picture() {
-  if (pic) return pic; const S = 1024, d = new Uint8Array(S * S * 4).fill(110); pic = new T.DataTexture(d, S, S, T.RGBAFormat); pic.wrapS = pic.wrapT = T.RepeatWrapping; pic.magFilter = T.LinearFilter; pic.minFilter = T.LinearMipmapLinearFilter; pic.generateMipmaps = true; pic.anisotropy = 8; pic.needsUpdate = true; soon(() => painting(d, S)); return pic;   /* plain at first; painted in slices while the title shows */
+  if (pic) return pic; const S = 1024, d = new Uint8Array(S * S * 4).fill(110); pic = new T.DataTexture(d, S, S, T.RGBAFormat); pic.wrapS = pic.wrapT = T.RepeatWrapping; pic.magFilter = T.LinearFilter; pic.minFilter = T.LinearMipmapLinearFilter; pic.generateMipmaps = true; pic.anisotropy = 8; pic.needsUpdate = true; soon(() => painting(d, S)); timber((_, boards, rock) => { const [t] = tones(boards, 512, 342, 1.05), [w] = tones(rock, 512, 512, 0.95), [f] = tones(rock, 1024, 1024, 0.9); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { d[(y * S + x) * 4 + 2] = 255 * clamp(0.02 + 0.92 * t[Math.min(341, x % 341) * 512 + (y & 511)]); } for (let q = 0; q < S * S; q++) { const x = q % S, y = (q / S) | 0; d[q * 4 + 1] = 255 * clamp(0.02 + 0.9 * w[(y & 511) * 512 + (x & 511)]); d[q * 4] = Math.min(255, d[q * 4] * (0.42 + 1.12 * f[q])); } pic.needsUpdate = true; }); return pic;   /* plain at first; painted in slices while the title shows */
 }
 function* painting(d, S) {
   let sd = 77123; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
@@ -87,12 +89,12 @@ function stoneMat() {
 #define LAMPCAP 0.36
 varying vec4 vK; varying vec3 vWp, vWn; varying vec2 vM; uniform sampler2D uTx; uniform vec3 uTop, uHot, uHeroL, uRimL; uniform vec2 uTopK; uniform float uTimeL, uClearL; ${NOI}
 float gL(vec2 p) { vec4 t = texture2D(uTx, p); return vK.x < 0.5 ? t.r : vK.x < 1.5 ? t.g : vK.x < 2.5 ? t.b : t.a; }
-float fL(vec2 p, float near) { float h = gL(p); if (near > 0.0) h += (texture2D(uTx, p * 4.7 + 0.37).g - 0.5) * 0.5 * near; return h; } float topL = 0.0;`)
+float fL(vec2 p, float near) { float h = gL(p); if (near > 0.0) h += (vK.x > 1.5 && vK.x < 2.5 ? (texture2D(uTx, p * vec2(3.1, 1.7) + 0.37).b - 0.5) * 0.22 : (texture2D(uTx, p * 4.7 + 0.37).g - 0.5) * 0.5) * near; return h; } float topL = 0.0;`)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec3 b = uHeroL - cameraPosition; float t = dot(vWp - cameraPosition, b) / dot(b, b), e = distance(vWp, cameraPosition), n = nL(vWp * 9.0); if ((t > 0.0 && t < 1.0 - 0.7 / length(b) && length(vWp - cameraPosition - b * t) < 0.5 + 0.3 * n + 0.14 * uClearL) || e < 0.6 + 0.4 * n + uClearL * (0.85 + 0.2 * n)) discard; }')
       .replace('#include <map_fragment>', `float nearL = 1.0 - smoothstep(9.0, 24.0, distance(vWp, cameraPosition)), hL0 = fL(vM, nearL);
 { float big = nL(vWp * 0.45), st = nL(vec3(vWp.x * 1.7, vWp.y * 0.22, vWp.z * 1.7) + 7.0); diffuseColor.rgb *= mix(1.0, 0.28 + 1.5 * hL0, vK.w) * (0.72 + 0.5 * big) * mix(1.0, 0.6 + 0.6 * st, smoothstep(0.5, 0.0, abs(vWn.y)) * 0.8);
   float up = normalize(vWn).y, s = nL(vWp * 1.3 + 20.0) * 0.6 + nL(vWp * 5.0) * 0.4; topL = smoothstep(uTopK.x, uTopK.x + 0.3, up + (hL0 - 0.5) * 0.35 + (s - 0.5) * 0.9) * vK.z * uTopK.y; topL = max(topL, vK.z * uTopK.y * smoothstep(0.64, 0.8, s) * smoothstep(3.0, 0.0, vWp.y) * 0.45); diffuseColor.rgb = mix(diffuseColor.rgb, uTop * (0.55 + 0.7 * s), topL); }`)
-      .replace('#include <normal_fragment_maps>', `{ vec2 dx = dFdx(vM), dy = dFdy(vM); float a = fL(vM + dx, nearL) - hL0, b = fL(vM + dy, nearL) - hL0, far = 1.0 - smoothstep(20.0, 70.0, distance(vWp, cameraPosition)); vec3 X = dFdx(-vViewPosition), Y = dFdy(-vViewPosition), R1 = cross(Y, normal), R2 = cross(normal, X); float det = dot(X, R1) * faceDirection; vec3 gr = sign(det) * (a * R1 + b * R2); normal = normalize(abs(det) * normal - gr * 0.075 * vK.w * (1.0 - 0.6 * topL) * far); }`)
+      .replace('#include <normal_fragment_maps>', `{ vec2 dx = dFdx(vM), dy = dFdy(vM); float a = fL(vM + dx, nearL) - hL0, b = fL(vM + dy, nearL) - hL0, far = 1.0 - smoothstep(20.0, 70.0, distance(vWp, cameraPosition)); vec3 X = dFdx(-vViewPosition), Y = dFdy(-vViewPosition), R1 = cross(Y, normal), R2 = cross(normal, X); float det = dot(X, R1) * faceDirection; vec3 gr = sign(det) * (a * R1 + b * R2); normal = normalize(abs(det) * normal - gr * (vK.x > 1.5 && vK.x < 2.5 ? 0.026 : 0.075) * vK.w * (1.0 - 0.6 * topL) * far); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uHot * vK.y * (0.86 + 0.14 * sin(uTimeL * 5.3 + vWp.x * 1.3) * sin(uTimeL * 3.1 + vWp.y)) * (vK.y > 0.9 ? 0.35 + 1.1 * nL(vec3(vWp.xz * 0.9, vWp.y * 0.7 - uTimeL * 0.5)) : diffuseColor.g * 3.0);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.6;')
       .replace('#include <opaque_fragment>', '{ vec3 V = normalize(cameraPosition - vWp); outgoingLight += uRimL * diffuseColor.rgb * pow(1.0 - max(0.0, dot(normalize(vWn), V)), 2.0) * 0.8; outgoingLight += uRimL * diffuseColor.rgb * 0.35 * smoothstep(3.0, 14.0, vWp.y); }\n#include <opaque_fragment>')

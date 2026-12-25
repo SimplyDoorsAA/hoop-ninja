@@ -2,6 +2,7 @@
    a second picture that holds bumps, shine and metal, and a few shape tools. Everything shares them, so a whole chest costs a handful of draws. */
 import * as T from './three.module.min.js';
 import { soon } from './soon.js';
+import { timber, tones } from './photo.js';
 import { patch, tube, path, Pile, fbm, n3, clamp, step, hex, mix } from './sculpt.js';
 
 /* ---------- the picture: 2048 square, in regions of 1024 (wood, iron, bone and stone) and 512 (the rest) ---------- */
@@ -57,6 +58,9 @@ function* painting(ca, cb) {
   /* cloth and hide: a coarse weave, pale so it can be dyed */
   yield* paint('cloth', (x, y) => { const s = at(soft, x, y), wv = (((x >> 1) + (y >> 1)) & 1 ? 0.9 : 0.25), f = at(fine, x, y); h = clamp(0.38 + wv * 0.16 + (s - 0.5) * 0.6 + (f - 0.5) * 0.4); const l = 0.5 + h * 0.75; r = 190 * l; g = 178 * l; b = 158 * l; lay(60, 48, 38, ss(0.5, 0.75, s) * 0.55); ro = 0.93; me = 0; });
   yield; ga.putImageData(da, 0, 0); yield; gb.putImageData(db, 0, 0); yield; pics.col.needsUpdate = pics.bump.needsUpdate = true;
+  /* the oak is taken from a photograph of old boards, warmer and darker than they were */
+  timber((_, boards, rock) => { { const [t, p] = tones(rock, 1024, 1024, 1.1), a = ga.createImageData(1024, 512), b = gb.createImageData(1024, 512); for (let q = 0; q < 1024 * 512; q++) { const o = q * 4; for (let e = 0; e < 3; e++) a.data[o + e] = p[o + e] * 0.86; b.data[o] = t[q] * 255; b.data[o + 1] = 225; b.data[o + 2] = 0; a.data[o + 3] = b.data[o + 3] = 255; } ga.putImageData(a, REG.stone[0], REG.stone[1]); gb.putImageData(b, REG.stone[0], REG.stone[1]); }
+    const [t, p] = tones(boards, 1024, 1024, 1.1), a = ga.createImageData(1024, 1024), b = gb.createImageData(1024, 1024); for (let q = 0; q < t.length; q++) { const o = q * 4, k = 0.55 + 0.45 * t[q]; a.data[o] = p[o] * 0.92 * k; a.data[o + 1] = p[o + 1] * 0.74 * k; a.data[o + 2] = p[o + 2] * 0.56 * k; b.data[o] = t[q] * 255; b.data[o + 1] = (0.86 - 0.2 * t[q]) * 255; b.data[o + 2] = 0; a.data[o + 3] = b.data[o + 3] = 255; } ga.putImageData(a, REG.wood[0], REG.wood[1]); gb.putImageData(b, REG.wood[0], REG.wood[1]); pics.col.needsUpdate = pics.bump.needsUpdate = true; });
 }
 
 /* ---------- the one material. It opens a window when it stands between camera and hero, like the trees do,
