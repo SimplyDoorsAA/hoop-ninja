@@ -2,7 +2,7 @@
    It plays on a copy of the saved game that is thrown away afterwards: run.js swaps the copy in and out, and writes nothing while it is in use. */
 import { makeBrand, TYPES, KEYS } from './elements.js';
 import { ELITES } from './elites.js';
-import { makeItem, SLOTS } from './build.js';
+import { makeItem, makeArm, SLOTS } from './build.js';
 const LANDS = ['Ashen Moor', 'Gallowmere Fen', 'Cinder Reach', 'Hoarfrost Barrens', 'Withered Orchard', 'Nightbloom Vale'];
 const FOES = { mud: 'Rot Ghoul', moth: 'Grave Moth', frog: 'Bog Stalker', puff: 'Sporemaw', shell: 'Bonehide', tick: 'Blast Tick', chant: 'Dirge Ghoul', soot: 'Ashwing', dig: 'Burrower', twin: 'Twinwick' };
 const LORDS = { mire: 'Mother Mire', warden: 'Wick Warden', bell: 'Bellwright', eel: 'Silt Eel', dim: 'Dimkeeper', bellows: 'Great Bellows', wright: 'Threadwright', astro: 'Astronomer', pilgrim: 'Glass Pilgrim', tide: 'Gloam Tide' };
@@ -26,7 +26,7 @@ export function makeTest(g) {
     if (!set) { set = true; const s = g.save(); S.diff = s.diff; S.mile = Math.min(LAST, s.gate); }
     mileAt = el('span', { className: 'mileat' }); const cap = (t, r) => { r.capEl = el('p', { className: 'cap', textContent: t }); return r; }, miles = el('div', { className: 'row chipsel' }, [btn('−5', '', () => goMile(S.mile - 5)), btn('−1', '', () => goMile(S.mile - 1)), mileAt, btn('+1', '', () => goMile(S.mile + 1)), btn('+5', '', () => goMile(S.mile + 5))]);
     const lands = el('div', { className: 'row chipsel' }, LANDS.map((n, i) => { const b = btn(n, '', () => goMile(i * 5 + 1)); b.pick = () => Math.floor((S.mile - 1) / 5) % 6 === i; return b; }));
-    const meet = pick('meet', [['road', 'The mile as normal'], ['none', 'Nobody, just walk']]), foes = pick('meet', Object.entries(FOES)), lords = pick('meet', Object.entries(LORDS), k => { S.mile = (Object.keys(LORDS).indexOf(k) + 1) * 5; });
+    const meet = pick('meet', [['road', 'The land as normal'], ['none', 'Nobody, just walk']]), foes = pick('meet', Object.entries(FOES)), lords = pick('meet', Object.entries(LORDS), k => { S.mile = (Object.keys(LORDS).indexOf(k) + 1) * 5; });
     const one = () => !!FOES[S.meet], n = pick('n', [1, 2, 3].map(k => [k, String(k)])), form = pick('form', [['plain', 'Ordinary'], ['mark', 'Marked'], ['elite', 'Elite']]); n.showIf = form.showIf = one;
     const rod = pick('rod', [['bolt', 'Plain rod'], ...Object.keys(RODS).map(k => [k, RODS[k].name])]); rod.showIf = () => S.cls === 'mage';
     rows = [cap('Where', miles), lands, cap('Who you meet', meet), foes, cap('How many', n), cap('What kind', form), cap('Or a guardian', lords), cap('Hero', pick('hero', HEROES.map((h, i) => [i, h.name]))), cap('Weapon', pick('cls', Object.keys(CLASSES).map(k => [k, CLASSES[k].what === 'rods' ? 'Rod' : CLASSES[k].what[0].toUpperCase() + CLASSES[k].what.slice(1)]))), rod, cap('Element on the weapon', pick('el', [['', 'None'], ...KEYS.map(k => [k, TYPES[k].name])])),
@@ -37,13 +37,15 @@ export function makeTest(g) {
   /* a hero as strong as someone who has just walked here: level, a full set of gear and training for the mile */
   function fit(s) {
     const f = S.mile; s.level = Math.max(1, Math.min(40, Math.round(f * 0.9) + 1)); s.xp = 0; s.rank = Math.floor(f / 3); s.tree = f >= 5 ? { tough: Math.min(5, Math.floor(f / 5)), hide: Math.min(3, Math.floor(f / 10)) } : {}; s.beaten = Object.assign({}, s.beaten); Object.keys(LORDS).forEach((k, i) => { s.beaten[k] = (i + 1) * 5 < f ? 1 : 0; });
-    const r = f >= 25 ? 2 : f >= 8 ? 1 : 0; s.gear = { on: f >= 2 ? Object.fromEntries(Object.keys(SLOTS).map(k => [k, makeItem(f, r, k)])) : {}, bag: [] }; s.wear = {}; s.web = {}; s.motes = {}; s.sock = { attack: [null, null, null], special: [null, null, null], art: [null, null] };
+    const r = f >= 25 ? 2 : f >= 8 ? 1 : 0; s.gear = { on: f >= 2 ? Object.fromEntries(Object.keys(SLOTS).map(k => [k, makeItem(f, r, k)])) : {}, bag: [] }; s.arsenal = { on: f >= 2 ? Object.fromEntries(['sword', 'axes', 'bow', 'rod'].map(k => [k, makeArm(f, r, k)])) : {}, bag: [] }; s.wear = {}; s.web = {}; s.motes = {}; s.sock = { attack: [null, null, null], special: [null, null, null], art: [null, null] };
   }
-  X.go = () => {
+  /* pressed before everything is readied, it waits like Play does */
+  X.go = () => { if (g.ready) g.ready(start); else start(); };
+  const start = () => {
     enter(); const s = g.save(), f = S.mile; s.best = Math.max(s.best, LAST); s.gate = Math.max(s.gate, LAST - 4); if (S.power === 'fit') fit(s);
     s.hero = S.hero; s.cls = S.cls; s.diff = S.diff; s.rods = Object.fromEntries(Object.keys(RODS).map(k => [k, true])); if (S.el || S.power === 'fit') s.brands = { on: S.el ? makeBrand(f, 2, S.el) : null, bag: [], seen: true, met: true };
-    g.dirty(); R.test = { safe: S.safe, still: S.still, only: '' }; begin(f); if (S.cls === 'mage') g.rod(S.rod); document.getElementById('test').hidden = false;
-    if (S.meet === 'none' || FOES[S.meet]) { R.test.only = S.meet; const M = world.maps, q = f % 5 && M.rooms[1]; if (q) { const [x, z] = M.freeNear(q.x, q.z); P.x = x; P.z = z; } R.wave = R.waves; R.phase = 'fight'; world.goal = -1; R.test.t = 0.8; say(S.meet === 'none' ? 'Test mode: nobody is here.' : `Test mode: ${FOES[S.meet]}.`); }
+    g.dirty(); R.test = { safe: S.safe, still: S.still, only: '' }; begin(f); g.land.packs.off = false; if (LORDS[S.meet]) { world.put(0, 6, 0, 0); g.guardian(); } if (S.cls === 'mage') g.rod(S.rod); document.getElementById('test').hidden = false;
+    if (S.meet === 'none' || FOES[S.meet]) { R.test.only = S.meet; g.land.packs.off = true; g.land.packs.drop(); const M = world.maps, q = f % 5 ? M.rooms.find(o => o.type === 'fight' && o.mile === f) : M.rooms[M.plan.ring]; if (q) { const [x, z] = M.freeNear(q.x, q.z); world.put(x, z, x, z - 5); } R.phase = 'fight'; R.test.t = 0.8; say(S.meet === 'none' ? 'Test mode: nobody is here.' : `Test mode: ${FOES[S.meet]}.`); }
     P.hp = maxLife();
   };
   /* the chosen foes stand up round the hero, and again a little after the last one falls */
@@ -51,7 +53,7 @@ export function makeTest(g) {
     const k = R.test.only; if (k === 'none') return; const M = world.maps; for (const m of mobs) if (m.on && !m.alive) m.gone();
     for (let i = 0; i < S.n; i++) { const m = mobs.find(o => o.kind === k && !o.on); if (!m) break; const a = P.face + (i - (S.n - 1) / 2) * 0.9, at = [P.x + Math.sin(a) * 5.5, P.z + Math.cos(a) * 5.5], [x, z] = M.blocked(at[0], at[1], 0.6) ? M.freeNear(at[0], at[1]) : at; m.spawn(x, z, Math.atan2(P.x - x, P.z - z), i * 0.5); m.hp = m.top = Math.round(m.spec.hp * g.hpMul() * 1.7); if (S.form === 'elite' && ELITES[k]) world.EL.elite(m); else if (S.form === 'mark') world.EL.mark(m); }
   }
-  /* true while the test decides who is here, so that the mile is never counted as cleared */
+  /* true while the test decides who is here, so that no place is ever counted as cleared */
   X.tick = dt => { const t = R.test; if (!t) return false; if (!t.only) return false; if (R.phase !== 'fight') { t.only = ''; return false; } if (mobs.some(m => m.alive && m.on)) { t.t = 2.6; return true; } if ((t.t -= dt) <= 0) { t.t = 2.6; call(); } return true; };
   X.leave = leave; X.set = S; return X;
 }

@@ -22,6 +22,7 @@ export const MON = {
   mire: ['chaos', { fire: -20, chaos: 30 }], warden: ['fire', { cold: -20, fire: 30 }], bell: ['phys', { light: -20, phys: 10 }], eel: ['light', { fire: -20, light: 30 }], dim: ['chaos', { light: -20, chaos: 30 }],
   bellows: ['fire', { cold: -20, fire: 40 }], wright: ['phys', { fire: -20, chaos: 20 }], astro: ['cold', { chaos: -20, cold: 30 }], pilgrim: ['light', { phys: -15, light: 30 }], tide: ['cold', { light: -20, cold: 30 }] };
 const FOIL = { phys: 'chaos', fire: 'cold', cold: 'fire', light: 'chaos', chaos: 'light' };   /* what an elite's own element is weak to */
+export { FOIL };
 const ARTS = { flare: 'fire', skyfall: 'light', gale: 'phys', frost: 'cold', cinder: 'fire', bloom: 'phys' }, RODS = { bolt: 'phys', frost: 'cold', ember: 'fire', storm: 'light', gloom: 'chaos' };
 
 /* ----- wards: one on many pieces of gear ----- */
@@ -71,11 +72,10 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
     diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * (uElC * 0.9 + 0.12), 0.42 * uElV); diffuseColor.rgb *= 1.0 - 0.6 * h * uElV; totalEmissiveRadiance += uElC * uElV * (n * (0.4 + 0.8 * beat) + h * 0.08 + eR * 0.12); }
   if (uStA > 0.001) { diffuseColor.rgb = mix(diffuseColor.rgb, uStC * (0.25 + dot(diffuseColor.rgb, vec3(0.6))), 0.6 * uStA); totalEmissiveRadiance += uStC * uStA * (0.05 + 0.45 * eR); } }
 #include <lights_physical_fragment>`); }; mt.needsUpdate = true; }); };
-  for (const m of mobs) dress(m);
 
   /* ----- each monster fights through its own small view of the world, so a blow is known by who dealt it ----- */
-  for (const m of mobs) { const w = Object.create(world); w.hurt = (dmg, x, z, push) => EL.hurt(m, dmg, x, z, push); Object.defineProperty(w, 'calmDown', { get: () => world.calmDown, set: v => { world.calmDown = v; } }); m.E.w = w; m.E.kind = m.kind;
-    const inner = m.hit, spawn = m.spawn; m.hit = (dmg, hx, hz, kb) => strike(m, inner, dmg, hx, hz, kb); m.spawn = (...a) => { fresh(m); spawn(...a); }; }
+  const ownWorld = m => { const w = Object.create(world); w.hurt = (dmg, x, z, push) => EL.hurt(m, dmg, x, z, push); Object.defineProperty(w, 'calmDown', { get: () => world.calmDown, set: v => { world.calmDown = v; } }); m.E.w = w; m.E.kind = m.kind;
+    const inner = m.hit, spawn = m.spawn; m.hit = (dmg, hx, hz, kb) => strike(m, inner, dmg, hx, hz, kb); m.spawn = (...a) => { fresh(m); spawn(...a); }; };
   const fresh = m => { const E = m.E; for (const k of KEYS) E.fill[k] = 0; E.pn = E.pt = E.shock = E.bleed = E.frozen = E.ice = E.fork = 0; E.iceK = 1; E.burnD = 0; E.U.uStA.value = 0; E.res = null; elites.reset(m); };
 
   /* ----- resistances ----- */
@@ -85,7 +85,9 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
 
   /* ----- the hero strikes ----- */
   const part = { phys: 0, fire: 0, cold: 0, light: 0, chaos: 0 };
-  function split(src) { for (const k of KEYS) part[k] = 0; if (src === 'art') { part[ARTS[run.art().id] || 'phys'] = 1; return; } part[P.rod ? RODS[P.magic] || 'phys' : 'phys'] = 1; const b = brand(); if (src && b) part[b.t] += b.v / 100; }
+  function split(src) { for (const k of KEYS) part[k] = 0; if (src === 'art') { part[ARTS[run.art().id] || 'phys'] = 1; return; } part[P.rod ? RODS[P.magic] || 'phys' : 'phys'] = 1; const b = brand(); if (src && b) part[b.t] += b.v / 100;
+    if (src === 'special' && run.R.turn) { const k = EL.baseType(); part[k] -= 0.5; part[run.R.turn] += 0.5; }   /* a heart gem turns half of the special's harm into its own kind */
+  }
   EL.baseType = () => (P.rod ? RODS[P.magic] || 'phys' : 'phys');
   function strike(m, inner, dmg, hx, hz, kb) {
     if (!run || !m.alive || m.shield > 0) return inner(dmg, hx, hz, kb); const E = m.E, src = run.R.src; split(src); let sum = 0, top = 0, dom = 'phys'; const mine = {}, b = brand();
@@ -164,7 +166,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
     elites.tick(dt); };
 
   /* ----- what falls: a brand for the weapon ----- */
-  EL.give = (b, x, z) => { const B = S().brands; let note = brandName(b); if (!B.on) { B.on = b; note += ' (on your weapon)'; } else if (B.bag.length < BRANDS) B.bag.push(b); else { S().mats.dust += 2 + b.r; note = `No room for a brand: +${2 + b.r} Wickdust`; } pop(x, 3, z, note, TYPES[b.t].css, true); fx.ring(x, z, 1.8, TYPES[b.t].hex, 0.6); fx.wisp(x, 0.8, z, 5, TYPES[b.t].hex); sfx('level'); if (!B.seen) { B.seen = true; say('A brand burns a new kind of damage into your weapon. See it on the Gear tab.'); } ui.keep(); };
+  EL.give = (b, x, z) => { const B = S().brands; let note = brandName(b); if (!B.on) { B.on = b; note += ' (on your weapon)'; } else if (B.bag.length < BRANDS) B.bag.push(b); else { S().mats.dust += 2 + b.r; note = `No room for a brand: +${2 + b.r} Wickdust`; } pop(x, 3, z, note, TYPES[b.t].css, true); fx.ring(x, z, 1.8, TYPES[b.t].hex, 0.6); fx.wisp(x, 0.8, z, 5, TYPES[b.t].hex); sfx('level'); if (!B.seen) { B.seen = true; say('A brand burns a new kind of damage into your weapon. See it in the Bag.'); } ui.keep(); };
   const rollR = (f, up) => { const x = Math.random() * 100, d = Math.min(f, 40); return x < 1 + d * 0.15 + up * 5 ? 3 : x < 10 + d * 0.45 + up * 18 ? 2 : x < 42 + d * 0.4 + up * 30 ? 1 : 0; };
   EL.loot = m => { if (!run || !S().brands) return; const f = mile(), B = S().brands, first = !B.on && !B.bag.length, E = m.E, odds = m.boss ? 0.5 : E.type ? (first ? 1 : 0.4) : E.mark ? 0.07 : first && f >= 2 ? 0.05 : 0.012; if (Math.random() < odds * (1 + (run.R.loot || 0))) EL.give(makeBrand(f, rollR(f, m.boss || E.type ? 1 : 0), m.boss || E.type || Math.random() < 0.5 ? EL.typeOf(m) : undefined), m.x, m.z); };
   EL.xp = m => (m.E.type ? 4 : m.E.mark ? 1.8 : 1);
@@ -204,6 +206,6 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
   EL.clear = () => { clearHero(); elites.clear(); };
   { const fc = fx.clear; fx.clear = () => { fc(); EL.clear(); }; }
   EL.bind = (r, u) => { run = r; ui = u; cleanBrands(r.save); if (!r.save.gear) r.save.gear = { on: {}, bag: [] }; };
-  const elites = makeElites({ ...o, EL, fx, KEYS, TYPES, run: () => run, mile, still, S }); EL.elites = elites; EL.elite = elites.make; EL.mark = elites.mark; EL.due = f => f >= 3 && !S().brands.met; for (const m of mobs) fresh(m);
+  const elites = makeElites({ ...o, EL, fx, KEYS, TYPES, run: () => run, mile, still, S }); EL.elites = elites; EL.elite = elites.make; EL.mark = elites.mark; EL.due = f => f >= 3 && !S().brands.met; EL.join = m => { m.w = world; dress(m); ownWorld(m); fresh(m); elites.warm(m); };   /* a monster is taken in as soon as its body is made */ for (const m of mobs) if (!m.stub) EL.join(m);
   return EL;
 }
