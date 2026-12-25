@@ -40,7 +40,7 @@ export const makeBrand = (l, r, t) => ({ t: t || KEYS[Math.random() * 5 | 0], r,
 const brandName = b => `${TIER[b.r][0]} ${TYPES[b.t].brand} Brand`;
 const brandText = b => [`+${b.v}% of your damage again as ${TYPES[b.t].name}`, ...(b.r >= 1 ? ['takes hold 30% sooner'] : []), ...(b.r >= 2 ? [b.t === 'phys' ? 'ignores 15 of their toughness' : 'cuts through 15 of their resistance'] : []), ...(b.r >= 3 ? [`${SIGN[b.t][0]}: ${SIGN[b.t][1]}`] : [])].join(' \u00b7 ');
 export function cleanBrands(save) {
-  const src = save.brands && typeof save.brands === 'object' && !Array.isArray(save.brands) ? save.brands : {}, one = b => { if (!b || typeof b !== 'object' || !own(TYPES, b.t)) return null; const r = whole(b.r, 0, 3), l = whole(b.l, 1, Math.max(1, (Number(save.best) || 0) + 1)); return { t: b.t, r, l, v: whole(b.v, 1, brandTop(l, r)) }; };
+  const src = save.brands && typeof save.brands === 'object' && !Array.isArray(save.brands) ? save.brands : {}, one = b => { if (!b || typeof b !== 'object' || !own(TYPES, b.t)) return null; const r = whole(b.r, 0, 3), l = whole(b.l, 1, (Math.floor((Number(save.best) || 0) / 5) + 1) * 5); return { t: b.t, r, l, v: whole(b.v, 1, brandTop(l, r)) }; };
   save.brands = { on: one(src.on), bag: (Array.isArray(src.bag) ? src.bag : []).map(one).filter(Boolean).slice(0, BRANDS), seen: src.seen === true, met: src.met === true };
 }
 

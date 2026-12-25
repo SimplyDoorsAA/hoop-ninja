@@ -448,7 +448,9 @@ sc.background.copy(fogC); sc.fog.color.copy(fogC); [sc.fog.near, sc.fog.far] = l
       if (!again) break; }
     if (M.blocked(o.x, o.z, r - 0.02)) { if (!M.blocked(px, pz, r - 0.02)) { o.x = px; o.z = pz; } else { const [x, z] = M.freeNear(o.x, o.z); o.x = x; o.z = z; } }
     return hit; };
-  M.freeNear = (x, z) => { let best = M.start, bd = 1e9; const i = ci(x), j = cj(z); for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) if (isOpen(i + a, j + b)) { const d = (cx(i + a) - x) ** 2 + (cz(j + b) - z) ** 2; if (d < bd) { bd = d; best = [cx(i + a), cz(j + b)]; } } return best; };
+  M.freeNear = (x, z) => { let best = M.start, bd = 1e9; const i = ci(x), j = cj(z); for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) if (isOpen(i + a, j + b)) { const d = (cx(i + a) - x) ** 2 + (cz(j + b) - z) ** 2; if (d < bd) { bd = d; best = [cx(i + a), cz(j + b)]; } }
+    if (bd === 1e9) for (let a = -14; a <= 14; a++) for (let b = -14; b <= 14; b++) if (isOpen(i + a, j + b)) { const d = (cx(i + a) - x) ** 2 + (cz(j + b) - z) ** 2; if (d < bd) { bd = d; best = [cx(i + a), cz(j + b)]; } }   /* deep in a thicket: look further before giving the camp */
+    return best; };
   /* what can stand in front of the camera: [x, z, r, bottom, top, crown]. A crown can be pushed aside; the rest cannot */
   const BLK = new Map(), BS = 4, bkey = (x, z) => Math.floor(x / BS) * 1000 + Math.floor(z / BS); const block = (x, z, r, lo, hi, crown = 0) => { const o = [x, z, r, lo, hi, crown]; for (let a = Math.floor((x - r) / BS); a <= Math.floor((x + r) / BS); a++) for (let b = Math.floor((z - r) / BS); b <= Math.floor((z + r) / BS); b++) { const k = a * 1000 + b, l = BLK.get(k); if (l) l.push(o); else BLK.set(k, [o]); } };
   M.solid = (x, y, z, pad) => { const l = BLK.get(bkey(x, z)); if (l) for (const o of l) if (!o[5] && y < o[4] + 0.1 && Math.hypot(x - o[0], z - o[1]) < o[2] + pad) return true; return false; };
