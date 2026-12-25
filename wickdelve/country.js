@@ -46,10 +46,10 @@ export function makeCountry(g) {
   /* ----- arriving somewhere ----- */
   const roads = C.roads = makeRoads(Object.assign({}, g, { packs, land: C }));   /* life between the places: roads.js */
   C.load = (band, at = 0) => {   /* at: a fire's number, 'south', 'north' or 'ring' */
-    g.sweep(); packs.drop(); for (const m of mobs) m.gone(); R.boss = null; R.beast = null; R.curse = ''; R.box = {}; R.nk = {}; if (maps.band !== band) world.layout(band, C.litList(band)); else { maps.seal(false); maps.light(C.litList(band), true); }
+    g.sweep(); packs.drop(); for (const m of mobs) m.gone(); R.boss = null; R.again = false; R.beast = null; R.curse = ''; R.box = {}; R.nk = {}; if (maps.band !== band) world.layout(band, C.litList(band)); else { maps.seal(false); maps.light(C.litList(band), true); }
     C.band = band; R.place = -1; R.floor = band * 5 + 1; R.wave = 0; R.phase = 'in'; R.windUsed = false; world.tint(band); g.camp(); const M = maps, f = M.fires[typeof at === 'number' ? at : 0], q = M.rooms[f.place], n = M.rooms[M.plan.places[f.place].links[0]];
     if (at === 'south') world.put(M.rooms[0].x, BACK - 4, M.rooms[0].x, 0); else if (at === 'north') world.put(0, PASS + 3.4, 0, 20); else if (at === 'ring') world.put(0, 13.5, 0, 0); else if (!at) world.put(M.start[0], M.start[1], f.x, f.z);   /* the first thing seen is the fire and the people round it */ else { const d = Math.hypot(n.x - q.x, n.z - q.z) || 1, [x, z] = M.freeNear(f.x - (n.x - q.x) / d * 1.9 + 0.6, f.z - (n.z - q.z) / d * 1.9); world.put(x, z, f.x, f.z); }
-    packs.fill(); where(true);
+    packs.fill(); C.lay(); where(true);
     roads.load(band, maps.plan, maps);
     great.set(); finds.set(); };
   C.goTo = (band, at) => C.fade(() => { C.load(band, at); sayLand(); });
@@ -81,9 +81,13 @@ export function makeCountry(g) {
 
   /* ----- the guardian's ring ----- */
   C.beaten = (b = C.band) => save().gate > b * 5 + 5 || !!(R.downed && R.downed[b]);
-  C.fight = () => { packs.drop(); for (const m of mobs) m.gone(); R.beast = null; R.floor = C.band * 5 + 5; R.place = maps.plan.ring; P.x = Math.max(-9.5, Math.min(9.5, P.x)); P.z = Math.max(-6.4, Math.min(6.6, P.z)); maps.seal(true); C.hush(); g.guardian(); };
-  C.fallen = () => { (R.downed = R.downed || {})[C.band] = 1; maps.seal(false); const l = L(); if (mark(l.given, C.band, maps.plan.ring)) l.gifts++; };   /* the stones sink; what was beaten stays beaten */
-  C.canCall = () => maps.on && R.phase === 'in' && C.beaten() && Math.hypot(P.x, P.z) < 2.2;
+  C.fight = again => { R.again = !!again; packs.drop(); for (const m of mobs) m.gone(); R.beast = null; R.floor = C.band * 5 + 5; R.place = maps.plan.ring; P.x = Math.max(-9.5, Math.min(9.5, P.x)); P.z = Math.max(-6.4, Math.min(6.6, P.z)); maps.seal(true); C.hush(); g.guardian(); };
+  C.fallen = () => { C.fellAt = performance.now(); if (R.again) { R.again = false; maps.seal(false); return; } (R.downed = R.downed || {})[C.band] = 1; maps.seal(false); const l = L(); if (mark(l.given, C.band, maps.plan.ring)) l.gifts++; };   /* the stones sink; what was beaten stays beaten */
+  /* a beaten guardian's body lies in its ring until the hero asks for the fight again. That fight is for its own sake: a few Glints, no finds */
+  C.lord = () => g.bossFor(C.band * 5 + 5); C.body = () => mobs.find(m => m.boss && m.on && !m.alive && m.kind === C.lord());
+  C.canCall = () => { if (!maps.on || R.phase !== 'in' || !C.beaten() || performance.now() - (C.fellAt || -1e9) < 3000) return false; if (Math.hypot(P.x, P.z) < 2.2) return true; const b = C.body(); return !!b && Math.hypot(P.x - b.x, P.z - b.z) < b.r + 1.7; };
+  C.again = () => { if (C.canCall()) C.fight(true); };
+  let layT = 0; C.lay = () => { if (!C.beaten() || C.body()) return; const m = mobs.find(o => o.kind === C.lord()); if (m) g.lay(m); };
 
   /* ----- bonfires ----- */
   C.fire = () => { if (!maps.on || R.phase === 'fight') return null; for (const f of maps.fires) if (Math.hypot(P.x - f.x, P.z - f.z) < 2.1) return f; return null; };
@@ -103,6 +107,7 @@ export function makeCountry(g) {
       if (R.phase !== 'clear' && !(R.test && R.test.only)) R.phase = mobs.some(m => m.on && m.alive && !m.nap) ? 'fight' : 'in';
       if (!C.beaten() && !(R.test && R.test.only) && Math.abs(P.x) < 9.6 && P.z < 6.2 && P.z > -6.5) { C.fight(); return; }
       if (P.z < PASS && Math.abs(P.x) < 8 && !C.fading) { P.z = PASS + 0.2; C.goTo(C.band + 1, 'south'); } else if (P.z > BACK && C.band > 0 && !C.fading) { P.z = BACK - 0.2; C.goTo(C.band - 1, 'north'); }
+      if (--layT <= 0) { layT = 40; if (R.phase === 'in' && P.z < 75) C.lay(); }   /* its shape may not have been ready yet when the land was entered */
       if (!C.fading) { great.tick(); finds.tick(); nooks(); }
       roads.step(dt, performance.now() / 1000);
     }
