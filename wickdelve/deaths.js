@@ -14,6 +14,11 @@ export function lowest(root) {
 }
 /* turns a joint from where it was when the last blow landed to where this death wants it */
 const J = (m, o, x, y = 0, z = 0, k = 1) => { const q = m.D.was.get(o)[0]; _q.setFromEuler(_e.set(x, y, z, o.rotation.order)); o.quaternion.slerpQuaternions(q, _q, m.D.k * k); };
+/* a dead limb has no strength of its own: whatever hangs at o swings down until its far end is near the ground (clear), leaning away from (cx, cz); most: how steep it may hang */
+const FAR = new WeakMap(), farEnd = g => { let v = FAR.get(g); if (!v) { const p = g.attributes.position; let b = 0; v = new T.Vector3(); for (let i = 0; i < p.count; i++) { const l = p.getX(i) ** 2 + p.getY(i) ** 2 + p.getZ(i) ** 2; if (l > b) { b = l; v.fromBufferAttribute(p, i); } } FAR.set(g, v); } return v; };
+const sag = (o, tip, k, cx, cz, clear = 0.1, most = 0.9) => {
+  if (k <= 0) return; o.updateWorldMatrix(true, false); const E = o.matrixWorld.elements, d = _v.copy(tip).applyMatrix4(o.matrixWorld); d.x -= E[12]; d.y -= E[13]; d.z -= E[14]; const l = d.length() || 1; d.divideScalar(l); _w.set(d.x + (E[12] - cx) * 0.8, 0, d.z + (E[14] - cz) * 0.8); if (_w.lengthSq() < 0.01) _w.set(1, 0, 0); _w.normalize();
+  const fall = Math.max(-0.9, Math.min(most, (E[13] - clear) / l)); _w.multiplyScalar(Math.sqrt(1 - fall * fall)); _w.y = -fall; _r.setFromUnitVectors(d, _w); o.getWorldQuaternion(_q); _r.multiply(_q); o.parent.getWorldQuaternion(_q).invert(); _r.premultiply(_q); o.quaternion.slerp(_r, k); };
 const at = (m, d, side = 0) => [m.x + Math.sin(m.face) * d + Math.cos(m.face) * side, m.z + Math.cos(m.face) * d - Math.sin(m.face) * side];
 const once = (m, n, u, t, f) => { if (u >= t && !m.D[n]) { m.D[n] = 1; f(); } };
 const thump = (m, d = 0, n = 4, blood = 2.2) => { const w = m.w, [x, z] = at(m, d); w.puff(x, z, 0, 0, n); if (w.snd) w.snd('slump', m.r, { x, z }); if (blood && w.gore) w.gore.pool(x, z, m.kind, m.r * blood); };
@@ -49,6 +54,32 @@ export const DEATH = {
       if (u < 2.6 || !m.torn) return; m.trunk.getWorldPosition(_w); const cx = _w.x, cz = _w.z; m.root.updateMatrixWorld(true);
       m.out.forEach((o, i) => { const k = drop(u, 3.2 + i * 0.13, 3.75 + i * 0.13); if (k <= 0) return; const E = o.matrixWorld.elements, l = Math.hypot(E[4], E[5], E[6]) || 1, y = E[13]; _v.set(E[4] / l, E[5] / l, E[6] / l); _w.set(_v.x + (E[12] - cx) * 0.8, 0, _v.z + (E[14] - cz) * 0.8); if (_w.lengthSq() < 0.01) _w.set(1, 0, 0); _w.normalize(); const fall = Math.min(0.93, Math.max(0, (y - 0.08) / l)); _w.multiplyScalar(Math.sqrt(1 - fall * fall)); _w.y = -fall;
         _r.setFromUnitVectors(_v, _w); o.getWorldQuaternion(_q); _r.multiply(_q); o.parent.getWorldQuaternion(_q).invert(); _r.premultiply(_q); o.quaternion.slerp(_r, k); }); m.root.updateMatrixWorld(true); } },
+
+  /* The Wick Warden: he clutches at the fire as it leaves him. When it is gone there is nothing left to hold the robe up: it folds down where it stands,
+     the chest falls forward onto the heap, the staff drops, and the skull comes loose and rolls away */
+  warden: { fall: 4.6, stay: 1, go(m, u, dt) {
+    const s = m.D.side, cl = soft(seg(u, 0.1, 0.55)) * (1 - soft(seg(u, 1.7, 2.1))), c = drop(u, 1.75, 2.75), f = drop(u, 2.3, 3), tr = m.calm ? 0 : Math.sin(u * 41) * 0.05 * cl, F = u < 1.5 ? 1.1 + 1.5 * bump(u, 0.35, 1.2) + (m.calm ? 0 : 0.35 * Math.sin(u * 31)) : Math.max(0, 1.1 - (u - 1.5) * 2.2);
+    m.D.pitch = 0; m.D.roll = 0; J(m, m.bod, 0); m.bod.scale.setScalar(1); J(m, m.skirt, 0, 0.3 * s * c, 0); m.skirt.scale.set(1 + 0.5 * c, 1 - 0.84 * c, 1 + 0.42 * c); m.skin.morphTargetInfluences[1] = 0.2 * (1 - c); m.skin.morphTargetInfluences[2] = 0.5 * (1 - c);
+    J(m, m.trunk, mix(-0.22 * cl + 0.1 * bump(u, 1.5, 0.5), 1.36, f) + tr * 0.4, 0.25 * s * f, 0.12 * s * f + 0.1 * s * bump(u, 0.6, 1.1)); J(m, m.head, mix(-0.4 * cl, -0.3, f), 0, tr);
+    m.arms.forEach((o, i) => { const sd = i ? -1 : 1; J(m, o, mix(-2.35 * cl + tr, i ? -1.55 : -1.9, f), 0, mix(-sd * 0.4 * cl, sd * (i ? 0.75 : 0.35), f)); J(m, o.low, mix(-0.3 - 1.25 * cl, -0.2, f)); o.cap.rotation.set(o.rotation.x * 0.2, 0, o.rotation.z * 0.4); });
+    for (const h of m.hang) h.g.rotation.set(-0.05 - 0.2 * f, 0, 0); m.flameM.uniforms.F.value = F; m.flameM.uniforms.t.value = u * 1.4 + 5; const on = F > 0.05; m.core.visible = on && m.half !== 2; m.tip.visible = on; m.mane.visible = on && m.half === 2; for (const o of m.brand) o.visible = on && m.half === 2; if (on) { m.core.scale.set(1, 0.9 + 0.35 * F, 1); m.mane.scale.set(1.1, 0.8 + 0.5 * F, 1.1); } m.pool.visible = on; m.pool.material.opacity = 0.2 * Math.min(1, F); m.eyeM.color.setRGB(1, 0.4, 0.1).multiplyScalar(u < 4 ? 0.12 + 0.6 * Math.min(1, F) : 0.12 * (1 - seg(u, 4, 4.5))); m.staff.userData.slack = m.skull.children[0].userData.slack = m.jaw.children[0].userData.slack = true;
+    if (dt && u > 1.5 && u < 2.6 && m.w.puff && (m.D.smoke = (m.D.smoke || 0) + dt) > 0.12) { m.D.smoke = 0; m.w.puff(m.x, m.z, 0, 0, 1); }
+    once(m, 'folds', u, 2.6, () => thump(m, 0, 6, 0)); once(m, 'chest', u, 3, () => { const [x, z] = at(m, 1); m.w.thud(x, z); if (m.w.gore) m.w.gore.pool(x, z, m.kind, 2.6); }); },
+    after(m, u) {
+      const f = m.face, s = m.D.side, set = (o, x, y, z, k) => { o.parent.updateWorldMatrix(true, false); _m.copy(o.parent.matrixWorld).invert(); _v.set(x, y, z); o.getWorldPosition(_w); _w.lerp(_v, k); o.position.copy(_w.applyMatrix4(_m)); }, turn = (o, q, k) => { o.parent.getWorldQuaternion(_r).invert(); _r.multiply(q); o.quaternion.slerp(_r, k); };
+      { const [q, p] = m.D.was.get(m.staff); m.staff.position.copy(p); const k = drop(u, 2, 2.75), y = 0.07 + 0.1 * bump(u, 2.75, 0.25), [x, z] = at(m, 0.9, -1.35); if (k > 0) { set(m.staff, x, y, z, k); _q.setFromEuler(_e.set(PI / 2, f + 0.25, 0.4, 'YXZ')); turn(m.staff, _q, k); } }
+      { const [q, p] = m.D.was.get(m.skull); m.skull.position.copy(p); const a = 2.72, k = drop(u, a, a + 0.42), r = seg(u, a + 0.3, a + 1.6), way = 1 - (1 - r) ** 2.2, [x, z] = at(m, 1.9 + 1.15 * way, s * (0.25 + 1.05 * way)); if (k > 0) { set(m.skull, x, 0.24 + 0.16 * bump(u, a + 0.42, 0.3), z, k); _q.setFromEuler(_e.set(2 * PI * way + 0.35, f + 0.5 * s * way, 0.5 * s * way, 'YXZ')); turn(m.skull, _q, k); m.jaw.rotation.x = 0.32; } }
+      m.root.updateMatrixWorld(true); } },
+
+  /* The Bellwright: he tries to ring himself once more, further over with every swing, until he goes past the point of no return: down on his side, half a turn along the ground, back again, and the furnace in him goes out */
+  bell: { fall: 4.8, stay: 1, go(m, u, dt) {
+    const s = m.D.side, sw = u < 1.7 ? Math.sin(u * 5.5) * (0.16 + 0.24 * u) * (m.calm ? 0.6 : 1) : 0, a0 = Math.sin(1.7 * 5.5) * 0.568, k = drop(u, 1.7, 2.35), way = soft(seg(u, 2.35, 3.5)), back = 0.42 * soft(seg(u, 3.4, 4.1)) - 0.12 * shake(u, 4.1, 3, 7), roll = s * (1.9 * way - back), heat = mix(1.7, 0.12, soft(seg(u, 1.2, 4.4)));
+    m.D.pitch = 0; m.D.roll = 0; m.D.sideRun = 0; m.D.run = u > 2.35 && u < 3.5 ? s * 1.5 * Math.sin(way * PI) : 0; m.bod.scale.setScalar(1); m.spin = 0; m.bod.position.x = 0; m.bod.position.y = 0.1 * Math.abs(sw);
+    m.bod.rotation.set(roll, 0, u < 1.7 ? sw : mix(a0 * (m.calm ? 0.6 : 1), 1.5, k) - 0.05 * bump(u, 2.35, 0.3), 'YXZ'); m.clap.rotation.z = u < 1.7 ? -sw * 2.4 : mix(0.8, -0.75, k); m.jaw.rotation.x = 0.35;
+    for (const o of [...m.arms, ...m.fores]) o.userData.slack = true; m.arms.forEach((o, i) => { const sd = i ? -1 : 1, l = soft(seg(u, 2.2 + i * 0.35, 3 + i * 0.35)), t = u < 1.7 ? Math.sin(u * 5.5 + i * 2) * 0.5 : 0; J(m, o, mix(-0.5 + t, i ? -1.5 : -0.55, l) - roll * 0.25 * l, 0, sd * mix(0.45, 0.04, l)); J(m, m.fores[i], mix(-0.7, i ? -0.25 : -0.5, l), 0, -sd * 0.1); });
+    m.throat.color.setScalar(0.62 * heat); m.crack.value = 1; m.heat.value = 0.15 + 0.9 * heat; m.eyeM.color.setRGB(1, 0.1, 0.04).multiplyScalar(Math.max(0.05, 1.1 * (1 - seg(u, 1.6, 3.6))));
+    for (let i = 0; i < 3; i++) once(m, 'ring' + i, u, 0.29 + i * 0.57, () => { if (m.w.toll) m.w.toll(m); m.w.puff(m.x, m.z, 0, 0, 3); }); once(m, 'land', u, 2.3, () => { m.w.thud(m.x, m.z); for (const q of [-1, 0, 1]) { const [x, z] = at(m, q * 0.9, -1.5); m.w.puff(x, z, 0, 0, 5); } }); },
+    after(m, u) { m.root.updateMatrixWorld(true); const [cx, cz] = at(m, 0, -1.2); m.arms.forEach((o, i) => { const f = m.fores[i]; sag(o, f.position, drop(u, 3.4 + i * 0.2, 4 + i * 0.2), cx, cz, 0.2, 0.55); sag(f, farEnd(f.geometry), drop(u, 3.55 + i * 0.2, 4.2 + i * 0.2), cx, cz, 0.08, 0.9); }); m.root.updateMatrixWorld(true); } },
 
   /* Dirge Ghoul: sinks to its knees, throws its head back for a last cry while its bells toll, then the head drops. It dies kneeling and never falls over */
   chant: { fall: 2.7, go(m, u) {
