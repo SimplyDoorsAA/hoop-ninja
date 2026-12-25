@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.33.0', HASH = 'da0a54e6b4';
+const RELEASE = '1.34.0', HASH = '983ce07e46';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -34,7 +34,7 @@ const FILES = {
  "wickdelve/art.js": "f55a5bd38bb7",
  "wickdelve/ashwing-skin.js": "eccf08871ff7",
  "wickdelve/ashwing.js": "53942d7ab92a",
- "wickdelve/astroboss.js": "4c2c2179b3dc",
+ "wickdelve/astroboss.js": "587568b44255",
  "wickdelve/astronomer-skin.js": "fb8e951fcc18",
  "wickdelve/astronomer.js": "8ab71f97b9b2",
  "wickdelve/bag.js": "677ef66edf8b",
@@ -62,7 +62,7 @@ const FILES = {
  "wickdelve/chests.js": "c44f5a87e4fa",
  "wickdelve/coarse.js": "3ef5eb5e4016",
  "wickdelve/country.js": "3c5461d595e7",
- "wickdelve/deaths.js": "2e63fc7cc41a",
+ "wickdelve/deaths.js": "b0923d3ab7ea",
  "wickdelve/dimboss.js": "2cf9d8c3f557",
  "wickdelve/dimkeeper-skin.js": "aec9cf4ae38f",
  "wickdelve/dimkeeper.js": "5bc7f74283d8",
@@ -109,7 +109,7 @@ const FILES = {
  "wickdelve/mire-skin.js": "448ae3c5385b",
  "wickdelve/mire.js": "ea09b9cb673a",
  "wickdelve/monster.js": "d361b36c457a",
- "wickdelve/monsters2.js": "de933d3df73e",
+ "wickdelve/monsters2.js": "56557102a73c",
  "wickdelve/moth-skin.js": "bfb5ac5c6c48",
  "wickdelve/moth.js": "5b419fcee42a",
  "wickdelve/moves.js": "8bf88d65e3c2",
@@ -152,7 +152,7 @@ const FILES = {
  "wickdelve/surfaces.js": "eedea21e8c80",
  "wickdelve/tails.js": "57fc26b48c4e",
  "wickdelve/testmode.js": "6b04fdd52a8e",
- "wickdelve/threadboss.js": "23ad76b67bc5",
+ "wickdelve/threadboss.js": "99909b5f1473",
  "wickdelve/threadwright-skin.js": "1801cf5d5eef",
  "wickdelve/threadwright.js": "9d78495355c4",
  "wickdelve/three.module.min.js": "08fd7545d13d",
