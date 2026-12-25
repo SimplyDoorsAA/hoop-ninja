@@ -10,6 +10,7 @@ import { makeBonfire } from './bonfire.js';
 import { plan, seeded, SIZE, PASS, BACK } from './land.js';
 
 import { makeLandmarks } from './landmarks.js';
+import { CLEAR } from './propkit.js';
 
 
 import { makeSkies, seen, SKIES } from './skies.js';
@@ -67,7 +68,7 @@ if (uWhite > 0.0 && vMapUv.x > 0.255) { float sn = n3w(vWp * 2.3) * 0.55 + n3w(v
 varying vec3 vWp; uniform vec3 uHero, uRim, uSunD; uniform float uHoleR, uClear;
 float hS(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float nS(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(hS(i), hS(i + vec3(1, 0, 0)), f.x), mix(hS(i + vec3(0, 1, 0)), hS(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hS(i + vec3(0, 0, 1)), hS(i + vec3(1, 0, 1)), f.x), mix(hS(i + vec3(0, 1, 1)), hS(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec3 a = cameraPosition, b = uHero - a; float t = dot(vWp - a, b) / dot(b, b), tE = 1.0 - 0.32 / length(b); float r = uHoleR * (1.0 + uClear * 0.8) * ' + (mat.leafy ? '1.25' : '1.0') + ' , e = distance(vWp, a); if ((t > 0.0 && t < tE && length(vWp - (a + b * t)) < r) || e < ' + near + ' + 0.4 + uClear) { float n = nS(vWp * 9.0) * 0.7 + nS(vWp * 23.0) * 0.3; if ((t > 0.0 && t < tE && length(vWp - (a + b * t)) < r * (0.72 + 0.28 * n)) || e < ' + near + ' + 0.4 * n + uClear) discard; } }');   /* the opening has a torn edge that belongs to the thing itself, so it does not break up into dots */ }; return mat; };
-  M.hole = (x, y, z, r, clear = 0) => { HOLE.uHero.value.set(x, y, z); HOLE.uHoleR.value = r; HOLE.uClear.value = clear; };   /* clear: the camera stands in or behind something thick, so everything that much nearer to it goes as well */
+  M.hole = (x, y, z, r, clear = 0) => { HOLE.uHero.value.set(x, y, z); HOLE.uHoleR.value = r; HOLE.uClear.value = CLEAR.value = clear; };   /* clear: the camera stands in or behind something thick, so everything that much nearer to it goes as well */
 
   /* ---- pictures painted in code ---- */
   const canvas = (s, fn) => { const c = document.createElement('canvas'); c.width = c.height = s; fn(c.getContext('2d'), s); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
