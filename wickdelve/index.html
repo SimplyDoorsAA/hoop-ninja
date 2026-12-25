@@ -487,7 +487,7 @@ function step(dt) {
   if (P.tq > 0 && A.state === 'hand' && P.draw <= 0 && P.throw <= 0 && P.swing <= 0 && P.dash <= 0 && P.ouch <= 0.12) {   // the special move: the axes throw, the sword goes straight to its spin
     if (P.scool > 0) ; else if (gem.start()) ; else if (P.weapon === 'bow') { P.tq = 0; sfx(P.rod ? 'gather' : 'draw'); P.draw = 0.001; P.full = false; P.emote = null; P.queued = false; P.mark = pick(ARROW.range); }
     else if (P.weapon === 'axes') { P.tq = 0; P.gt = THROW.guard; P.throw = THROW.time; P.emote = null; P.queued = false; P.mark = pick(THROW.range + 0.5); }
-    else { P.tq = 0; cutNow(2); P.sup = P.power > 0; P.power = 0; P.scool = SPIN.wait; gem.plainCast('spin'); fx.ring(P.x, P.z, (P.sup ? 3 : 2.1) * gem.wide(), P.sup ? 0xffe08a : 0xffd9a0, 0.34, 0.5); if (P.sup) { fx.beam(P.x, P.z, 0.7, 0xffe08a, 0.5); fx.kick(P.x, 1.4, P.z, 0xffe08a, 30); } }
+    else { P.tq = 0; cutNow(2); P.sup = P.power > 0; P.power = 0; gem.plainCast('spin'); fx.ring(P.x, P.z, (P.sup ? 3 : 2.1) * gem.wide(), P.sup ? 0xffe08a : 0xffd9a0, 0.34, 0.5); if (P.sup) { fx.beam(P.x, P.z, 0.7, 0xffe08a, 0.5); fx.kick(P.x, 1.4, P.z, 0xffe08a, 30); } }
   }
   P.shot = Math.max(0, P.shot - dt);
   if (P.draw > 0) {   // drawing the bow: it looses when the button is let go
