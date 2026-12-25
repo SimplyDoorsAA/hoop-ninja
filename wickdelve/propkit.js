@@ -61,14 +61,14 @@ function* painting(ca, cb) {
 
 /* ---------- the one material. It opens a window when it stands between camera and hero, like the trees do,
    the lamp cannot burn it white from close by, and metal catches a little of the sky ---------- */
-export const HERO = { value: new T.Vector3(0, -99, 0) };
+export const HERO = { value: new T.Vector3(0, -99, 0) }, CLEAR = { value: 0 };   /* CLEAR: how far round the eye things open, when it stands in or behind something */
 export function stuff(o = {}) {
   const p = pictures(), m = new T.MeshStandardMaterial({ map: p.col, bumpMap: p.bump, bumpScale: 3.2, roughnessMap: p.bump, metalnessMap: p.bump, roughness: 1, metalness: 1, vertexColors: true, ...o });
   if (o.emissive !== undefined) m.emissiveMap = p.col;
-  m.customProgramCacheKey = () => 'prop1'; m.onBeforeCompile = sh => { sh.uniforms.uHero = HERO;
+  m.customProgramCacheKey = () => 'prop1'; m.onBeforeCompile = sh => { sh.uniforms.uHero = HERO; sh.uniforms.uClear = CLEAR;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 w4 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nw4 = instanceMatrix * w4;\n#endif\nvWp = (modelMatrix * w4).xyz; }');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#define LAMPCAP 0.42\n#include <common>\nvarying vec3 vWp; uniform vec3 uHero; float hP(vec3 p) { return fract(sin(dot(floor(p * 170.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec3 b = uHero - cameraPosition; float t = dot(vWp - cameraPosition, b) / dot(b, b), e = distance(vWp, cameraPosition), n = hP(vWp); if ((t > 0.0 && t < 1.0 - 0.4 / length(b) && length(vWp - cameraPosition - b * t) < 0.42 + 0.14 * n) || e < 0.5 + 0.25 * n) discard; }')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#define LAMPCAP 0.42\n#include <common>\nvarying vec3 vWp; uniform float uClear; uniform vec3 uHero; float hP(vec3 p) { return fract(sin(dot(floor(p * 170.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec3 b = uHero - cameraPosition; float t = dot(vWp - cameraPosition, b) / dot(b, b), e = distance(vWp, cameraPosition), n = hP(vWp); if ((t > 0.0 && t < 1.0 - 0.4 / length(b) && length(vWp - cameraPosition - b * t) < 0.42 + 0.14 * n + 0.12 * uClear) || e < 0.5 + 0.25 * n + uClear * (0.85 + 0.2 * n)) discard; }')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float s = max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g), q = s > 0.0001 ? 0.7 * (1.0 - exp(-s / 0.7)) / s : 1.0; reflectedLight.directSpecular *= q; }')
       .replace('#include <opaque_fragment>', '{ vec3 rf = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float sky = smoothstep(-0.15, 0.9, rf.y) * 0.5 + 0.22 * smoothstep(0.55, 0.9, sin(rf.x * 5.0 + rf.z * 3.0) * 0.5 + 0.5); outgoingLight += diffuseColor.rgb * metalnessFactor * sky * (1.0 - roughnessFactor * 0.8) * 0.55; }\n#include <opaque_fragment>'); };
   return m; }

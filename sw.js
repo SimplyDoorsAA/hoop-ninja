@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.27.0', HASH = '2e63689147';
+const RELEASE = '1.28.0', HASH = '6231ebeabf';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -56,7 +56,7 @@ const FILES = {
  "wickdelve/build.js": "d5dfe9bef785",
  "wickdelve/burrower-skin.js": "a69cd6945a47",
  "wickdelve/burrower.js": "7c7ad0dda384",
- "wickdelve/camera.js": "7fbabf216e37",
+ "wickdelve/camera.js": "b0b87d912b7e",
  "wickdelve/camp.js": "443fa9c1e8f3",
  "wickdelve/campset.js": "624149726657",
  "wickdelve/chests.js": "c44f5a87e4fa",
@@ -96,10 +96,10 @@ const FILES = {
  "wickdelve/hud.js": "82eba0473414",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "3d29bdda93cb",
+ "wickdelve/index.html": "1381c40feca4",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "140a67626461",
- "wickdelve/landmarks.js": "bec3da9da985",
+ "wickdelve/landmarks.js": "7fa59ba24281",
  "wickdelve/light.js": "0e0618c150d0",
  "wickdelve/manifest.webmanifest": "e49792057d8a",
  "wickdelve/marks.js": "66db4d42224d",
@@ -119,7 +119,7 @@ const FILES = {
  "wickdelve/pilgrim.js": "934d0dcbfa0a",
  "wickdelve/pilgrimboss.js": "963d9946fcef",
  "wickdelve/post.js": "e6dd2407c7ad",
- "wickdelve/propkit.js": "4261b2ef5b65",
+ "wickdelve/propkit.js": "db2211411ea0",
  "wickdelve/quests.js": "29386975e2d3",
  "wickdelve/quill-skin.js": "3e93cd99ed9f",
  "wickdelve/quill.js": "3ee1d5dba662",
@@ -159,7 +159,7 @@ const FILES = {
  "wickdelve/wardenboss.js": "2dce28a636fc",
  "wickdelve/warm.js": "e705488a868f",
  "wickdelve/weather.js": "fd41606ce7dd",
- "wickdelve/wilds.js": "534cf1d63020",
+ "wickdelve/wilds.js": "02ea91e44720",
  "wickdelve/wren-skin.js": "07886eb0e108",
  "wickdelve/wren.js": "b8c50442cd26"
 };

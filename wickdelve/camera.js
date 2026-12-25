@@ -17,7 +17,7 @@ export const DIALS = {
   swing: ['Swings round behind you', 0, 3, 0.1, 0.7, 0.7, v => (v ? v.toFixed(1) : 'never')],
   turn: ['Finger and stick turning', 0.3, 2.5, 0.1, 1, 1, times]
 };
-const SWITCH = { left: false, flip: false };   /* over the left shoulder; up and down the other way round */
+const SWITCH = { left: false, flip: false, hold: true };   /* hold: the camera is locked, nothing but the player changes its distance or tilt. over the left shoulder; up and down the other way round */
 /* the first camera's sliders: [smallest, largest, normal, normal upright]. Its numbers were set against another normal view, so they are kept apart and only read */
 const OLD = { dist: [2, 9, 4.2, 6.6], height: [1, 5, 2.7, 3.3], side: [0, 1.8, 0.62, 0.35], tilt: [-20, 12, 0, 0], zoom: [35, 85, 54, 54], boss: [0, 6, 2.6, 2.6], follow: [3, 20, 10, 10], swing: [0, 3, 0.9, 0.9], turn: [0.3, 2.5, 1, 1] }, OLDSW = ['left', 'swap'];
 /* the first camera stood `height` up and `dist` back and looked at a spot three metres ahead of the hero: the same picture on the new arm */
@@ -58,16 +58,16 @@ export function makeCam({ get, set, el, say }) {
   const C = { view: () => view }, fit = () => { view = full(now); }; fit();
   const put = (k, v) => { const w = way(), d = DIALS[k]; if (d) v = clamp(Math.round((v - d[1]) / d[3]) * d[3] + d[1], d[1], d[2]), v = +v.toFixed(3); if (v === (d ? normal(k) : SWITCH[k])) delete now.v2[w][k]; else now.v2[w][k] = v; fit(); paint(); };
   /* a whole view at once: what it does not name goes back to normal, but how the camera handles (turning, following, which shoulder) stays as the player set it, unless the view brings its own */
-  const lay = o => { const w = way(), from = now.v2[w]; now.v2[w] = {}; for (const k of ['left', 'flip', 'boss', 'crowd', 'follow', 'swing', 'turn']) if (from[k] !== undefined && o[k] === undefined) now.v2[w][k] = from[k]; other = null; fit(); for (const k of Object.keys(o)) put(k, o[k]); paint(); };
+  const lay = o => { const w = way(), from = now.v2[w]; now.v2[w] = {}; for (const k of ['left', 'flip', 'boss', 'crowd', 'follow', 'swing', 'turn', 'hold']) if (from[k] !== undefined && o[k] === undefined) now.v2[w][k] = from[k]; other = null; fit(); for (const k of Object.keys(o)) put(k, o[k]); paint(); };
   const mine = () => Object.keys(now[way()]).length > 0;   /* numbers kept with the first camera */
   const same = () => JSON.stringify(full(now)) === JSON.stringify(full(cleanCam(get())));
-  C.text = () => { const w = way(), v = full(now); return `Wickdelve camera 2, ${w === 'at' ? 'sideways' : 'upright'} screen ${innerWidth}x${innerHeight}: ` + Object.keys(DIALS).map(k => `${k} ${v[k]}`).join(', ') + `, shoulder ${v.left ? 'left' : 'right'}, up and down ${v.flip ? 'flipped' : 'normal'}`; };
+  C.text = () => { const w = way(), v = full(now); return `Wickdelve camera 2, ${w === 'at' ? 'sideways' : 'upright'} screen ${innerWidth}x${innerHeight}: ` + Object.keys(DIALS).map(k => `${k} ${v[k]}`).join(', ') + `, shoulder ${v.left ? 'left' : 'right'}, up and down ${v.flip ? 'flipped' : 'normal'}, lock camera ${v.hold ? 'on' : 'off'}`; };
   const btn = (text, fn, cls = '') => { const b = el('button', { type: 'button', textContent: text, className: cls }); 
     /* a finger works a button on lifting, even while another finger holds the move stick (a browser gives only the first finger a click); a finger that slid was scrolling */
     let at = null, done = -1e9; b.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') at = [e.pointerId, e.clientX, e.clientY]; });
     b.addEventListener('pointerup', e => { if (at && at[0] === e.pointerId && !b.disabled && Math.hypot(e.clientX - at[1], e.clientY - at[2]) < 12) { done = performance.now(); fn(b); } at = null; }); b.addEventListener('pointercancel', () => { at = null; });
     b.addEventListener('click', e => { if (e.detail && performance.now() - done < 600) return; fn(b); if (e.detail) b.blur(); }); return b; };
-  let keepB, flipB, sideB, swapB, note, out, solo, listEl, sizeB, oldB;
+  let keepB, flipB, sideB, swapB, holdB, note, out, solo, listEl, sizeB, oldB;
   function build() {
     const list = el('div', { className: 'list' }); dials = {};
     list.append(el('div', { className: 'row views' }, Object.keys(VIEWS).map(n => btn(n, () => { const w = way(), v = VIEWS[n]; lay(v ? { dist: normal('dist') * v[0], pitch: normal('pitch') + v[1], height: normal('height') + v[2] } : (({ dist, height, pitch, side, zoom }) => ({ dist, height, pitch, side, zoom }))(fromOld({}, w))); note.textContent = v ? '' : 'The view of the first camera, on the new arm.'; }))));
@@ -76,19 +76,21 @@ export function makeCam({ get, set, el, say }) {
       r.addEventListener('input', () => { pickAt = Object.keys(DIALS).indexOf(k); put(k, +r.value); }); r.addEventListener('pointerup', () => r.blur());
       const step = s => { pickAt = Object.keys(DIALS).indexOf(k); put(k, view[k] + s * d[3] * (d[2] - d[1] > 30 * d[3] ? 2 : 1)); }, less = btn('−', () => step(-1)), more = btn('+', () => step(1)); less.setAttribute('aria-label', d[0] + ': less'); more.setAttribute('aria-label', d[0] + ': more');
       const lab = el('label', {}, [el('span', { textContent: d[0] }), o]); const row = el('div', { className: 'dial' }, [lab, less, r, more]); dials[k] = { r, o, row }; list.append(row); }
+    holdB = btn('', () => { const on = !view.hold, k = cleanCam(get()); for (const c of [now, k]) for (const w of ['at', 'atP']) if (on) delete c.v2[w].hold; else c.v2[w].hold = false; fit(); if (!other) set(k); note.textContent = view.hold ? 'Locked: only you change the distance.' : 'Free: it steps back for guardians and gives a little against walls.'; paint(); });
     solo = el('div', { className: 'solo' }); listEl = list;
     sideB = btn('', () => put('left', !view.left)); swapB = btn('', () => put('flip', !view.flip)); list.append(el('div', { className: 'row' }, [sideB, swapB]));
     list.append(el('div', { className: 'row' }, [btn('Back to normal', () => { now.v2[way()] = {}; other = null; note.textContent = ''; fit(); paint(); }), btn('Copy my numbers', () => copy())]));
     out = el('textarea', { readOnly: true, hidden: true }); out.setAttribute('aria-label', 'Your camera numbers'); note = el('p'); note.setAttribute('role', 'status'); list.append(note, out);
     keepB = btn('Keep this view', () => { set(cleanCam(now)); other = null; note.textContent = 'Kept. It stays like this until you change it.'; paint(); say('This camera view is kept.'); }, 'main'); flipB = btn('', () => { if (other) { now = other; other = null; } else { other = cleanCam(now); now = cleanCam(get()); } fit(); paint(); });
-    box = el('div', { id: 'campan' }, [el('div', { className: 'head' }, [el('h2', { textContent: 'Camera' }), sizeB = btn('', () => shape(!one)), btn('Close', () => C.toggle(false))]), solo, el('div', { className: 'row nav' }, [btn('Previous', () => go(-1)), btn('Next', () => go(1))]), el('div', { className: 'row' }, [keepB, flipB]), list]); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Camera sliders'); box.hidden = true;
+    box = el('div', { id: 'campan' }, [el('div', { className: 'head' }, [el('h2', { textContent: 'Camera' }), sizeB = btn('', () => shape(!one)), btn('Close', () => C.toggle(false))]), solo, el('div', { className: 'row nav' }, [btn('Previous', () => go(-1)), btn('Next', () => go(1))]), el('div', { className: 'row' }, [holdB]), el('div', { className: 'row' }, [keepB, flipB]), list]); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Camera sliders'); box.hidden = true;
     box.addEventListener('keydown', e => { if (e.target.matches('input') && /^(Arrow|Home|End|Page)/.test(e.key)) e.stopPropagation(); });   /* arrows on a slider move the slider, not the hero */
     document.body.append(box);
   }
   /* on a phone one slider shows at a time, so the fight stays in sight; the rest are one tap away */
   let one = null; const go = d => { const n = Object.keys(DIALS).length; pickAt = (pickAt + d + n) % n; shape(one); };
   function shape(v) { one = v; box.classList.toggle('one', one); sizeB.textContent = one ? 'All' : 'One'; sizeB.setAttribute('aria-label', one ? 'Show all sliders' : 'Show one slider at a time'); Object.values(dials).forEach((q, i) => { if (one && i === pickAt) solo.replaceChildren(q.row); }); Object.values(dials).forEach((q, i) => { if (!(one && i === pickAt)) sideB.parentNode.before(q.row); }); paint(); }
-  function paint() { if (!box) return; const keys = Object.keys(DIALS); keys.forEach((k, i) => { const q = dials[k]; q.r.value = view[k]; q.o.textContent = DIALS[k][6](view[k]); q.row.classList.toggle('on', C.pad && i === pickAt); });
+  function paint() { if (!box) return; const keys = Object.keys(DIALS); keys.forEach((k, i) => { const q = dials[k]; q.r.value = view[k]; q.o.textContent = DIALS[k][6](view[k]); q.row.classList.toggle('on', C.pad && i === pickAt); const rest = view.hold && (k === 'boss' || k === 'crowd'); q.row.inert = rest; q.row.style.opacity = rest ? 0.4 : ''; });
+    holdB.textContent = `Lock camera: ${view.hold ? 'on' : 'off'}${C.pad ? ' (left shoulder button)' : ''}`; holdB.setAttribute('aria-pressed', String(view.hold)); holdB.classList.toggle('main', view.hold);
     sideB.textContent = `Shoulder: ${view.left ? 'left' : 'right'}`; swapB.textContent = `Up and down: ${view.flip ? 'flipped' : 'normal'}`; oldB.parentNode.hidden = !mine(); const s = same(); keepB.disabled = s; keepB.textContent = s ? 'View kept' : 'Keep this view'; flipB.textContent = other ? 'Show my new view' : 'Compare with kept'; flipB.disabled = s && !other; for (const q of [listEl, solo]) { q.inert = !!other; q.style.opacity = other ? 0.4 : ''; }   /* while the kept view is shown, the sliders rest, so the new view is never lost */ if (!out.hidden) out.value = C.text(); }
   function copy() { const t = C.text(); out.hidden = false; out.value = t; const done = ok => { note.textContent = ok ? 'Copied. Paste it into our chat.' : 'Hold a finger on the numbers below to copy them, or send a screenshot.'; };
     const old = () => { try { out.focus(); out.select(); out.setSelectionRange(0, t.length); const ok = document.execCommand('copy'); out.blur(); return ok; } catch (e) { return false; } };
@@ -97,6 +99,7 @@ export function makeCam({ get, set, el, say }) {
   C.toggle = on => { if (!box) build(); box.hidden = on === undefined ? !box.hidden : !on; C.pad = false; if (box.hidden) { if (other) { now = other; other = null; fit(); } } else shape(one === null ? innerWidth < 600 || innerHeight < 480 : one); const b = document.getElementById('view'); if (b) b.setAttribute('aria-expanded', String(!box.hidden)); paint(); };
   /* a controller: up and down pick a slider, left and right move it. Held down, it repeats */
   C.keep = () => { if (!keepB.disabled) keepB.click(); };
+  C.hold = () => { holdB.click(); say(`Lock camera: ${view.hold ? 'on' : 'off'}`); };
   let viewN = 0; C.next = () => { const l = [...box.querySelectorAll('.views button')]; viewN = (viewN + 1) % l.length; l[viewN].click(); note.textContent = l[viewN].textContent + '. The top button keeps this view.'; say(l[viewN].textContent + ' view. The top button keeps it.'); };
   C.steer = (dx, dy, t) => { if (other) return; const d = dx ? (dx > 0 ? 'r' : 'l') : dy ? (dy > 0 ? 'd' : 'u') : 0; if (!d) { dirWas = 0; return; } if (d === dirWas && t < dirAt) return; dirAt = t + (d === dirWas ? 70 : 350); dirWas = d; C.pad = true; const keys = Object.keys(DIALS); if (dy) { go(dy); dials[keys[pickAt]].row.scrollIntoView({ block: 'nearest' }); } else { const k = keys[pickAt]; put(k, view[k] + dx * DIALS[k][3]); } };
   C.reload = () => { now = cleanCam(get()); other = null; fit(); paint(); };
