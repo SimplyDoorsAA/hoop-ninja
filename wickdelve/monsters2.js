@@ -171,6 +171,7 @@ export class Moth extends Mob {
     this.L = this.lane(0xfff0b0); this.eyeC = new T.Color(1, 1, 1); if (!own) { this.wants = SKINS.moth; this.reskin(); }
   }
   fit(H, B) { strip(this); for (const n of ['torso', 'head', 'tail', 'legs']) place(this[n], H, n); place(this.jaw, H, 'jaw', 'head'); this.wings.forEach((o, i) => place(o, H, 'wing' + 'LR'[i])); wear(this, B, { torso: this.torso, head: this.head, jaw: this.jaw, tail: this.tail, legs: this.legs, wingL: this.wings[0], wingR: this.wings[1] }, this.eyeB ? this.eyeB.color : this.eyeC); }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.eyeC.setScalar(1); }
   gone() { super.gone(); this.L.visible = false; }
   hurt() { if (this.state === 'ready') { this.set('fly', 0); this.cd = 1; } }   // a hit knocks it out of its dive
   step(dt, w) {
@@ -335,7 +336,7 @@ export class Puffcap extends Mob {
     if (s === 'die') { const a = soft((this.st0 - this.st) / 0.6); open = 1.1 * a; pitch = -0.1 * a; roll = 0.16 * a; nod = 0.2 * a; eye = 1 - 0.7 * a; rate = 26; }
     if (this.reel > 0 && s === 'walk') { pitch = -0.16; open = 0.7; nod = 0.12; }
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; const Y = e('y', y, rate); this.bod.position.y = Y + Math.abs(Math.cos(w)) * 0.025 * go; const sq = e('sy', sy, rate); this.bod.scale.set(2 - sq, sq, 2 - sq);
-    this.trunk.rotation.set(e('pitch', pitch, rate), Math.sin(w) * 0.09 * go, e('roll', roll, rate)); const shut = clamp(1 - e('open', open, s === 'wind' ? 18 : 12), -0.12, 1); if (this.jaw) this.jaw.position.y = this.jaw.home.y + shut * 0.14; else this.maw.morphTargetInfluences[0] = shut;
+    this.trunk.rotation.set(e('pitch', pitch, rate), Math.sin(w) * 0.09 * go, e('roll', roll, rate)); const shut = clamp(1 - e('open', open, s === 'wind' ? 18 : 12), -0.12, 1); if (this.jaw) this.jaw.position.y = this.jaw.home.y + (shut > 0 ? 0.24 : 0.6) * shut, this.jaw.rotation.x = 0.4 * (1 - Math.max(0, shut)); else this.maw.morphTargetInfluences[0] = shut;
     const k = e('cap', cap, rate); this.cap.scale.set(k, 2 - k, k); this.cap.rotation.set(e('nod', nod, 9), 0, e('sway', sway, 7)); this.eyeB.color.setScalar(e('eye', eye, 12));
     this.legs.forEach((o, i) => { const f = i ? -1 : 1, ph = Math.sin(w) * f; o.rotation.x = -Math.cos(w) * f * 0.42 * go; o.position.y = o.home.y + Y + Math.max(0, ph) * 0.07 * go; });
     const last = s === 'die' && !this.done; this.showDisc(this.ring, s === 'wind' || last, this.x, this.z, PUFF.reach, last ? (this.st0 - this.st) / PUFF.last : q);
@@ -363,7 +364,7 @@ export class FuseTick extends Mob {
   fit(H, B) {   /* the ember stays; the fuse is part of the skin now, and is cut off where it has burnt to */
     strip(this, o => o === this.tip); const joint = (n, up = this.bod, on) => { const o = new T.Group(); up.add(o); return place(o, H, n, on); }, real = { body: this.bod }; this.sac = real.sac = joint('sac'); this.head = real.head = joint('head'); this.jaws = ['L', 'R'].map(e => (real['mand' + e] = joint('mand' + e, this.head, 'head')));
     this.legs = this.legs.map((old, i) => { const n = 'leg' + (i >> 1) + 'LR'[i & 1], o = real[n] = joint(n); o.rotation.order = 'YXZ'; o.sd = old.sd; o.ph = old.ph; return o; }); this.rope = real.rope = joint('rope'); this.rope.add(this.tip); this.ropeY = H.piv.rope[1]; this.sacY = H.piv.sac[1]; this.path = H.fuse.map(p => new T.Vector3(...p).sub(_v.fromArray(H.piv.rope)));
-    wear(this, B, real, this.eyeB.color); patch(this, B, 'sac', this.sac, this.crack);
+    wear(this, B, real, this.eyeB.color); patch(this, B, 'sac', this.sac, this.crack); this.crack.uniforms.d.value = 0.1;
   }
   gone() { super.gone(); this.ring.visible = false; }
   step(dt, w) {
