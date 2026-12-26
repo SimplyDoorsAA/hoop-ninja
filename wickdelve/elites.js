@@ -1,6 +1,7 @@
 /* Wickdelve elites: every regular monster has a stronger form with its own element, its own look and one attack of its own.
    ELITES and MODS are the table of what there is; makeElites() runs their attacks, the marks they leave on the ground, and how they look.
    Colour of the warning = the element you are about to be hit with. Breaking an elite's footing breaks its attack. */
+import { makeGroundFx } from './groundfx.js';
 export const ELITES = {
   mud: ['cold', 'Frostgrave Ghoul', 'a line of ice bursts out of the ground toward you'], moth: ['light', 'Stormshroud Moth', 'three lightning strikes chase your steps'],
   frog: ['chaos', 'Venomfen Stalker', 'three poison arrows in a fan, each leaving a pool'], puff: ['chaos', 'Plaguebloom Sporemaw', 'spits spore pods that burst into lasting clouds'],
@@ -17,7 +18,7 @@ export function makeElites(o) {
   const calmOn = () => still(), HEX = k => TYPES[k].hex, VEIN = { cold: 0x3aa4e0, fire: 0xff5a14, light: 0x7a5cff, chaos: 0x86cc22, phys: 0xb5381c };
 
   /* ===== what is drawn: all of it pooled, nothing is made during a fight ===== */
-  /* marks on the ground: a warning circle (0), a warning strip (1), or a lasting pool (2) */
+  /* marks on the ground: a warning circle (0) or a warning strip (1). What stays and burns is in groundfx.js */
   const quad = new T.PlaneGeometry(2, 2); quad.rotateX(-Math.PI / 2);
   const GV = 'varying vec2 u; void main() { u = vec2(position.x, -position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', NOISE = `
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -25,13 +26,7 @@ float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   const GF = `uniform vec3 c; uniform float t, k, fill, mode, el, big; varying vec2 u;${NOISE}
 void main() { float a = 0.0, r = length(u); vec3 q = c; vec2 w = u * big;
   if (mode < 0.5) { if (r > 1.0) discard; float rim = smoothstep(0.9, 0.95, r) * smoothstep(1.0, 0.98, r), crack = smoothstep(0.07, 0.0, abs(n2(w * 3.0 + el * 7.0) - 0.5)), on = step(r, fill); a = rim + 0.1 + on * (0.2 + 0.4 * crack) + smoothstep(0.05, 0.0, abs(r - fill)) * 0.6; q = mix(c, vec3(1.0), rim * 0.25); }
-  else if (mode < 1.5) { float x = abs(u.x), y = u.y * 0.5 + 0.5, rim = smoothstep(0.78, 0.88, x) * smoothstep(1.0, 0.95, x), on = step(y, fill); a = rim * 0.95 + 0.1 + on * 0.3 + smoothstep(0.03, 0.0, abs(y - fill)) * 0.6; a *= smoothstep(1.0, 0.97, y); }
-  else { float edge = 1.0 - smoothstep(0.62, 0.98, r + (n2(w * 2.2 + el * 9.0) - 0.5) * 0.42), n = n2(w * 2.6 + vec2(0.0, t * 0.7)), m = n2(w * 5.5 - vec2(t * 0.9, t * 0.3));
-    if (el < 0.5) { a = edge * 0.6; q = c * (0.4 + 0.6 * n); }
-    else if (el < 1.5) { float f = smoothstep(0.32, 0.85, n * 0.6 + m * 0.6); q = mix(vec3(0.5, 0.04, 0.0), mix(vec3(1.0, 0.28, 0.03), vec3(1.0, 0.8, 0.3), smoothstep(0.55, 1.0, f)), f) * 1.3; a = edge * (0.45 + 0.55 * f); }
-    else if (el < 2.5) { float v = smoothstep(0.09, 0.0, abs(n2(w * 3.2 + 4.0) - 0.5)); q = mix(c * 0.45, vec3(0.9, 0.98, 1.0), v); a = edge * (0.42 + 0.5 * v); }
-    else if (el < 3.5) { float v = smoothstep(0.06, 0.0, abs(n2(w * 3.0 + floor(t * 11.0) * 3.7) - 0.5)); q = mix(c * 0.4, vec3(1.0), v); a = edge * (0.18 + 0.8 * v); }
-    else { float b = smoothstep(0.62, 0.7, m) * smoothstep(0.86, 0.72, m); q = mix(c * vec3(0.18, 0.3, 0.12), c * 0.9, n * 0.55 + b * 0.8); a = edge * (0.6 + 0.3 * b); } }
+  else { float x = abs(u.x), y = u.y * 0.5 + 0.5, rim = smoothstep(0.78, 0.88, x) * smoothstep(1.0, 0.95, x), on = step(y, fill); a = rim * 0.95 + 0.1 + on * 0.3 + smoothstep(0.03, 0.0, abs(y - fill)) * 0.6; a *= smoothstep(1.0, 0.97, y); }
   gl_FragColor = vec4(q, clamp(a, 0.0, 1.0) * k);
   #include <colorspace_fragment>
 }`;
@@ -62,14 +57,14 @@ void main() { float n = n2(vec2(u.x * 9.0, u.y * 3.0 - t * 5.0)) * 0.6 + n2(vec2
   const drop = f => { if (f) { f.on = false; f.g.visible = false; } };
 
   /* ===== what is on the ground or in the air, and what it does ===== */
-  let haz = [], stingT = 0; const gone = h => { h.dead = true; if (h.mk) { h.mk.visible = false; h.mk = null; } if (h.f) { drop(h.f); h.f = null; } };
+  let haz = []; const gone = h => { h.dead = true; if (h.mk) { h.mk.visible = false; h.mk = null; } if (h.f) { drop(h.f); h.f = null; } };
   const lay = (h, mode, sx, sz) => { const mk = marks.find(q => !q.visible); if (mk) { const U = mk.material.uniforms; mk.visible = true; mk.position.x = h.x; mk.position.z = h.z; mk.rotation.y = h.a || 0; mk.scale.set(sx, 1, sz); U.c.value.set(HEX(h.type)); U.mode.value = mode; U.el.value = KEYS.indexOf(h.type); U.big.value = Math.max(sx, sz); U.fill.value = 0; U.k.value = 1; h.mk = mk; } haz.push(h); return h; };
   /* a circle that warns for a while and then goes off */
   W.blast = (m, x, z, rad, wait, type, dmg, more = {}) => lay({ what: 'blast', m, x, z, rad, t: wait, wait, type, dmg, ...more }, 0, rad, rad);
   /* a strip from a point, warned in the same way */
   W.strip = (m, x, z, a, long, wide, wait, type, dmg, more = {}) => lay({ what: 'strip', m, x: x + Math.sin(a) * long / 2, z: z + Math.cos(a) * long / 2, ox: x, oz: z, a: a + Math.PI, long, wide, fa: a, t: wait, wait, type, dmg, ...more }, 1, wide, long / 2);
   /* a pool that stays a while and stings whoever stands in it */
-  W.pool = (m, x, z, rad, life, type, dmg = DMG.pool) => { const old = haz.filter(h => h.what === 'pool' && !h.dead); if (old.length > 17) gone(old[0]); return lay({ what: 'pool', m, x, z, rad, t: life, life, type, dmg }, 2, rad * 1.12, rad * 1.12); };
+  const ground = W.ground = makeGroundFx({ ...o, W }); W.pool = (m, x, z, rad, life, type, dmg = DMG.pool) => ground.foe(m, x, z, rad * 1.05, life, type, dmg);
   W.nova = (m, x, z, max, speed, type, dmg) => { const h = { what: 'nova', m, x, z, rad: 0.6, max, speed, type, dmg, t: 9 }; haz.push(h); const r = novas.find(q => !q.visible); if (r) { r.visible = true; r.material.uniforms.c.value.set(HEX(type)); h.ring = r; } return h; };
   const novaG = new T.CylinderGeometry(1, 1, 1, 64, 1, true).translate(0, 0.5, 0), novas = [0, 1, 2, 3].map(() => { const q = new T.Mesh(novaG, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { c: { value: new T.Color() }, t: { value: 0 }, k: { value: 1 } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform vec3 c; uniform float t, k; varying vec2 u;${NOISE}
 void main() { float n = n2(vec2(u.x * 60.0, u.y * 2.0 - t * 3.0)), top = 0.35 + 0.6 * n, a = smoothstep(top, top - 0.3, u.y) * (0.35 + 0.65 * (1.0 - u.y)); gl_FragColor = vec4(mix(c, vec3(1.0), 0.5 * smoothstep(0.35, 0.0, u.y)), a * k);
@@ -83,18 +78,16 @@ void main() { float n = n2(vec2(u.x * 60.0, u.y * 2.0 - t * 3.0)), top = 0.35 + 
     else if (type === 'fire') { W.plume(x, z, rad * 0.9, 2.4 + rad * 0.5, c, 0.7); fx.flash(x, 0.7, z, 0xffc070, rad * 2.4, 0.22); fx.ring(x, z, rad, c, 0.35); fx.scorch(x, z, rad * 0.7); spark(x, 0.6, z, 0, 0, calmOn() ? 6 : 16, c); sfx('blaze', 0, { x, z }); }
     else if (type === 'chaos') { W.plume(x, z, rad * 0.8, 1.5, c, 0.7); fx.ring(x, z, rad, c, 0.35); spark(x, 0.5, z, 0, 0, calmOn() ? 5 : 12, c); sfx('rot', 0, { x, z }); }
     else { W.spires(x, z, rad * 0.85, Math.round(5 + rad * 2), 'phys', 0.6, 0.45 + rad * 0.3); world.puff(x, z, 0, 0, 5); fx.ring(x, z, rad, 0xe2c8a0, 0.3); sfx('slam', 0, { x, z }); } };
-  const tickHaz = dt => { stingT -= dt; let stung = null;
+  const tickHaz = dt => { ground.tick(dt);
     for (const h of haz) { if (h.dead) continue; h.t -= dt; const U = h.mk && h.mk.material.uniforms; if (U) U.t.value += dt;
       if (h.what === 'blast') { if (U) U.fill.value = clamp(1 - h.t / h.wait, 0, 1); if (h.f) { const q = clamp(1 - h.t / h.wait, 0, 1), g = h.f.g; if (h.shape === 'rock') { const k = clamp((q - 0.45) / 0.55, 0, 1); g.position.set(h.x, 9 - 8.7 * k * k, h.z); g.visible = k > 0; g.rotation.x += dt * 5; g.rotation.z += dt * 3; } else { g.position.set(h.fx + (h.x - h.fx) * q, 1.2 + 9 * q * (1 - q) - 1.05 * q, h.fz + (h.z - h.fz) * q); g.rotation.x += dt * 8; if (!calmOn() && Math.random() < 0.5) world.trail(g.position.x, g.position.y, g.position.z, HEX(h.type)); } }
         if (h.show) { if (h.t < -3) gone(h); } else if (h.t <= 0) { boom(h); if (away(h, 0.15) < h.rad) hurt(h, h.dmg, h.x, h.z, 6); gone(h); if (h.pool) W.pool(h.m, h.x, h.z, h.rad * 0.95, h.pool, h.type); if (h.then) h.then(h); } }
       else if (h.what === 'strip') { if (U) U.fill.value = clamp(1 - h.t / h.wait, 0, 1); if (h.show) { if (h.t < -3) gone(h); } else if (h.t <= 0) { const n = Math.round(h.long / 0.42); for (let i = 1; i <= n; i++) { const d = h.long * i / n; W.spires(h.ox + Math.sin(h.fa) * d, h.oz + Math.cos(h.fa) * d, h.wide * 0.6, 1, h.type, 0.7, 0.7 + 0.35 * i / n); } const dx = P.x - h.ox, dz = P.z - h.oz, al = dx * Math.sin(h.fa) + dz * Math.cos(h.fa), sd = Math.abs(dx * Math.cos(h.fa) - dz * Math.sin(h.fa)); if (al > 0 && al < h.long + 0.2 && sd < h.wide + 0.15) hurt(h, h.dmg, h.ox, h.oz, 6); gone(h); } }
-      else if (h.what === 'pool') { if (U) { U.k.value = clamp(Math.min(h.t / 0.7, (h.life - h.t) / 0.25), 0, 1); U.fill.value = 1; } if (!calmOn() && h.type === 'fire' && Math.random() < 0.1) world.trail(h.x + rnd(-0.7, 0.7) * h.rad, rnd(0.1, 0.5), h.z + rnd(-0.7, 0.7) * h.rad, HEX('fire')); if (h.t <= 0) gone(h); else if (h.t > 0.35 && h.life - h.t > 0.3 && away(h, 0) < h.rad * 0.86) stung = h; }
       else if (h.what === 'nova') { h.rad += h.speed * dt; const r = h.ring; if (r) { r.position.set(h.x, 0.02, h.z); r.scale.set(h.rad, 1.15, h.rad); r.material.uniforms.t.value += dt; r.material.uniforms.k.value = clamp((h.max - h.rad) / 1.2, 0, 1) * 0.95; } if (!h.hit && Math.abs(away(h, h.rad)) < 0.32 && h.rad < h.max - 0.4) { if (hurt(h, h.dmg, h.x, h.z, 4) || P.dodge > 0) h.hit = true; } if (h.rad >= h.max) { if (r) r.visible = false; h.dead = true; } }
       else if (h.what === 'shot') { const f = h.f; if (h.home) { h.a += clamp(turnTo(Math.atan2(P.x - h.x, P.z - h.z), h.a), -h.home * dt, h.home * dt); if (!calmOn() && Math.random() < 0.22) W.arc(h.x, h.y, h.z, h.x + rnd(-0.8, 0.8), rnd(0, 1.5), h.z + rnd(-0.8, 0.8), HEX(h.type), 0.03, 0.12); } if (h.wait > 0) h.wait -= dt; const st = h.wait > 0 ? 0 : h.speed * dt; h.x += Math.sin(h.a) * st; h.z += Math.cos(h.a) * st; h.went = (h.went || 0) + st; if (f) { f.g.position.set(h.x, h.y, h.z); f.g.rotation.y = h.a; if (h.home) f.core.scale.setScalar(h.size0 * (1 + 0.15 * Math.sin(EL.clock.value * 23))); } if (!h.home && !calmOn()) world.trail(h.x, h.y, h.z, HEX(h.type));
         const wall = world.blocked(h.x, h.z, 0.06), hit = !(h.wait > 0) && away(h, 0) < (h.reach || 0.32); if (wall || hit || h.t <= 0) { if (h.end) h.end(h, wall, hit); else if (hit) hurt(h, h.dmg, h.x - Math.sin(h.a), h.z - Math.cos(h.a), 3); gone(h); } } }
-    if (stung && stingT <= 0) { stingT = 0.5; EL.sting(stung.m, stung.dmg, stung.type); }
     if (haz.some(h => h.dead)) haz = haz.filter(h => !h.dead); };
-  const cancel = (m, all) => { for (const h of haz) if (h.m === m && !h.dead) { if (h.what === 'pool') { if (all) h.t = Math.min(h.t, 0.7); } else if (all || ((h.what === 'blast' || h.what === 'strip') && !h.keep)) { if (h.ring) h.ring.visible = false; gone(h); } } };   /* broken off: only what it was still gathering. Dead: everything of its own */
+  const cancel = (m, all) => { if (all) ground.forget(m); for (const h of haz) if (h.m === m && !h.dead) { if (all || ((h.what === 'blast' || h.what === 'strip') && !h.keep)) { if (h.ring) h.ring.visible = false; gone(h); } } };   /* broken off: only what it was still gathering. Dead: everything of its own */
 
   /* ===== the attacks ===== */
   const open = (x, z) => !world.blocked(x, z, 0.3), hidden = m => { m.E.hide = 0.6; };
@@ -143,7 +136,7 @@ void main() { float n = n2(vec2(u.x * 60.0, u.y * 2.0 - t * 3.0)), top = 0.35 + 
   W.modNames = m => (m.E.mods ? [...m.E.mods].map(k => MODS[k]) : []);
   W.reset = m => { const E = m.E; E.type = E.title = E.mods = E.cast = E.leap = null; E.mark = false; E.heat = E.hide = E.up = E.again = E.dives = E.calmT = 0; E.fx = E.fz = undefined; E.U.uElV.value = 0; if (E.grown) for (const g of E.grown) g.visible = false; if (m.bars && m.bars[1]) m.bars[1].material.color.set(0xe2603c); };
   W.fell = m => { const E = m.E; W.after(m); cancel(m, true); E.again = 0; if (E.mods && E.mods.has('swell')) W.blast(m, m.x, m.z, 2.1, 1.15, EL.typeOf(m), DMG.swell, { keep: true }); if (E.type) { const c = HEX(E.type); fx.ring(m.x, m.z, 3.2, c, 0.55); fx.flash(m.x, 1, m.z, c, 3, 0.25); fx.wisp(m.x, 0.8, m.z, 5, c); } };
-  W.clear = () => { tip = null; for (const h of haz) { if (h.ring) h.ring.visible = false; gone(h); } haz = []; for (const p of plumes) { p.t = 0; p.q.visible = false; } for (const a of arcs) a.t = 0; for (const s of SP) if (s.t > 0) s.t = 0.001; for (const n of novas) n.visible = false; };
+  W.clear = won => { tip = null; ground.clear(false, won); for (const h of haz) { if (h.ring) h.ring.visible = false; gone(h); } haz = []; for (const p of plumes) { p.t = 0; p.q.visible = false; } for (const a of arcs) a.t = 0; for (const s of SP) if (s.t > 0) s.t = 0.001; for (const n of novas) n.visible = false; };
 
   /* ===== how an elite looks: its element grows out of its own hide ===== */
   const GM = { cold: { color: 0x8fcdf0, roughness: 0.14, emissive: 0x145a90, emissiveIntensity: 0.5 }, pipe: { color: 0x3f8f98, roughness: 0.18, emissive: 0x0e8f86, emissiveIntensity: 0.5 }, fire: { color: 0x2a1610, roughness: 0.5, emissive: 0xff5a14, emissiveIntensity: 1 }, light: { color: 0x9a8cf0, roughness: 0.2, metalness: 0.3, emissive: 0x5a3cff, emissiveIntensity: 0.9 }, chaos: { color: 0x5a7a2a, roughness: 0.3, emissive: 0x6fae1a, emissiveIntensity: 0.5 }, phys: { color: 0x6a625c, roughness: 0.32, metalness: 0.8, emissive: 0x2a1008, emissiveIntensity: 0.5 } }, mats = {}, grows = {};
@@ -166,7 +159,7 @@ void main() { float n = n2(vec2(u.x * 60.0, u.y * 2.0 - t * 3.0)), top = 0.35 + 
 
   let mote = 0;
   W.pose = (dt, cam) => { let any = false; for (let i = 0; i < NS; i++) { const s = SP[i]; if (s.t <= 0) continue; any = true; s.t -= dt; const u = s.life - s.t, k = s.t <= 0 ? 0 : Math.min(1, u / 0.07) * Math.min(1, s.t / 0.22); dm.position.set(s.x, k ? -0.06 : -60, s.z); dm.rotation.set(s.rx, s.ry, s.rz, 'XZY'); dm.scale.set(s.w * (0.4 + 0.6 * k) + 0.001, Math.max(0.001, s.h * k), s.w * (0.4 + 0.6 * k) + 0.001); dm.updateMatrix(); sp.setMatrixAt(i, dm.matrix); } if (any) sp.instanceMatrix.needsUpdate = true;
-    for (const p of plumes) if (p.t > 0) { p.t -= dt; const q = 1 - Math.max(0, p.t) / p.life, U = p.q.material.uniforms; U.t.value += dt; U.k.value = (q < 0.15 ? q / 0.15 : 1 - (q - 0.15) / 0.85) * (calmOn() ? 0.5 : 1); if (p.t <= 0) p.q.visible = false; } if (cam) drawArcs(dt, cam);
+    for (const p of plumes) if (p.t > 0) { p.t -= dt; const q = 1 - Math.max(0, p.t) / p.life, U = p.q.material.uniforms; U.t.value += dt; U.k.value = (q < 0.15 ? q / 0.15 : 1 - (q - 0.15) / 0.85) * (calmOn() ? 0.5 : 1); if (p.t <= 0) p.q.visible = false; } if (cam) drawArcs(dt, cam); ground.pose(dt);
     mote += dt; const puffNow = mote > 0.11; if (puffNow) mote = 0;
     for (const m of mobs) { const E = m.E; if (!m.on || (!E.type && !E.mark)) continue; if (E.cast || E.hide > 0) for (const q of [m.ring, m.L, m.lane]) if (q && q.isObject3D) q.visible = false; if (!m.alive) { E.U.uElV.value = Math.max(0.12, E.U.uElV.value - dt * 0.7); continue; } if (E.up) m.root.position.y += E.up;
       if (!E.type) continue; const c = E.cast ? clamp(1 - m.st / E.cast.all, 0, 1) : 0; E.U.uElV.value += ((0.8 + 1.3 * c) - E.U.uElV.value) * Math.min(1, dt * 9); if (!puffNow || calmOn() || m.state === 'rise') continue;
