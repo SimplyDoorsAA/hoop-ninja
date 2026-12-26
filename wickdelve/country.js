@@ -86,12 +86,12 @@ export function makeCountry(g) {
   function note() { if (R.chest && R.chest.open) { const t = Date.now(); for (const m of Object.keys(maps.nooks)) if (Math.hypot(maps.nooks[m][0] - R.chest.x, maps.nooks[m][1] - R.chest.z) < 6 && !(Math.abs(t - (L().loot[m] || 0)) < CHEST_WAIT)) { L().loot[m] = t; keep(); } } }
 
   /* ----- a place is cleared when the last pack that belongs to it is beaten ----- */
-  function beaten(p) { if (p.place < 0 || packs.left(p.place)) return; const l = L(), gift = mark(l.given, C.band, p.place); if (gift) l.gifts++; R.tally = (R.tally || 0) + 1; R.floor = p.mile; g.cleared(maps.rooms[p.place], gift); R.phase = 'clear'; }
+  function beaten(p) { if (p.place < 0 || packs.left(p.place)) return; const l = L(), gift = !mark2.holds(l, C.band, p.place) && mark(l.given, C.band, p.place); if (gift) l.gifts++; R.tally = (R.tally || 0) + 1; R.floor = p.mile; g.cleared(maps.rooms[p.place], gift); R.phase = 'clear'; }
 
   /* ----- the guardian's ring ----- */
   C.beaten = (b = C.band) => save().gate > b * 5 + 5 || !!(R.downed && R.downed[b]);
   C.fight = again => { R.again = !!again; packs.drop(); for (const m of mobs) m.gone(); R.beast = null; R.floor = C.band * 5 + 5; R.place = maps.plan.ring; P.x = Math.max(-9.5, Math.min(9.5, P.x)); P.z = Math.max(-6.4, Math.min(6.6, P.z)); maps.seal(true); C.hush(); g.guardian(); };
-  C.fallen = () => { C.fellAt = performance.now(); if (R.again) { R.again = false; maps.seal(false); return; } (R.downed = R.downed || {})[C.band] = 1; maps.seal(false); const l = L(); if (mark(l.given, C.band, maps.plan.ring)) l.gifts++; };   /* the stones sink; what was beaten stays beaten */
+  C.fallen = () => { C.fellAt = performance.now(); if (R.again) { R.again = false; maps.seal(false); return; } (R.downed = R.downed || {})[C.band] = 1; maps.seal(false); const l = L(); if (!mark2.holds(l, C.band, maps.plan.ring) && mark(l.given, C.band, maps.plan.ring)) l.gifts++; };   /* the stones sink; what was beaten stays beaten */
   /* a beaten guardian's body lies in its ring until the hero asks for the fight again. That fight is for its own sake: a few Glints, no finds */
   C.lord = () => g.bossFor(C.band * 5 + 5); C.body = () => mobs.find(m => m.boss && m.on && !m.alive && m.kind === C.lord());
   C.canCall = () => { if (!maps.on || R.phase !== 'in' || !C.beaten() || performance.now() - (C.fellAt || -1e9) < 3000) return false; if (Math.hypot(P.x, P.z) < 2.2) return true; const b = C.body(); return !!b && Math.hypot(P.x - b.x, P.z - b.z) < b.r + 1.7; };

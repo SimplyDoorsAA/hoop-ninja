@@ -4,7 +4,7 @@
    Turned blows and blows from behind are reckoned in index.html with the numbers in SKILL. */
 import * as T from './three.module.min.js';
 import { halo, pillar } from './propkit.js';
-export const SKILL = { window: 0.2, still: 0.5, boss: 0.3, back: 1.4, backBoss: 1.2, angle: 2.15, far: 14 };
+export const SKILL = { window: 0.2, still: 0.65, boss: 0.3, back: 1.4, backBoss: 1.2, angle: 2.15, far: 14 };
 
 const spot = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 10) / 10;
 /* older and damaged saves: a mark that makes no sense is dropped */
@@ -18,6 +18,8 @@ export function cleanFell(o, ids, top, num, masks) {
 export function makeMark(g) {
   const { P, R, world, keep, say, pop, sfx, sheet, land } = g, M = world.maps, C = {}, HUE = 0xbfe4ff; let G = null, bits = [], t = 0, told = false;
   const real = () => (R.guest ? null : sheet().fell || null);
+  /* a place whose gift is burning in the flame does not pay a second time: that would make blessings without end */
+  C.holds = (l, b, i) => !!(l.fell && (l.fell.given[b] || 0) & (1 << i));
   C.at = b => { const f = real(); return f && f.b === b ? f : null; };
   function make() { G = new T.Group(); const beam = pillar(0.9, 5.2); beam.material.color.set(HUE); G.add(beam); const glow = halo(HUE, 2.4, 0.5); glow.position.y = 0.8; G.add(glow); for (let i = 0; i < 7; i++) { const s = halo(i % 2 ? 0xffffff : HUE, 0.5, 0.9); G.add(s); bits.push(s); } G.beam = beam; G.glow = glow; M.floorRoot().add(G); }
   /* called while the hero still lies there. In the guardian's ring the mark waits just outside, where the fight does not start */
@@ -33,8 +35,8 @@ export function makeMark(g) {
   return C;
 }
 export const SKILL_PAGES = [
-  ['Turned blow', 'Start a blow, a draw or a charge just as a foe\u2019s blow lands and you turn it aside. The foe staggers, open to a finisher. You must have stood ready for half a second first, so hammering the button does not do it. A guardian\u2019s blow still does a third of its harm.'],
+  ['Turned blow', 'Start a blow, a draw or a charge just as a foe\u2019s blow lands and you turn it aside. The foe staggers, open to a finisher. You must have stood ready for a moment first, so hammering the button does not do it. A guardian\u2019s blow still does a third of its harm.'],
   ['From behind', 'A blow into a foe\u2019s back, or on one that has not seen you, bites four tenths deeper. On a guardian it is two tenths.'],
-  ['Pale flame', 'What is left where you fell: your blessings. Walk to it and they are yours again. Fall once more before you reach it and they are gone. It is marked on the map.'],
+  ['Pale flame', 'What is left where you fell: your blessings. Walk to it and they are yours again. Until then the places that gave them give nothing new. Fall once more before you reach it and they are gone. It is marked on the map.'],
   ['Stronghold', 'The great building before each guardian. Ways through it cross and climb over each other. There is a fire at its foot.'],
   ['Barred gate', 'Opens from one side only. Once it is open it stays open, and the way from the fire is short.']];

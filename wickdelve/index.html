@@ -276,10 +276,11 @@ function finisher(m, r) {
 /* a blow turned aside: the window opens only for a hero who stood ready, so hammering the button never does it by luck */
 function ready() { if (P.idle >= SKILL.still) P.par = SKILL.window; P.idle = 0; }
 function turned(dmg, x, z) {
-  let by = null, bd = 2.2; for (const m of mobs) if (m.alive && m.on && !/walk|idle|rise|daze/.test(m.state)) { const q = Math.hypot(m.x - x, m.z - z) - m.r; if (q < bd) { bd = q; by = m; } }
-  const a = Math.atan2(x - P.x, z - P.z); if (!(by && by === P.mark) && Math.abs(turnTo(a, P.face)) > 1.4) return false; P.par = 0; P.face = a; P.safe = Math.max(P.safe, 0.45);
-  const n = by && by.boss ? Math.round(dmg * SKILL.boss) : 0; if (n) P.hp = Math.max(1, P.hp - n); if (by && Math.hypot(by.x - P.x, by.z - P.z) < 5 + by.r) reel(by, by.boss ? 1.6 : 2);
-  const sx = Math.sin(a), sz = Math.cos(a); P.vx = -sx * 1.6; P.vz = -sz * 1.6; sfx('clang'); pop(P.x, 2.05, P.z, 'Turned aside!', '#dff3ff', true); spark(P.x + sx * 0.6, 1.25, P.z + sz * 0.6, sx, sz, 22, 0xe8f6ff); fx.flash(P.x + sx * 0.6, 1.25, P.z + sz * 0.6, 0xdff0ff, 1.6, 0.16); fx.ring(P.x, P.z, 1.5, 0xdff0ff, 0.3); hold = Math.max(hold, 0.1); knock(-sx, -sz, 0.8); if (!fx.calm) fx.slow = Math.max(fx.slow, 0.2);
+  let by = null, bd = 2.2; for (const m of mobs) if (m.alive && m.on && !m.nap && !/idle|rise|daze/.test(m.state)) { const q = Math.hypot(m.x - x, m.z - z) - m.r + (m.state === 'walk' ? 1.2 : 0); if (q < bd) { bd = q; by = m; } }
+  if (!by) by = mobs.find(m => m.boss && m.on && m.alive && !m.nap) || null;   /* what a guardian throws or calls up is its blow too */
+  const under = Math.hypot(x - P.x, z - P.z) < 0.3, a = under ? P.face : Math.atan2(x - P.x, z - P.z); if (!under && !(by && by === P.mark) && Math.abs(turnTo(a, P.face)) > 1.4) return false; P.par = 0; P.face = a; P.safe = Math.max(P.safe, 0.45);
+  const n = by && by.boss ? Math.round(dmg * SKILL.boss) : 0; if (n) P.hp = Math.max(1, P.hp - n); pop(P.x, 2.05, P.z, 'Turned aside!', '#dff3ff', true); if (by && Math.hypot(by.x - P.x, by.z - P.z) < 5 + by.r) reel(by, by.boss ? 1.6 : 2);
+  const sx = Math.sin(a), sz = Math.cos(a); P.vx = -sx * 1.6; P.vz = -sz * 1.6; sfx('clang'); spark(P.x + sx * 0.6, 1.25, P.z + sz * 0.6, sx, sz, 22, 0xe8f6ff); fx.flash(P.x + sx * 0.6, 1.25, P.z + sz * 0.6, 0xdff0ff, 1.6, 0.16); fx.ring(P.x, P.z, 1.5, 0xdff0ff, 0.3); hold = Math.max(hold, 0.1); knock(-sx, -sz, 0.8); if (!fx.calm) fx.slow = Math.max(fx.slow, 0.2);
   if ((world.turnTold = (world.turnTold || 0) + 1) < 3) say('You turned the blow aside. Strike now, while your foe is open!'); return true;
 }
 /* into its back, or before it has seen you */
@@ -326,7 +327,7 @@ const world = {
     if (P.dodge > P.sharp && !P.down && !P.pd && P.safe <= 0) {   // a perfect dodge: a hit that would have landed early in the roll. It charges the special move
       P.pd = true; P.power = POWER; P.safe = Math.max(P.safe, 0.3); hold = 0.1; { let by = null, bd = 2.2; for (const m of mobs) if (m.alive && m.on && !/walk|idle|rise|daze|shoot|aim/.test(m.state)) { const q = Math.hypot(m.x - x, m.z - z) - m.r; if (q < bd) { bd = q; by = m; } } if (by) reel(by, by.boss ? 1.6 : 1.8); } pop(P.x, 2.05, P.z, 'Perfect dodge!', '#ffe08a', true); spark(P.x, 1, P.z, 0, 0, 16, 0xffe08a); if ((world.dodgeTold = (world.dodgeTold || 0) + 1) < 3) say(`Perfect dodge! Your next ${NAMES[wname()][2]} is powered up.`); fx.ring(P.x, P.z, 2.2, 0xffe08a, 0.45); fx.beam(P.x, P.z, 0.5, 0xffe08a, 0.4); if (!fx.calm) fx.slow = Math.max(fx.slow, 0.22); }
     if (P.safe > 0 || P.dodge > 0 || P.down) return false; const d = Math.hypot(P.x - x, P.z - z) || 1, nx = (P.x - x) / d, nz = (P.z - z) / d;
-    if (P.par > 0 && d > 0.3 && turned(dmg, x, z)) return false;   /* a blow met at the very moment it lands: souls.js */
+    if (P.par > 0 && turned(dmg, x, z)) return false;   /* a blow met at the very moment it lands: souls.js */
     if (delve.build.wall()) return false;   /* four pieces of the heavy set: now and then a blow breaks on the armour */
     if (guarding() && Math.abs(turnTo(Math.atan2(x - P.x, z - P.z), P.face)) < 1.3) {   // the left axe stops a hit from the front: a headbutt does nothing, a charge does half and shoves you back
       dmg = big ? Math.round(dmg / 2) : 0; P.hp = Math.max(0, P.hp - dmg); if (P.hp <= 0 && delve.secondWind()) { P.hp = 1; pop(P.x, 2.4, P.z, 'Second Wind!', '#9fe8a0'); } P.safe = 0.45; P.block = 0.3; P.dash = 0; P.vx = nx * push * 0.7; P.vz = nz * push * 0.7; shake = 0.16; hold = 0.06; pop(P.x, 1.9, P.z, dmg ? 'Blocked! -' + dmg : 'Blocked!', '#bfe6ff', true); spark(P.x - nx * 0.45, 1.15, P.z - nz * 0.45, nx, nz, 14, 0xcfe8ff);
