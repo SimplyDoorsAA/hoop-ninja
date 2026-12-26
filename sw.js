@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.47.0', HASH = 'f52cc982a9';
+const RELEASE = '1.48.0', HASH = '616c0f7682';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -87,7 +87,7 @@ const FILES = {
  "wickdelve/campset.js": "624149726657",
  "wickdelve/chests.js": "c44f5a87e4fa",
  "wickdelve/coarse.js": "3ef5eb5e4016",
- "wickdelve/country.js": "fcdcac52aec7",
+ "wickdelve/country.js": "1ff5341c76aa",
  "wickdelve/deaths.js": "f223eeea7f3d",
  "wickdelve/dimboss.js": "2cf9d8c3f557",
  "wickdelve/dimkeeper-skin.js": "aec9cf4ae38f",
@@ -139,7 +139,7 @@ const FILES = {
  "wickdelve/hud.js": "b31275ae8125",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "3d938a5be248",
+ "wickdelve/index.html": "305ef5d910f3",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "d7e7dd94d169",
  "wickdelve/landmarks.js": "91f25dc882c6",
@@ -172,13 +172,13 @@ const FILES = {
  "wickdelve/ragdoll.js": "81641ff6d269",
  "wickdelve/relics.js": "4e284bf97ade",
  "wickdelve/relief.js": "f940adf8202d",
- "wickdelve/roads.js": "fe4f74e4e4c2",
+ "wickdelve/roads.js": "2790a52af46f",
  "wickdelve/rot-ghoul/CREDITS.txt": "0777c6303f57",
  "wickdelve/rot-ghoul/body.bin": "36ef23075eb1",
  "wickdelve/rot-ghoul/colour.webp": "ba30108899ef",
  "wickdelve/rot-ghoul/normal.webp": "2179594b4cd2",
  "wickdelve/rot-ghoul/rough.webp": "c13f2b4eb7b5",
- "wickdelve/run.js": "6ae8a89914e0",
+ "wickdelve/run.js": "51ca0f098fae",
  "wickdelve/scuff.js": "9501fdbc6d42",
  "wickdelve/sculpt.js": "bb200ea88a01",
  "wickdelve/setfight.js": "839a710fe435",
@@ -196,7 +196,7 @@ const FILES = {
  "wickdelve/sorrel3d/colour.webp": "a0088e5f21eb",
  "wickdelve/sorrel3d/normal.webp": "0c707e76548b",
  "wickdelve/sorrel3d/rough.webp": "fffc3fd7c5ef",
- "wickdelve/souls.js": "3d452beea5a1",
+ "wickdelve/souls.js": "3c3a65b1609b",
  "wickdelve/sound.js": "27be4ee8381d",
  "wickdelve/soundshop.js": "0cb28cffb989",
  "wickdelve/sporemaw-skin.js": "adbafb6d585d",
