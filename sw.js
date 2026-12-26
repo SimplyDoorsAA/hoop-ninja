@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.39.0', HASH = 'a9225ce1c5';
+const RELEASE = '1.40.0', HASH = '1242da4032';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -62,7 +62,7 @@ const FILES = {
  "wickdelve/chests.js": "c44f5a87e4fa",
  "wickdelve/coarse.js": "3ef5eb5e4016",
  "wickdelve/country.js": "3c5461d595e7",
- "wickdelve/deaths.js": "c8ea5cc72daf",
+ "wickdelve/deaths.js": "ff2a325b5f2f",
  "wickdelve/dimboss.js": "2cf9d8c3f557",
  "wickdelve/dimkeeper-skin.js": "aec9cf4ae38f",
  "wickdelve/dimkeeper.js": "5bc7f74283d8",
@@ -134,11 +134,11 @@ const FILES = {
  "wickdelve/relief.js": "bce024f1ace7",
  "wickdelve/roads.js": "ee410312a473",
  "wickdelve/rot-ghoul/CREDITS.txt": "0777c6303f57",
- "wickdelve/rot-ghoul/body.bin": "f92bdc4c2096",
- "wickdelve/rot-ghoul/colour.webp": "0964070d9acf",
- "wickdelve/rot-ghoul/normal.webp": "1a073d1b08a3",
- "wickdelve/rot-ghoul/rough.webp": "085903a8d3b3",
- "wickdelve/rotghoul.js": "8dda710b8396",
+ "wickdelve/rot-ghoul/body.bin": "36ef23075eb1",
+ "wickdelve/rot-ghoul/colour.webp": "ba30108899ef",
+ "wickdelve/rot-ghoul/normal.webp": "2179594b4cd2",
+ "wickdelve/rot-ghoul/rough.webp": "c13f2b4eb7b5",
+ "wickdelve/rotghoul.js": "0fb3684ff764",
  "wickdelve/run.js": "7898e1510add",
  "wickdelve/scuff.js": "9501fdbc6d42",
  "wickdelve/sculpt.js": "bb200ea88a01",
@@ -147,6 +147,7 @@ const FILES = {
  "wickdelve/sites.js": "ebd433259662",
  "wickdelve/skies.js": "f8f7ec29deac",
  "wickdelve/slots.js": "94ed84df152c",
+ "wickdelve/soft.js": "74b34ef35050",
  "wickdelve/soon.js": "0bff6d62152a",
  "wickdelve/sorrel-skin.js": "109eee3a52f0",
  "wickdelve/sorrel.js": "19272e7ab314",

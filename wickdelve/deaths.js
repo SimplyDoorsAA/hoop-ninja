@@ -49,7 +49,7 @@ const fwd = (rd, m) => _w.set(Math.sin(m.face), 0, Math.cos(m.face));
 const roll = (rd, m, h, a, b, v, to) => { if (rd.t < a || rd.t > b || _v.set(0, 1, 0).applyQuaternion(rd.q).y < to) return; _w.set(0, 0, 1).applyQuaternion(rd.q); _w.y = 0; _w.normalize(); const s = m.D.side, now = rd.w.dot(_w) * s, want = v * Math.min(1, (rd.t - a) / 0.35); if (now < want) rd.w.addScaledVector(_w, s * (want - now) * Math.min(1, 45 * h)); };
 export const FALL = {
   /* Rot Ghoul: fat and heavy. The legs fold under it and it goes over the way it was hit, belly rolling */
-  mud: { body: m => ({ core: m.bod, mass: 60, push: 0.55, top: 0.75, hold: 0.32, limbs: [...armsOf(m, 7), ...legsOf(m, 9, 0.1, 'low', { life: 0.22, stiff: 0.08 }), headOf(m, 7, 0.17, [0, 0.16, 0.03])], force: (rd, h) => { upright(rd, h, 0.25, 26); lean(rd, m, h, 0.2, 1, 7); } }),
+  mud: { body: m => ({ core: m.bod, mass: 60, push: 0.55, top: 0.75, hold: 0.32, limbs: [...armsOf(m, 7), ...legsOf(m, 9, 0.1, 'low', { life: 0.22, stiff: 0.08, ...(m.skinned && { swing: 0.85 }) }), headOf(m, 7, 0.17, [0, 0.16, 0.03])], force: (rd, h) => { upright(rd, h, 0.25, 26); lean(rd, m, h, 0.2, 1, 7); } }),
     look(m, u) { plug(m, 0.25, 0.13, 0.2, 0.02); J(m, m.jaw, 0.42 * soft(u / 0.4)); } },
   /* Dirge Ghoul: the song breaks off. It drops to its knees, upright for a heartbeat while the candles gutter, and tips over */
   chant: { body: m => ({ core: m.bod, mass: 55, push: 0.25, top: 0.3, hold: 0.5, limbs: [...armsOf(m, 6), ...legsOf(m, 7, 0.1, 'low', { life: 0.14, stiff: 0.08 }), headOf(m, 6, 0.15, [0, 0.16, 0.05])], force: (rd, h) => { upright(rd, h, 0.4, 60); lean(rd, m, h, 0.34, 0.9, 9); } }),
