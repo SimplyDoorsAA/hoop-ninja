@@ -147,7 +147,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
   const EASE = { gentle: 0.8, normal: 0.9, hard: 0.94 };   /* a blow is a little softer than it was, because some of its harm now comes afterwards */
   EL.hurt = (m, dmg, x, z, push, share, type) => { if (!run) return world.hurt(dmg, x, z, push); const t = type || EL.typeOf(m), d0 = dmg * force(m) * (EASE[S().diff] || 0.9), f = EL.through(t, share || EL.shareOf(m), run.taken(d0)) * (H.shock > 0 ? 1.15 : 1), hp = P.hp, hit = world.hurt(d0 * f, x, z, push), loss = hp - P.hp; if (loss > 0 && !P.down) hurtBy(t, loss, m.E.type ? 1 : m.boss ? 0.7 : 0.55); return hit; };
   /* standing in something: small harm, no flinch */
-  EL.sting = (m, dmg, t) => { if (!run || P.down || P.dodge > 0 || P.ward > 0) return; const d = Math.max(1, Math.round(run.taken(dmg * force(m)) * EL.through(t, 1, 5))); P.hp = Math.max(1, P.hp - d); pop(P.x, 1.9, P.z, '-' + d, TYPES[t].css); if (t === 'cold') H.chill = Math.max(H.chill, 0.7); else hurtBy(t, d * 2, 0.34); };
+  EL.sting = (m, dmg, t, fill = 0.34) => { if (!run || P.down || P.dodge > 0 || P.ward > 0) return; const d = Math.max(1, Math.round(run.taken(dmg * force(m)) * EL.through(t, 1, 5))); P.hp = Math.max(1, P.hp - d); pop(P.x, 1.9, P.z, '-' + d, TYPES[t].css); if (t === 'cold') H.chill = Math.max(H.chill, 0.7); else hurtBy(t, d * 2, fill); };
   function hurtBy(t, loss, amt) { if ((H.fill[t] += amt) < 1) return; H.fill[t] = 0; const first = k => { if (H[k] <= 0) pop(P.x, 2.5, P.z, TYPES[t].you, TYPES[t].css, true); };
     if (t === 'fire') { first('burn'); H.burn = 3; H.bR = Math.max(H.bR || 0, loss * 0.3 / 3); }
     else if (t === 'cold') { if (H.chill > 0 && H.ice <= 0 && !(H.iceRest > 0)) { H.ice = 0.65; H.iceRest = 6; H.chill = 0; P.safe = Math.max(P.safe, 0.9); pop(P.x, 2.5, P.z, 'Frozen!', TYPES.cold.css, true); sfx('shatter'); fx.ring(P.x, P.z, 1.4, TYPES.cold.hex, 0.4); } else { first('chill'); H.chill = 1.8; H.fill.cold = 0.5; } }
@@ -157,7 +157,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
   const drip = (acc, rate, dt, css) => { if (P.ward > 0) return; H[acc] = (H[acc] || 0) + rate * dt; if (H[acc] >= 1 && P.t - (H[acc + 'T'] || -9) > 0.55) { const n = Math.floor(H[acc]); H[acc] -= n; H[acc + 'T'] = P.t; const d = Math.min(n, P.hp - 1); if (d > 0) { P.hp -= d; pop(P.x + (Math.random() - 0.5) * 0.4, 1.8, P.z, '-' + d, css); } } };   /* it can bring you to your last breath but never takes it */
   let dashWas = 0, sipWas = false;
   let phase = '';
-  EL.tick = dt => { if (!run) return; if (run.R.phase !== phase) { phase = run.R.phase; if (phase === 'clear' || phase === 'dead') EL.clear(); }   /* the mile is won: nothing left over may still hurt */ EL.clock.value += dt; if (P.down) { clearHero(); elites.tick(dt); return; }
+  EL.tick = dt => { if (!run) return; if (run.R.phase !== phase) { phase = run.R.phase; if (phase === 'clear' || phase === 'dead') EL.clear(phase === 'clear'); }   /* the mile is won: nothing left over may still hurt */ EL.clock.value += dt; if (P.down) { clearHero(); elites.tick(dt); return; }
     for (const k of KEYS) H.fill[k] = Math.max(0, H.fill[k] - dt * 0.14); if (H.iceRest > 0) H.iceRest -= dt;
     if (P.dash > 0 && dashWas <= 0 && H.burn > 0) { H.burn = 0; H.bR = 0; H.acc = 0; pop(P.x, 2.4, P.z, 'Flames out', '#ffd0a0'); } dashWas = P.dash;
     const sip = P.sip > 0 && !!P.sipped; if (sip && !sipWas && (H.pois > 0 || H.bleed > 0)) { H.pois = H.bleed = 0; H.pR = H.dR = 0; pop(P.x, 2.6, P.z, 'Washed clean', '#c8f0b0'); } sipWas = sip;
@@ -207,7 +207,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
   EL.edge = hex => { const b = brand(); return b ? TYPES[b.t].hex : hex; };
   EL.ink = (text, css) => (css === '#ffe08a' && EL.last && P.t - EL.lastAt < 0.02 && /^\d/.test(text) ? EL.last : css);   /* a number is written in the colour of what did the harm */
 
-  EL.clear = () => { clearHero(); elites.clear(); };
+  EL.clear = won => { clearHero(); elites.clear(won); };
   { const fc = fx.clear; fx.clear = () => { fc(); EL.clear(); }; }
   EL.bind = (r, u) => { run = r; ui = u; cleanBrands(r.save); if (!r.save.gear) r.save.gear = { on: {}, bag: [] }; };
   const elites = makeElites({ ...o, EL, fx, KEYS, TYPES, run: () => run, mile, still, S }); EL.elites = elites; EL.elite = elites.make; EL.mark = elites.mark; EL.due = f => f >= 3 && !S().brands.met; EL.join = m => { m.w = world; dress(m); ownWorld(m); fresh(m); elites.warm(m); };   /* a monster is taken in as soon as its body is made */ for (const m of mobs) if (!m.stub) EL.join(m);
