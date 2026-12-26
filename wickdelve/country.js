@@ -5,6 +5,7 @@ import { makeRoads } from './roads.js';
 import { PASS, BACK, plan } from './land.js';
 import { makeGreat } from './landmarks.js';
 import { makeFinds } from './finds.js';
+import { makeMark, cleanFell } from './souls.js';
 const CHEST_WAIT = 30 * 60e3, DAYLIGHT = 1e13;
 export const COUNTRY_CSS = `
 #veil{position:fixed;inset:0;z-index:15;background:#050406;opacity:0;pointer-events:none;transition:opacity .36s;display:grid;place-items:center;color:#e8c98a;font:700 34px/1.2 Georgia,"Palatino Linotype",Palatino,serif;letter-spacing:.08em;font-variant:small-caps;text-align:center}
@@ -25,6 +26,7 @@ export function cleanLand(save, blessIds) {
   l.gates = masks(src && src.gates); for (const b of Object.keys(l.gates)) if (!(l.gates[b] &= 7)) delete l.gates[b];   /* the gates of the strongholds that were opened: holds.js */
   l.marks = masks(src && src.marks); for (const b of Object.keys(l.marks)) if (!(l.marks[b] &= 3)) delete l.marks[b];   /* the landmarks reached and their chests: landmarks.js */
   if (src && obj(src.bless)) for (const id of blessIds) { const n = num(src.bless[id], 0, 99); if (n) l.bless[id] = n; }
+  { const f = src && cleanFell(src.fell, blessIds, top, num, masks); if (f) l.fell = f; }   /* the blessings left where the hero fell: souls.js */
   if (src && obj(src.loot)) for (const k of Object.keys(src.loot).slice(-80)) { const m = num(+k, 1, 9999), t = num(src.loot[k], 0, DAYLIGHT); if (String(m) === k && t) l.loot[m] = t; }
   const a = src && Array.isArray(src.at) ? src.at : [top, 0], b = num(a[0], 0, top), k = num(a[1], 0, 5); l.at = [b, isLit(l, top, b, k) ? k : 0];
 }
@@ -84,12 +86,12 @@ export function makeCountry(g) {
   function note() { if (R.chest && R.chest.open) { const t = Date.now(); for (const m of Object.keys(maps.nooks)) if (Math.hypot(maps.nooks[m][0] - R.chest.x, maps.nooks[m][1] - R.chest.z) < 6 && !(Math.abs(t - (L().loot[m] || 0)) < CHEST_WAIT)) { L().loot[m] = t; keep(); } } }
 
   /* ----- a place is cleared when the last pack that belongs to it is beaten ----- */
-  function beaten(p) { if (p.place < 0 || packs.left(p.place)) return; const l = L(), gift = mark(l.given, C.band, p.place); if (gift) l.gifts++; R.tally = (R.tally || 0) + 1; R.floor = p.mile; g.cleared(maps.rooms[p.place], gift); R.phase = 'clear'; }
+  function beaten(p) { if (p.place < 0 || packs.left(p.place)) return; const l = L(), gift = !mark2.holds(l, C.band, p.place) && mark(l.given, C.band, p.place); if (gift) l.gifts++; R.tally = (R.tally || 0) + 1; R.floor = p.mile; g.cleared(maps.rooms[p.place], gift); R.phase = 'clear'; }
 
   /* ----- the guardian's ring ----- */
   C.beaten = (b = C.band) => save().gate > b * 5 + 5 || !!(R.downed && R.downed[b]);
   C.fight = again => { R.again = !!again; packs.drop(); for (const m of mobs) m.gone(); R.beast = null; R.floor = C.band * 5 + 5; R.place = maps.plan.ring; P.x = Math.max(-9.5, Math.min(9.5, P.x)); P.z = Math.max(-6.4, Math.min(6.6, P.z)); maps.seal(true); C.hush(); g.guardian(); };
-  C.fallen = () => { C.fellAt = performance.now(); if (R.again) { R.again = false; maps.seal(false); return; } (R.downed = R.downed || {})[C.band] = 1; maps.seal(false); const l = L(); if (mark(l.given, C.band, maps.plan.ring)) l.gifts++; };   /* the stones sink; what was beaten stays beaten */
+  C.fallen = () => { C.fellAt = performance.now(); if (R.again) { R.again = false; maps.seal(false); return; } (R.downed = R.downed || {})[C.band] = 1; maps.seal(false); const l = L(); if (!mark2.holds(l, C.band, maps.plan.ring) && mark(l.given, C.band, maps.plan.ring)) l.gifts++; };   /* the stones sink; what was beaten stays beaten */
   /* a beaten guardian's body lies in its ring until the hero asks for the fight again. That fight is for its own sake: a few Glints, no finds */
   C.lord = () => g.bossFor(C.band * 5 + 5); C.body = () => mobs.find(m => m.boss && m.on && !m.alive && m.kind === C.lord());
   C.canCall = () => { if (!maps.on || R.phase !== 'in' || !C.beaten() || performance.now() - (C.fellAt || -1e9) < 3000) return false; if (Math.hypot(P.x, P.z) < 2.2) return true; const b = C.body(); return !!b && Math.hypot(P.x - b.x, P.z - b.z) < b.r + 1.7; };
@@ -101,10 +103,10 @@ export function makeCountry(g) {
   C.kindle = f => { mark(L().lit, C.band, f.k); maps.light(C.litList(C.band)); const fx = world.fx; if (fx) { fx.ring(f.x, f.z, 3, 0xff9a40, 0.7); fx.flash(f.x, 0.8, f.z, 0xffa040, 3, 0.4); } sfx('kindle'); name(f.name, 'the fire is lit'); keep(); };
   C.rest = f => { L().at = [C.band, f.k]; g.rest(); g.sweep(); packs.fill(); R.beast = null; R.wave = 0; R.windUsed = false; R.box = {}; keep(); };
   C.gifts = () => L().gifts; C.bless = id => { const l = L(); if (l.gifts > 0) l.gifts--; l.bless = Object.assign({}, R.bless); keep(); };
-  C.lose = () => { hop = null;  const l = L(); l.bless = {}; l.gifts = 0; l.given = {}; R.bless = {}; R.box = {}; R.dared = {}; };
+  C.lose = () => { hop = null; const l = L(); l.bless = { ...R.bless }; const left = mark2.leave(l, C.band); if (!left) delete l.fell; l.bless = {}; l.gifts = 0; l.given = {}; R.bless = {}; R.box = {}; R.dared = {}; return left; };
   C.travel = (b, k) => { if (!C.lit(b, k)) return; C.fade(() => { L().at = [b, k]; C.load(b, k); g.rest(); keep(); }); };
 
-  const great = C.great = makeGreat({ ...g, sheet: L, packs, land: C }), finds = C.finds = makeFinds({ ...g, sheet: L, packs, land: C });
+  const great = C.great = makeGreat({ ...g, sheet: L, packs, land: C }), finds = C.finds = makeFinds({ ...g, sheet: L, packs, land: C }), mark2 = C.fell = makeMark({ ...g, sheet: L, land: C });
   C.tick = dt => {
     if (R.phase === 'menu' || R.phase === 'dead' || P.down) return; note();
     if (R.phase === 'clear') R.phase = 'in';
@@ -115,7 +117,7 @@ export function makeCountry(g) {
       if (!C.beaten() && !(R.test && R.test.only) && Math.abs(P.x) < 9.6 && P.z < 6.2 && P.z > -6.5) { C.fight(); return; }
       if (P.z < PASS && Math.abs(P.x) < 8 && !C.fading) { P.z = PASS + 0.2; C.goTo(C.band + 1, 'south'); } else if (P.z > BACK && C.band > 0 && !C.fading) { P.z = BACK - 0.2; C.goTo(C.band - 1, 'north'); }
       if (--layT <= 0) { layT = 40; if (R.phase === 'in' && P.z < 75) C.lay(); }   /* its shape may not have been ready yet when the land was entered */
-      if (!C.fading) { great.tick(); finds.tick(); nooks(); }
+      if (!C.fading) { great.tick(); finds.tick(); mark2.tick(dt); nooks(); }
       roads.step(dt, performance.now() / 1000);
     }
   };

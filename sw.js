@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.45.0', HASH = '21e072932d';
+const RELEASE = '1.47.0', HASH = 'f52cc982a9';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -57,7 +57,7 @@ const FILES = {
  "wickdelve/blast-tick/rough.webp": "0e25727f5f7f",
  "wickdelve/blasttick-skin.js": "63db6b8b3e06",
  "wickdelve/blasttick.js": "cae71fc9b238",
- "wickdelve/bodies.js": "9ed6a34385db",
+ "wickdelve/bodies.js": "851f269ed42e",
  "wickdelve/bog-stalker/CREDITS.txt": "b751fab25c52",
  "wickdelve/bog-stalker/body.bin": "0d95316bd0ef",
  "wickdelve/bog-stalker/colour.webp": "744aeb9e5ba5",
@@ -83,11 +83,11 @@ const FILES = {
  "wickdelve/burrower/normal.webp": "e6be3ed87123",
  "wickdelve/burrower/rough.webp": "2aaa29889558",
  "wickdelve/camera.js": "f43d51323f11",
- "wickdelve/camp.js": "9a85678dfaed",
+ "wickdelve/camp.js": "1c03e1b91e26",
  "wickdelve/campset.js": "624149726657",
  "wickdelve/chests.js": "c44f5a87e4fa",
  "wickdelve/coarse.js": "3ef5eb5e4016",
- "wickdelve/country.js": "138a749e008b",
+ "wickdelve/country.js": "fcdcac52aec7",
  "wickdelve/deaths.js": "f223eeea7f3d",
  "wickdelve/dimboss.js": "2cf9d8c3f557",
  "wickdelve/dimkeeper-skin.js": "aec9cf4ae38f",
@@ -132,13 +132,14 @@ const FILES = {
  "wickdelve/groundfx.js": "fda20a092507",
  "wickdelve/guardian.js": "fc5b8f81917d",
  "wickdelve/hero.js": "314bc49ccf40",
- "wickdelve/heroes.js": "083a02ba7ba0",
+ "wickdelve/hero3d.js": "d81394532b4d",
+ "wickdelve/heroes.js": "c5256de3a620",
  "wickdelve/holdplans.js": "8b17374ac5a0",
  "wickdelve/holds.js": "3c87d65aebc3",
- "wickdelve/hud.js": "aa522efa6124",
+ "wickdelve/hud.js": "b31275ae8125",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "8d15a3b97d6c",
+ "wickdelve/index.html": "3d938a5be248",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "d7e7dd94d169",
  "wickdelve/landmarks.js": "91f25dc882c6",
@@ -177,7 +178,7 @@ const FILES = {
  "wickdelve/rot-ghoul/colour.webp": "ba30108899ef",
  "wickdelve/rot-ghoul/normal.webp": "2179594b4cd2",
  "wickdelve/rot-ghoul/rough.webp": "c13f2b4eb7b5",
- "wickdelve/run.js": "c4cdc554d31e",
+ "wickdelve/run.js": "6ae8a89914e0",
  "wickdelve/scuff.js": "9501fdbc6d42",
  "wickdelve/sculpt.js": "bb200ea88a01",
  "wickdelve/setfight.js": "839a710fe435",
@@ -190,6 +191,12 @@ const FILES = {
  "wickdelve/soon.js": "0bff6d62152a",
  "wickdelve/sorrel-skin.js": "109eee3a52f0",
  "wickdelve/sorrel.js": "19272e7ab314",
+ "wickdelve/sorrel3d/CREDITS.txt": "830e4c35bf6f",
+ "wickdelve/sorrel3d/body.bin": "6b098a2916d7",
+ "wickdelve/sorrel3d/colour.webp": "a0088e5f21eb",
+ "wickdelve/sorrel3d/normal.webp": "0c707e76548b",
+ "wickdelve/sorrel3d/rough.webp": "fffc3fd7c5ef",
+ "wickdelve/souls.js": "3d452beea5a1",
  "wickdelve/sound.js": "27be4ee8381d",
  "wickdelve/soundshop.js": "0cb28cffb989",
  "wickdelve/sporemaw-skin.js": "adbafb6d585d",
@@ -224,9 +231,14 @@ const FILES = {
  "wickdelve/wardenboss.js": "25e5b8832507",
  "wickdelve/warm.js": "e705488a868f",
  "wickdelve/weather.js": "fd41606ce7dd",
- "wickdelve/wilds.js": "388a87ca8e16",
+ "wickdelve/wilds.js": "1174e8a3cc79",
  "wickdelve/wren-skin.js": "07886eb0e108",
- "wickdelve/wren.js": "b8c50442cd26"
+ "wickdelve/wren.js": "b8c50442cd26",
+ "wickdelve/wren3d/CREDITS.txt": "33de6457d0fc",
+ "wickdelve/wren3d/body.bin": "bd94e778c692",
+ "wickdelve/wren3d/colour.webp": "75a4755fdd83",
+ "wickdelve/wren3d/normal.webp": "7d88f05d4530",
+ "wickdelve/wren3d/rough.webp": "c46a142cff55"
 };
 const EXTRAS = {"hoop-ninja/intro.mp4": "7c66c4dc0a45"}; // nice to have: if Hoop Ninja's 6 MB movie can't download, everything else is still saved
 const SCOPE = new URL(self.registration.scope).pathname;

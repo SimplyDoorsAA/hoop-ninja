@@ -440,6 +440,7 @@ sc.background.copy(fogC); sc.fog.color.copy(fogC); [sc.fog.near, sc.fog.far] = l
   const light = () => { lights.moon.color.setHex(land.sun); lights.ambient.color.setHex(land.up); lights.ambient.groundColor.setHex(land.down); lights.ambient.intensity = land.amb * SUN[M.place].amb; if (lights.post) lights.post.mood(M.place, skies.U, M.relief ? M.relief.ref : 0, HOLE.uTime.value); };   /* every frame, because the game also has colours of its own for each depth */
   M.haze = f => { f.near = land.far[0]; f.far = land.far[1]; };
   M.build = build; M.lands = LANDS;
+  M.floorRoot = () => root;
   M.clear = () => { M.on = false; hold.clear(); if (M.relief) M.relief.set(false); root.visible = false; fireL.intensity = 0; mood(false); };
 
   /* ---- what is solid ---- */

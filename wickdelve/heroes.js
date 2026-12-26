@@ -9,6 +9,7 @@ import { SKIN as SS } from './sorrel-skin.js';
 import { TAILS } from './tails.js';
 import { tube, Pile, picture, n3, mix, step, blend, clamp } from './sculpt.js';
 import { makeGear, openStudio, tendGear } from './gearlook.js';
+import { dress, HEROES3D } from './hero3d.js';
 import { time as gearTime, wind as gearWind } from './gearkit.js';
 
 const MODELS = [W, S], SKINS = [WS, SS], SIZE = 1.07;
@@ -114,8 +115,9 @@ export function makeHeroes(K, hero, scene) {
     const trunk = y => { const py = M.GROUND - (y + cy) / U; let k = 0; while (k < T2.length - 2 && T2[k + 1][0] < py) k++; const a = T2[k], b = T2[k + 1], f = clamp((py - a[0]) / (b[0] - a[0])), F = mix(a[1], b[1], f), B = mix(a[2], b[2], f); return [mix(a[3], b[3], f) * U, (B - F) / 2 * U, (M.MID - (F + B) / 2) * U - cz, py < T2[0][0] ? 0 : 1]; };
     const tl = M.TAIL, y0 = tl.y0 + (who ? 16 : 26), pins = Array.from({ length: 7 }, (_, i) => { const x = mix(tl.x1 + (who ? 0 : 8), tl.x0 + (who ? 2 : -10), i / 6), y = (M.GROUND - y0) * U - cy, b = body(y), z = b[2] - (b[1] + 0.004) * Math.sqrt(Math.max(0.05, 1 - (x * U / (b[0] + 0.02)) ** 2)) + (i % 2 ? 0.008 : -0.004); return new T.Vector3(x * U, y, z); }), tt = picture(TAILS[who]);
     const tail = new Tail(tt, scene, pins, (tl.y1 - y0) * U, [(tl.x1 - tl.x0 + (who ? 0 : 20)) * U, (who ? 118 : 146) * U], body, who, dye), braid = who ? new Braid(scene, body) : null; all.push(tail.mat); if (braid) all.push(braid.mat);
-    simplerBody(K.rig, { mid: 0, bit: 0, from: Object.values(groups) });   /* one simple shape for the body's shadow */
-    return { M, groups, joints, geo, dye, all, tail, braid, trunk, pins, puff, ankle: m => ankleOf(M, m) };
+    const had = new Set(K.rig.children); simplerBody(K.rig, { mid: 0, bit: 0, from: Object.values(groups) });   /* one simple shape for the body's shadow */
+    const dark = K.rig.children.filter(o => !had.has(o));
+    return { who, dark, M, groups, joints, geo, dye, all, tail, braid, trunk, pins, puff, ankle: m => ankleOf(M, m) };
   }
   H.use = (who, tint) => {
     const s = set[who] || (set[who] = build(who)), P = s.M.PIVOT, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], put = (o, a, m = 1) => o.position.set(a[0] * m, a[1], a[2]);
@@ -139,7 +141,12 @@ export function makeHeroes(K, hero, scene) {
   H.step = (dt, t) => { const s = set[now]; if (!s) return; gearTime.value = t; tendGear(); blow(dt); const vis = hero.visible; s.tail.mesh.visible = vis && !H.bareBack; if (s.braid) s.braid.mesh.visible = vis && s.braidOn !== false; s.tail.step(dt, K.chest, hero.scale.x); if (s.braid) s.braid.step(dt, K.head, K.chest, hero.scale.x); };
   gear.loose = () => { const s = set[now]; return s ? [...(H.bareBack ? [] : [s.tail.mesh]), ...(s.braid ? [s.braid.mesh] : [])] : []; };
   { const wear = H.wear, go = H.step; let own = false, scarf = false; H.wear = w => { wear(w); const s = set[now], l = (w && w.look) || {}; own = now === 1 && H.coat && l.coat > 3 && l.coat < 7; if (s) for (const g of ['chest', 'body']) { const o = s.groups[g].children[0]; if (o) o.visible = !own; } scarf = l.coat === 4; }; H.step = (dt, t) => { go(dt, t); if (own && !scarf && set[now]) set[now].tail.mesh.visible = false; }; }   /* Sorrel's Emberwing, Stormwarden and Crimson Queen have a collar, back and hips of their own: no scarf, vest or old belt under them */
+  /* the sculpted bodies (hero3d.js) take over as soon as they are there, while nobody is fighting. No scarf tail and no braid hang from them */
+  const change = () => { const s = set[now]; if (!s || s.new || !HEROES3D[now].body) return; s.new = dress(now, K, s.dye); s.all.push(s.new.mat); sculpt(); }, sculpt = () => { set.forEach((s, i) => { if (!s || !s.new) return; s.new.mesh.visible = i === now; for (const g of Object.values(s.groups)) g.visible = false; for (const o of s.dark) o.visible = false; s.tail.mesh.visible = false; if (s.braid) s.braid.mesh.visible = false; }); };
+  { const use = H.use, wear = H.wear, go = H.step, loose = gear.loose, fresh = H.fresh; H.use = (who, tint) => { use(who, tint); change(); sculpt(); };
+    H.wear = w => { wear(w); const s = set[now]; if (!s || !s.new) return; const L = (w && w.look) || {}, on = k => (w[k] ?? -1) >= 0; s.new.wear({ coat: H.coat, grips: on('grips') || (H.coat && L.coat > 2 && !(now === 0 && L.coat === 5)), boots: on('boots'), knee: on('boots') && !!L.boots, cap: on('cap'), helm: on('cap') && (L.cap === 2 || L.cap === 6), hollow: now === 1 && H.coat && L.coat > 3 && L.coat < 7 }); };
+    H.step = (dt, t) => { const s = set[now]; if (s && !s.new && HEROES3D[now].body && (!hero.visible || document.body.classList.contains('menuing'))) change(); go(dt, t); if (s && s.new) sculpt(); }; gear.loose = () => (set[now] && set[now].new ? [] : loose()); H.change = change; void fresh; }
   H.studio = renderer => openStudio(renderer, scene, K, hero, gear);   /* readies the pictures for the bag; call once at the start */
-  H.fresh = () => { for (const s of set) if (s) { s.tail.fresh = true; if (s.braid) s.braid.fresh = true; } };
+  H.fresh = () => { H.change(); for (const s of set) if (s) { s.tail.fresh = true; if (s.braid) s.braid.fresh = true; } };
   return H;
 }
