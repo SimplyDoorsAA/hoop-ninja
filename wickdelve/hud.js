@@ -61,7 +61,7 @@ export function makeHud(g) {
     const at = (x, z, rim) => { let dx = X(x) - c, dy = Y(z) - c; const d = Math.hypot(dx, dy), m = c - 11 * S; if (d > m) { if (!rim) return null; dx *= m / d; dy *= m / d; } return [c + dx, c + dy, d > m ? 0.86 : 1]; }, put = (n2, x, z, rim, fill = MARKS[n2][2]) => { const a = at(x, z, rim); if (a) icon(MARKS[n2][1], a[0], a[1], 1.25 * S * a[2], fill); };
     for (const o of p.places) if (seen[o.i] && o.type === 'glade') put(3, o.x, o.z, false); { const o = p.places[p.ring]; if (seen[p.ring]) put(4, o.x, o.z, false, L.beaten(b) ? '#9a917e' : MARKS[4][2]); }
     p.fires.forEach((i, j) => { const o = p.places[i]; if (L.lit(b, j)) put(0, o.x, o.z, false); else if (seen[i]) put(0, o.x, o.z, false, '#8d8168'); }); if (p.mark) put(1, p.mark.x - p.mark.fx * 9, p.mark.z - p.mark.fz * 9, true);
-    const Q = g.quests && g.quests(); if (Q) for (const o of Q.pins(b)) put(2, o.x, o.z, false);
+    const Q = g.quests && g.quests(); if (Q) for (const o of Q.pins(b)) put(2, o.x, o.z, false); { const f = L.fell && L.fell.at(b); if (f) put(0, f.x, f.z, true, '#bfe4ff'); }
     for (const m of mobs) if (m.on && m.alive && !m.nap && m.state !== 'rise') { const a = at(m.x, m.z, false); if (!a) continue; q.fillStyle = m.boss ? '#ff5a3c' : '#ff7a5a'; q.strokeStyle = '#1a0504'; q.lineWidth = S; q.beginPath(); q.arc(a[0], a[1], (m.boss ? 5 : 3) * S, 0, 6.283); q.fill(); q.stroke(); }   /* only what is already after you */
     q.save(); q.translate(c, c); q.rotate(Math.PI - P.face); icon('M0-8L5.4 6 0 2.8-5.4 6Z', 0, 0, 0.92 * S, '#fff2c8'); q.restore(); }
 
