@@ -9,6 +9,9 @@ export const SKINS = {
   twin: sculpted({ dir: 'twinwick', name: 'Twinwick', tint: [0.53, 0.53, 0.55], glow: [0.5, 0.85, 2.6], seek: [0.01, 0.09], hue: 'blue', mirror: true }),
   shell: sculpted({ dir: 'bonehide', name: 'Bonehide', tint: [0.68, 0.68, 0.64], glow: [3, 0.3, 0.1], seek: [0.012, 0.06] }),
   dig: sculpted({ dir: 'burrower', name: 'Burrower', tint: [0.6, 0.57, 0.54], glow: [2.6, 0.35, 0.12], seek: [0.0, 0.05] }),
+  moth: sculpted({ dir: 'grave-moth', name: 'Grave Moth', tint: [0.8, 0.77, 0.7], turn: { jaw: -0.3 }, glow: [2, 0.2, 0.1] }),
+  soot: sculpted({ dir: 'ashwing', name: 'Ashwing', tint: [0.8, 0.78, 0.78], glow: [3, 0.8, 0.2], seek: [0.02, 0.12], turn: { jaw: -0.15 } }),
+  tick: sculpted({ dir: 'blast-tick', name: 'Blast Tick', tint: [0.72, 0.68, 0.66], glow: [3, 0.25, 0.1], seek: [0.02, 0.1] }),
 };
 export const rotGhoul = () => SKINS.mud.body;
 /* the names of a two-legged monster's joints */

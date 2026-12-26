@@ -6,7 +6,7 @@
 import * as T from './three.module.min.js';
 import { DEATH, dieTime, lowest } from './deaths.js';
 import { rotGhoul, SKINS, limbs, wear } from './skins.js';
-import { change, strip, place } from './bodies.js';
+import { change, strip, place, patch } from './bodies.js';
 import { ashShapes } from './ashwing.js';
 import { SKIN as ASHSKIN } from './ashwing-skin.js';
 import { twinShapes, WICKS as TWICKS } from './twinwick.js';
@@ -168,8 +168,9 @@ export class Moth extends Mob {
     this.m = grim(new T.MeshStandardMaterial({ vertexColors: true, map: k.map, bumpMap: k.map, bumpScale: 2.5, roughness: 0.62, alphaTest: 0.5, side: T.DoubleSide, emissive: 0x000000 }), tone, true); this.glow = 0.16;   /* its pale wings catch a little light, so it shows up in the dark */
     const joint = (up, base, n) => { const g = new T.Group(), q = S.pivot(n); g.position.set(q[0] - base[0], q[1] - base[1], q[2] - base[2]); this.part(S[n], g); up.add(g); g.base = q; return g; };
     this.torso = joint(this.bod, [0, 0, 0], 'body'); this.head = joint(this.bod, [0, 0, 0], 'head'); this.jaw = joint(this.head, this.head.base, 'jaw'); this.tail = joint(this.bod, [0, 0, 0], 'tail'); this.legs = joint(this.bod, [0, 0, 0], 'legs'); this.wings = ['L', 'R'].map(n => joint(this.bod, [0, 0, 0], 'wing' + n)); this.joint = joint;
-    this.L = this.lane(0xfff0b0);
+    this.L = this.lane(0xfff0b0); this.eyeC = new T.Color(1, 1, 1); if (!own) { this.wants = SKINS.moth; this.reskin(); }
   }
+  fit(H, B) { strip(this); for (const n of ['torso', 'head', 'tail', 'legs']) place(this[n], H, n); place(this.jaw, H, 'jaw', 'head'); this.wings.forEach((o, i) => place(o, H, 'wing' + 'LR'[i])); wear(this, B, { torso: this.torso, head: this.head, jaw: this.jaw, tail: this.tail, legs: this.legs, wingL: this.wings[0], wingR: this.wings[1] }, this.eyeB ? this.eyeB.color : this.eyeC); }
   gone() { super.gone(); this.L.visible = false; }
   hurt() { if (this.state === 'ready') { this.set('fly', 0); this.cd = 1; } }   // a hit knocks it out of its dive
   step(dt, w) {
@@ -357,7 +358,12 @@ export class FuseTick extends Mob {
     this.legs = [0, 1, 2].flatMap(i => ['L', 'R'].map((e, j) => { const o = this.part(S['leg' + i + e], this.bod, ...at('leg' + i + e)); o.rotation.order = 'YXZ'; o.sd = j ? -1 : 1; o.ph = (i + j) % 2 ? PI : 0; o.home = o.position.clone(); return o; }));
     /* each tick burns its own length of fuse: same points, its own count of how much is drawn */
     const g = new T.BufferGeometry(); for (const n of ['position', 'normal', 'color', 'uv']) g.setAttribute(n, S.fuse.attributes[n]); g.setIndex(S.fuse.index); this.full = S.fuse.index.count; this.rope = this.part(g, this.bod, ...at('fuse')); this.rope.userData.slack = true; this.lit = new T.MeshBasicMaterial({ color: 0xffc04a, toneMapped: false }); this.tip = this.part(this.kit.eye, this.rope, 0, 0, 0, this.lit);
-    this.ring = this.disc(0xff7a3a, 0xffb060);
+    this.ring = this.disc(0xff7a3a, 0xffb060); this.wants = SKINS.tick; this.reskin();
+  }
+  fit(H, B) {   /* the ember stays; the fuse is part of the skin now, and is cut off where it has burnt to */
+    strip(this, o => o === this.tip); const joint = (n, up = this.bod, on) => { const o = new T.Group(); up.add(o); return place(o, H, n, on); }, real = { body: this.bod }; this.sac = real.sac = joint('sac'); this.head = real.head = joint('head'); this.jaws = ['L', 'R'].map(e => (real['mand' + e] = joint('mand' + e, this.head, 'head')));
+    this.legs = this.legs.map((old, i) => { const n = 'leg' + (i >> 1) + 'LR'[i & 1], o = real[n] = joint(n); o.rotation.order = 'YXZ'; o.sd = old.sd; o.ph = old.ph; return o; }); this.rope = real.rope = joint('rope'); this.rope.add(this.tip); this.ropeY = H.piv.rope[1]; this.sacY = H.piv.sac[1]; this.path = H.fuse.map(p => new T.Vector3(...p).sub(_v.fromArray(H.piv.rope)));
+    wear(this, B, real, this.eyeB.color); patch(this, B, 'sac', this.sac, this.crack);
   }
   gone() { super.gone(); this.ring.visible = false; }
   step(dt, w) {
@@ -377,11 +383,11 @@ export class FuseTick extends Mob {
     if (die) { const a = soft((this.st0 - this.st) / 0.5); size = this.burst ? 0.001 : 1; swell = 1 - 0.2 * a; k = 0.1 * (1 - a); legs = -0.62 * a; jaw = -0.1; y = 0; rate = 18; }   /* legs curl in, like any dead spider */
     if (this.reel > 0 && s === 'walk') { pitch = -0.25; legs = 0.2; }
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.scale.setScalar(size); this.bod.position.y = e('y', y, rate) + Math.abs(Math.sin(w)) * 0.022 * go; this.bod.rotation.set(e('pitch', pitch, rate), 0, Math.sin(w) * 0.035 * go);
-    const SW = e('swell', swell, 40), sg = (SW - 1); this.sac.scale.set(SW, SW, SW); this.rope.position.y = this.ropeY === undefined ? (this.ropeY = this.rope.position.y) : this.ropeY + sg * 0.32; this.sac.position.y = this.ropeY - 0.244 + sg * 0.1; this.crack.uniforms.k.value = Math.max(0, k);
+    const SW = e('swell', swell, 40), sg = (SW - 1); this.sac.scale.set(SW, SW, SW); this.rope.position.y = this.ropeY === undefined ? (this.ropeY = this.rope.position.y) : this.ropeY + sg * 0.32; this.sac.position.y = (this.sacY ?? this.ropeY - 0.244) + sg * 0.1; this.crack.uniforms.k.value = Math.max(0, k);
     this.head.rotation.x = e('nod', fz ? 0.2 : 0.05 * Math.sin(t * 4) * (calm ? 0 : 1), 12); this.jaws.forEach((o, i) => { o.rotation.z = (i ? -1 : 1) * e('jaw', jaw, 16); });
     const LG = e('legs', legs, rate); this.legs.forEach(o => { const a = w + o.ph; o.rotation.set(0, Math.sin(a) * 0.34 * go * -o.sd, o.sd * (LG + Math.max(0, Math.cos(a)) * 0.26 * go) - this.bod.rotation.z); });
     /* the rope burns down: fewer rows are drawn, and the ember sits on the end that is left */
-    const left = 1 - 0.93 * burn, rows = Math.max(1, Math.round(96 * left)); this.rope.geometry.setDrawRange(0, Math.round(this.full * rows / 96)); const P = this.path, f = left * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)); this.tip.position.lerpVectors(P[i], P[i + 1], f - i); this.tip.visible = !die; this.tip.scale.setScalar(fz ? 0.055 + (calm ? 0 : 0.018 * Math.sin(t * 50)) : 0.026); this.lit.color.setRGB(1, fz ? 0.8 : 0.32, fz ? 0.35 : 0.06).multiplyScalar(fz ? 1.6 : 0.8);
+    const left = 1 - 0.93 * burn, rows = Math.max(1, Math.round(96 * left)); if (!this.skinned) this.rope.geometry.setDrawRange(0, Math.round(this.full * rows / 96)); const P = this.path, f = left * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)); this.tip.position.lerpVectors(P[i], P[i + 1], f - i); if (this.burntTo) this.burntTo.value = left > 0.99 ? 9 : this.tip.position.y + this.ropeY; this.tip.visible = !die; this.tip.scale.setScalar(fz ? 0.055 + (calm ? 0 : 0.018 * Math.sin(t * 50)) : 0.026); this.lit.color.setRGB(1, fz ? 0.8 : 0.32, fz ? 0.35 : 0.06).multiplyScalar(fz ? 1.6 : 0.8);
     if (fz && !calm && this.w && this.w.trail && (this.sp = (this.sp || 0) + dt) > 0.03) { this.sp = 0; const v = this.tip.getWorldPosition(_v); this.w.trail(v.x, v.y, v.z, 0xffb050); }
     this.eyeB.color.setScalar(die ? 0.25 : fz ? 1.8 : 1); this.glow = fz ? 0.02 + 0.1 * q : 0.02;
     this.showDisc(this.ring, fz, this.x, this.z, TICK.reach, q);
@@ -397,13 +403,14 @@ let ashKit = null; const makeAsh = () => ({ shape: ashShapes(), map: picture(ASH
 export class Sootwing extends Moth {
   constructor(scene, calm) {
     const k = ashKit = ashKit || makeAsh(), S = k.shape; super(scene, calm, k, 1.15); this.spec = SOOT; this.r = SOOT.r; this.barY = 2.3; this.glow = 0.05;
-    this.eyeB = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); this.part(S.eyes, this.head, 0, 0, 0, this.eyeB); this.crack = crackM(k.map, 0); this.part(S.tail, this.tail, 0, 0, 0, this.crack); this.part(S.body, this.torso, 0, 0, 0, this.crack); this.ash = 0;
+    this.eyeB = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); this.part(S.eyes, this.head, 0, 0, 0, this.eyeB); this.crack = crackM(k.map, 0); this.part(S.tail, this.tail, 0, 0, 0, this.crack); this.part(S.body, this.torso, 0, 0, 0, this.crack); this.ash = 0; this.wants = SKINS.soot; this.reskin();
   }
+  fit(H, B) { super.fit(H, B); for (const n of ['tail', 'torso']) patch(this, B, n, this[n], this.crack); }
   step(dt, w) { if (!this.w2 || this.w0 !== w) { this.w0 = w; this.w2 = Object.create(w); this.w2.hurt = (d, x, z, p) => w.hurt(SOOT.hit, x, z, p); } this.w2.calmDown = w.calmDown; super.step(dt, this.w2); }
   /* the cracks in its tail smoulder, blaze before the dive and die with it; it sheds embers as it flies */
   pose(dt, cam) {
     if (!this.on) return; super.pose(dt, cam); this.root.scale.multiplyScalar(1.12); const s = this.state, t = this.age, dead = s === 'die', heat = dead ? 0 : s === 'ready' ? 0.5 + 0.5 * this.q() : s === 'dive' ? 1 : 0.34 + 0.1 * Math.sin(t * 2.6);
-    this.crack.uniforms.k.value = this.e('heat', heat, dead ? 3 : 12, dt); const lift = this.e('lift', s === 'dive' ? 0.75 : dead ? -0.25 : 0.42, 9, dt); this.wings.forEach((o, i) => { o.rotation.z += (i ? -1 : 1) * lift; o.rotation.y = (i ? -1 : 1) * -0.12; });
+    this.crack.uniforms.k.value = this.e('heat', heat, dead ? 3 : 12, dt); const lift = this.e('lift', s === 'dive' ? 0.75 : dead ? -0.25 : 0.42, 9, dt) - (this.skinned ? 0.42 : 0); this.wings.forEach((o, i) => { o.rotation.z += (i ? -1 : 1) * lift; o.rotation.y = (i ? -1 : 1) * -0.12; });
     this.tail.rotation.x += s === 'dive' ? 0.5 : 0; if (dead) { const a = soft((this.st0 - this.st) / 0.5); this.bod.position.y = mix(1.2, 0.36, a * a); this.bod.rotation.set(1.42 * a, 0, 0.3 * a); this.legs.rotation.x = 0.9 * a; }   /* it falls on its face, wings spread */ const E = dead ? Math.max(0.05, 1 - (this.st0 - this.st) * 1.6) : 0.9 + 0.12 * Math.sin(t * 13); this.eyeB.color.setScalar(E);
     if (!dead && s !== 'rise' && !this.calm && this.w && this.w.trail && (this.ash += dt * (s === 'dive' ? 34 : 7)) > 1) { this.ash = 0; const a = Math.random() * 6.3, f = this.face; this.w.trail(this.x - Math.sin(f) * 0.35 + Math.sin(a) * 0.18, this.bod.position.y * 1.12 - 0.35 + Math.random() * 0.3, this.z - Math.cos(f) * 0.35 + Math.cos(a) * 0.18, Math.random() < 0.6 ? 0xff6a1a : 0xffb040); }
   }
