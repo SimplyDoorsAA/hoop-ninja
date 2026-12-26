@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.50.0', HASH = '8d5aa0db8c';
+const RELEASE = '1.51.0', HASH = '267812b131';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -213,7 +213,7 @@ const FILES = {
  "wickdelve/rot-ghoul/colour.webp": "ba30108899ef",
  "wickdelve/rot-ghoul/normal.webp": "2179594b4cd2",
  "wickdelve/rot-ghoul/rough.webp": "c13f2b4eb7b5",
- "wickdelve/run.js": "51ca0f098fae",
+ "wickdelve/run.js": "a83e5b2c9496",
  "wickdelve/scuff.js": "9501fdbc6d42",
  "wickdelve/sculpt.js": "bb200ea88a01",
  "wickdelve/setfight.js": "839a710fe435",
@@ -231,7 +231,7 @@ const FILES = {
  "wickdelve/sorrel3d/colour.webp": "a0088e5f21eb",
  "wickdelve/sorrel3d/normal.webp": "0c707e76548b",
  "wickdelve/sorrel3d/rough.webp": "fffc3fd7c5ef",
- "wickdelve/souls.js": "3c3a65b1609b",
+ "wickdelve/souls.js": "c71f04148cec",
  "wickdelve/sound.js": "27be4ee8381d",
  "wickdelve/soundshop.js": "0cb28cffb989",
  "wickdelve/sporemaw-skin.js": "adbafb6d585d",
