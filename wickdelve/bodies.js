@@ -3,6 +3,7 @@
    FOLDER/body.bin: 4 bytes (length of the heading), a heading in JSON, then points, normals, places in the picture, joints, weights and three lists of triangles (near, shadow, far). */
 import * as T from './three.module.min.js';
 import { makeSoft } from './soft.js';
+import { whole } from './deaths.js';
 const get = async (at, name, how) => { const a = await fetch(new URL(name, at)); if (!a.ok) throw new Error(name + ' ' + a.status); return a[how](); };
 const picture = async (at, name, colour) => { const url = URL.createObjectURL(await get(at, name, 'blob')), i = new Image(); i.src = url; try { await i.decode(); } finally { URL.revokeObjectURL(url); } const t = new T.Texture(i); t.flipY = false; if (colour) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
 /* the parts of the skin that belong to each joint, as plain shapes nobody sees: ragdoll.js feels the ground with them, deaths.js looks for the lowest point, elites.js grows ice on them. home: joints that only the skin has -> the real joint that carries them */
@@ -23,14 +24,14 @@ export const whenReady = f => { waiting.push(f); };
 export function sculpted(spec) {
   const R = { body: null, failed: false, ...spec }; if (typeof document !== 'undefined') line = line.then(() => load(R)).then(() => { for (const f of waiting) f(R); }, e => { R.failed = true; console.warn(`The new ${R.name} did not load, so the old one is used:`, e.message); }); return R;
 }
-/* seek: how red the painted iris has to be before it burns */
-const EYES = (far, glow, [lo, hi]) => `{ float e = min(distance(vGp, uEyeA), distance(vGp, uEyeB)), k = smoothstep(${far.toFixed(4)}, ${(far * 0.353).toFixed(4)}, e) * smoothstep(${lo.toFixed(3)}, ${hi.toFixed(3)}, texture2D(map, vMapUv).r - 1.3 * texture2D(map, vMapUv).g); totalEmissiveRadiance += uEyeC * vec3(${glow.map(v => v.toFixed(3)).join()}) * k; }\n`;
+/* the eyes burn where the painted iris is red enough (seek: from, to), or blue enough (hue). mirror: a second pair, on the other side */
+const EYES = (far, { glow = [1.5, 1.5, 1.5], seek: [lo, hi] = [0.1, 0.32], hue = 'red', mirror }) => `{ vec3 eP = ${mirror ? 'vec3(abs(vGp.x), vGp.yz)' : 'vGp'}, eT = texture2D(map, vMapUv).rgb; float e = min(distance(eP, uEyeA), distance(eP, uEyeB)), k = smoothstep(${far.toFixed(4)}, ${(far * 0.353).toFixed(4)}, e) * smoothstep(${lo.toFixed(3)}, ${hi.toFixed(3)}, ${hue === 'blue' ? 'eT.b - 1.12 * eT.r' : 'eT.r - 1.3 * eT.g'}); totalEmissiveRadiance += uEyeC * vec3(${glow.map(v => v.toFixed(3)).join()}) * k; }\n`;
 /* m: a monster whose joints (real: name -> joint) stand at the places in H.piv. Puts the skin on them. eyeC: the colour that makes its eyes burn */
 export function wear(m, body, real, eyeC) {
   const { H, g, map, normalMap, rough, hulls, spec } = body, mt = m.m, V = (k, o = new T.Vector3()) => o.fromArray(H.piv[k]);
   Object.assign(mt, { vertexColors: false, map, bumpMap: null, normalMap, roughnessMap: rough, metalnessMap: rough, roughness: 1, metalness: spec.metal ?? 0.25 }); mt.color.setRGB(...(spec.tint || [1, 1, 1])); mt.normalScale.setScalar(spec.relief || 1.25);
   const eyes = H.eyes && eyeC, U = eyes ? { uEyeA: { value: new T.Vector3(...H.eyes[0]) }, uEyeB: { value: new T.Vector3(...H.eyes[1]) }, uEyeC: { value: eyeC } } : {}, was = mt.onBeforeCompile, key = mt.customProgramCacheKey;
-  mt.customProgramCacheKey = () => key.call(mt) + '|' + spec.dir; mt.onBeforeCompile = (sh, r) => { was.call(mt, sh, r); Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('vGp = position;', `vGp = position * ${H.scale.toFixed(5)};`); if (eyes) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uEyeA, uEyeB, uEyeC;\nvoid main() {').replace('#include <lights_physical_fragment>', EYES(H.eyeR || 0.034, spec.glow || [1.5, 1.5, 1.5], spec.seek || [0.1, 0.32]) + '#include <lights_physical_fragment>'); }; mt.needsUpdate = true;
+  mt.customProgramCacheKey = () => key.call(mt) + '|' + spec.dir; mt.onBeforeCompile = (sh, r) => { was.call(mt, sh, r); Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('vGp = position;', `vGp = position * ${H.scale.toFixed(5)};`); if (eyes) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uEyeA, uEyeB, uEyeC;\nvoid main() {').replace('#include <lights_physical_fragment>', EYES(H.eyeR || 0.034, spec) + '#include <lights_physical_fragment>'); }; mt.needsUpdate = true;
   /* joints of its own, worked out from the real ones each time it is drawn: hips and shoulders give a little, so the skin does not fold sharply. soft: name -> [on which joint, whose turn it shares, how much] */
   const at = { bod: m.bod, ...real }, soft = spec.soft || {}, turn = spec.turn || {}, one = new T.Vector3(1, 1, 1), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3();
   const bones = H.names.map(n => real[n] || { matrixWorld: new T.Matrix4() }), loose = H.rag || H.hair ? makeSoft(H, Object.fromEntries(H.names.map((n, i) => [n, bones[i]])), m) : null, inv = H.names.map(n => { const p = V(n), o = new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z); if (turn[n]) o.premultiply(M.makeRotationX(turn[n])); return o.scale(new T.Vector3(H.scale, H.scale, H.scale)); });   /* the points are kept as whole numbers from -1 to 1 */
@@ -40,6 +41,8 @@ export function wear(m, body, real, eyeC) {
   const far = H.near + H.low, full = () => g.setDrawRange(0, H.near); o.onBeforeRender = () => { if (m.lod && m.lod.far) g.setDrawRange(far, H.far); }; o.onAfterRender = full; o.onBeforeShadow = () => g.setDrawRange(H.near, H.low); o.onAfterShadow = full;
   for (const k in hulls) { const up = at[k]; if (!up) continue; const h = new T.Mesh(hulls[k], mt); h.layers.disableAll(); h.userData.threw = true; h.name = 'hull'; up.add(h); up.children.unshift(up.children.pop()); }
 }
+/* a monster (only while nobody can see it) puts its new body on, if that has arrived. True when ice or other growths have to be grown again */
+export function change(m) { const B = m.wants && m.wants.body; if (m.skinned || !B) return false; const had = m.E && m.E.grown; whole(m); if (had) { for (const g of had) g.removeFromParent(); m.E.grown = null; } m.lump = null; m.form = 'new'; m.fit(B.H, B); return !!had; }
 /* before a monster changes over: its old shapes come off */
 export function strip(m, keep = () => false) { const drop = []; m.root.traverse(o => { if (o.isMesh && !keep(o)) drop.push(o); }); for (const o of drop) o.removeFromParent(); }
 /* moves a joint to its place in the new body. up: the name of the joint it hangs on */

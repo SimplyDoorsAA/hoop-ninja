@@ -4,9 +4,9 @@
    Frog Archer: keeps its distance, takes aim along a thin line, shoots, and hops away when you get close.
    Rules are in step(), movement of the parts is in pose(), as in monster.js. */
 import * as T from './three.module.min.js';
-import { DEATH, dieTime, lowest, whole } from './deaths.js';
+import { DEATH, dieTime, lowest } from './deaths.js';
 import { rotGhoul, SKINS, limbs, wear } from './skins.js';
-import { strip, place } from './bodies.js';
+import { change, strip, place } from './bodies.js';
 import { ashShapes } from './ashwing.js';
 import { SKIN as ASHSKIN } from './ashwing-skin.js';
 import { twinShapes, WICKS as TWICKS } from './twinwick.js';
@@ -62,7 +62,7 @@ export class Mob {
   showDisc(R, on, x, z, rad, fill) { R.visible = on; if (!on) return; R.position.set(x, 0, z); R.q[0].scale.setScalar(rad); R.q[1].scale.setScalar(rad * Math.max(0.05, fill)); }
   get alive() { return this.on && this.state !== 'die'; }
   /* takes on its sculpted body (skins.js), if it has one: at once when that is there already, or later, while it is out of sight. fit(H, body): each kind moves its own joints. True if grown ice has to be made anew */
-  reskin() { const B = this.wants && this.wants.body; if (this.skinned || !B) return false; const had = this.E && this.E.grown; whole(this); if (had) { for (const g of had) g.removeFromParent(); this.E.grown = null; } this.lump = null; this.form = 'new'; this.fit(B.H, B); return !!had; }
+  reskin() { return change(this); }
   spawn(x, z, face, wait) { if (this.wants && !this.skinned) this.reskin(); Object.assign(this, { on: true, x, z, face, hp: this.spec.hp, top: this.spec.hp, cd: 1.3 + wait, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, was: '', cut: -1, axeCut: 0, reel: 0, J: {}, seen: false, age: Math.random() * 9 }); this.set('rise', 1); const fx = this.w && this.w.fx; if (fx) { const c = POPCOL[this.kind] || 0xa08a6a; fx.ring(x, z, this.boss ? 4 : 1.4, c, 0.5); fx.flash(x, 0.6, z, c, this.boss ? 4 : 1.8, 0.25); if (this.boss) fx.beam(x, z, 1.2, c, 0.8); }   /* arrives with a flash, so you see where it came up */ }
   gone() { this.on = false; this.root.visible = this.bar.visible = false; }
   set(state, st) { this.state = state; this.st = this.st0 = st; }
@@ -451,7 +451,12 @@ export class Ashdigger extends Mob {
     /* loose earth: a mound that follows it under the ground, and clods thrown up as it goes in and out */
     const earth = new T.MeshStandardMaterial({ color: 0x2c2016, roughness: 1 }); this.mound = new T.Mesh(k.mound, earth); this.mound.receiveShadow = true; this.mound.visible = false; scene.add(this.mound);
     this.clods = Array.from({ length: 16 }, () => { const o = new T.Mesh(k.clod, earth); o.visible = false; o.t = 0; scene.add(o); return o; });
-    this.ring = this.disc(0xe0843a, 0xffc890);
+    this.ring = this.disc(0xe0843a, 0xffc890); this.wants = SKINS.dig; this.reskin();
+  }
+  fit(H, B) {
+    strip(this); place(this.trunk, H, 'trunk'); this.trunkY = H.piv.trunk[1]; place(this.head, H, 'head', 'trunk'); place(this.jaw, H, 'jaw', 'head'); this.star.forEach((o, i) => place(o, H, 'star' + 'AB'[i], 'head')); place(this.tail, H, 'tail', 'trunk'); const real = {};
+    ['L', 'R'].forEach((e, i) => { const a = this.arms[i], l = this.legs[i]; place(a, H, 'arm' + e, 'trunk'); place(a.fore, H, 'fore' + e, 'arm' + e); place(l, H, 'leg' + e, 'trunk'); place(l.shin, H, 'shin' + e, 'leg' + e); Object.assign(real, { ['arm' + e]: a, ['fore' + e]: a.fore, ['leg' + e]: l, ['shin' + e]: l.shin }); });
+    wear(this, B, { trunk: this.trunk, head: this.head, jaw: this.jaw, starA: this.star[0], starB: this.star[1], tail: this.tail, ...real }, this.eyeB.color);
   }
   gone() { super.gone(); this.ring.visible = this.mound.visible = false; for (const o of this.clods) o.visible = false; }
   throwUp(n, k) { let left = this.calm ? n >> 1 : n; for (const o of this.clods) { if (o.t > 0 || left-- <= 0) continue; const a = Math.random() * 6.283, s = (0.8 + Math.random() * 1.6) * k; o.t = 1.1; o.vx = Math.cos(a) * s; o.vz = Math.sin(a) * s; o.vy = (2.6 + Math.random() * 3) * k; o.position.set(this.x + Math.cos(a) * 0.4, 0.1, this.z + Math.sin(a) * 0.4); o.scale.set(0.04 + Math.random() * 0.09, 0.03 + Math.random() * 0.06, 0.04 + Math.random() * 0.08); o.visible = true; } }
@@ -505,6 +510,11 @@ export class Twinwick extends Mob {   /* shaped in twinwick.js; it floats, so it
     this.wicks = TWICKS.map(p => { const g = new T.Group(); g.position.set(...p); g.add(new T.Mesh(k.fire, this.fire)); const h = new T.Mesh(k.fire, this.halo); h.scale.set(2.3, 1.35, 2.3); h.position.y = -0.02; g.add(h); this.float.add(g); return g; });
     const lm = new T.MeshBasicMaterial({ color: 0x9fb4ff, map: warnTex(), transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false, side: T.DoubleSide });
     this.spin = new T.Group(); scene.add(this.spin); this.spin.visible = false; for (const sd of [1, -1]) { const s = new T.Group(); s.add(new T.Mesh(k.fire, this.fire)); { const h = new T.Mesh(k.fire, this.halo); h.scale.set(2.3, 1.35, 2.3); h.position.y = -0.02; s.add(h); } s.scale.setScalar(2.6); s.position.set(0, 0.72, sd * TWIN.out); this.spin.add(s); (this.balls = this.balls || []).push(s); const l = new T.Mesh(this.kit.flat, lm); l.rotation.x = -PI / 2; l.scale.set(TWIN.wide * 2, TWIN.out - TWIN.in, 1); l.position.set(0, 0.06, sd * (TWIN.out + TWIN.in) / 2); this.spin.add(l); const b = new T.Mesh(this.kit.flat, lm); b.scale.set(0.07, TWIN.out - TWIN.in, 1); b.rotation.x = -PI / 2; b.position.set(0, 0.95, sd * (TWIN.out + TWIN.in) / 2); b.rotation.x = 0; b.rotation.y = PI / 2; b.scale.set(TWIN.out - TWIN.in, 0.05, 1); this.spin.add(b); }
+    this.wants = SKINS.twin; this.reskin();
+  }
+  fit(H, B) {   /* its flames go on burning, on the new wicks */
+    const own = new Set(this.wicks.flatMap(g => g.children)); strip(this, o => own.has(o)); H.wicks.forEach((p, i) => this.wicks[i].position.fromArray(p)); ['L', 'R'].forEach((e, i) => { place(this.jaws[i], H, 'jaw' + e); place(this.hands[i], H, 'hand' + e); }); place(this.drips, H, 'drips');
+    wear(this, B, { body: this.float, jawL: this.jaws[0], jawR: this.jaws[1], handL: this.hands[0], handR: this.hands[1], drips: this.drips }, this.eyeB.color);
   }
   gone() { super.gone(); this.spin.visible = false; }
   fell() { this.spin.visible = false; }
