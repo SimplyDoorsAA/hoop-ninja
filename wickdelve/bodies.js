@@ -15,7 +15,7 @@ function hulls(H, g, home) {
 async function load(R) {
   const at = new URL(`./${R.dir}/`, import.meta.url), [bin, map, normalMap, rough] = await Promise.all([get(at, 'body.bin', 'arrayBuffer'), picture(at, 'colour.webp', true), picture(at, 'normal.webp'), picture(at, 'rough.webp')]), n = new DataView(bin).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))), arr = (k, A) => new A(bin, 4 + n + H.at[k][0], H.at[k][1] / A.BYTES_PER_ELEMENT);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr('pos', Int16Array), 4, true)); g.setAttribute('normal', new T.BufferAttribute(arr('nor', Int8Array), 4, true)); g.setAttribute('uv', new T.BufferAttribute(arr('uv', Uint16Array), 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(arr('ji', Uint8Array), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(arr('jw', Uint8Array), 4, true)); g.setIndex(new T.BufferAttribute(arr('idx', Uint16Array), 1)); g.setDrawRange(0, H.near); g.userData.low = true; g.boundingSphere = new T.Sphere(new T.Vector3(...(H.mid || [0, 0.95, 0])).divideScalar(H.scale), (H.wide || 1.5) / H.scale); g.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1, 1));
-  R.body = { H, g, map, normalMap, rough, hulls: hulls(H, g, R.home || {}), spec: R };
+  R.body = { H, g, map, normalMap, rough, hulls: R.plain ? {} : hulls(H, g, R.home || {}), spec: R }; if (H.at.tuk) R.body.tuk = arr('tuk', Int16Array);   /* tuk: the skin drawn in under armour (hero3d.js) */
 }
 const waiting = []; let line = Promise.resolve();
 /* f is called each time another body has arrived */

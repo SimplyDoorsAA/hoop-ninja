@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.43.0', HASH = 'a89083cf8c';
+const RELEASE = '1.44.0', HASH = 'c98f7757e1';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -57,7 +57,7 @@ const FILES = {
  "wickdelve/blast-tick/rough.webp": "0e25727f5f7f",
  "wickdelve/blasttick-skin.js": "63db6b8b3e06",
  "wickdelve/blasttick.js": "cae71fc9b238",
- "wickdelve/bodies.js": "046545bb58a3",
+ "wickdelve/bodies.js": "284a3385b90b",
  "wickdelve/bog-stalker/CREDITS.txt": "b751fab25c52",
  "wickdelve/bog-stalker/body.bin": "0d95316bd0ef",
  "wickdelve/bog-stalker/colour.webp": "744aeb9e5ba5",
@@ -131,7 +131,8 @@ const FILES = {
  "wickdelve/ground.js": "6f6623a7b593",
  "wickdelve/guardian.js": "fc5b8f81917d",
  "wickdelve/hero.js": "314bc49ccf40",
- "wickdelve/heroes.js": "083a02ba7ba0",
+ "wickdelve/hero3d.js": "56b6a82bc644",
+ "wickdelve/heroes.js": "dc0d4637dcea",
  "wickdelve/hud.js": "fb595d0547a3",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
@@ -187,6 +188,11 @@ const FILES = {
  "wickdelve/soon.js": "0bff6d62152a",
  "wickdelve/sorrel-skin.js": "109eee3a52f0",
  "wickdelve/sorrel.js": "19272e7ab314",
+ "wickdelve/sorrel3d/CREDITS.txt": "830e4c35bf6f",
+ "wickdelve/sorrel3d/body.bin": "79d98e779119",
+ "wickdelve/sorrel3d/colour.webp": "7938cbd2f5be",
+ "wickdelve/sorrel3d/normal.webp": "516b7ec313ea",
+ "wickdelve/sorrel3d/rough.webp": "3f141f1291ad",
  "wickdelve/sound.js": "27be4ee8381d",
  "wickdelve/soundshop.js": "0cb28cffb989",
  "wickdelve/sporemaw-skin.js": "adbafb6d585d",
@@ -223,7 +229,12 @@ const FILES = {
  "wickdelve/weather.js": "fd41606ce7dd",
  "wickdelve/wilds.js": "972e37de9a9b",
  "wickdelve/wren-skin.js": "07886eb0e108",
- "wickdelve/wren.js": "b8c50442cd26"
+ "wickdelve/wren.js": "b8c50442cd26",
+ "wickdelve/wren3d/CREDITS.txt": "33de6457d0fc",
+ "wickdelve/wren3d/body.bin": "bd94e778c692",
+ "wickdelve/wren3d/colour.webp": "75a4755fdd83",
+ "wickdelve/wren3d/normal.webp": "7d88f05d4530",
+ "wickdelve/wren3d/rough.webp": "c46a142cff55"
 };
 const EXTRAS = {"hoop-ninja/intro.mp4": "7c66c4dc0a45"}; // nice to have: if Hoop Ninja's 6 MB movie can't download, everything else is still saved
 const SCOPE = new URL(self.registration.scope).pathname;
