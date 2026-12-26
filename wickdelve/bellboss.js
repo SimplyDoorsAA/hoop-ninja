@@ -9,7 +9,7 @@ import { SKIN } from './bellwright-skin.js';
 import { picture } from './sculpt.js';
 import { Guardian } from './guardian.js';
 import { SKINS, wear } from './skins.js';
-import { place, strip, piece } from './bodies.js';
+import { place, strip, piece, ember, breaks, bare, cracks } from './bodies.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 export const BELL = { r: 1, hp: 1700, walk: 1.3, tolls: 3, tollGap: 0.6, ringGo: 4.2, ringHit: 10, chainWarn: 0.95, chainLen: 9.5, chainHit: 8, pull: 15, slamWarn: 0.9, reach: 2.7, slamHit: 16, rest: 1.4,
@@ -52,12 +52,10 @@ export class Bellwright extends Guardian {
   fit(H, B) {
     strip(this); const joint = (up, n, on) => { const g = place(new T.Group(), H, n, on); g.rotation.order = 'YXZ'; g.geometry = B.hulls[n]; up.add(g); return g; };
     this.jaw = joint(this.bod, 'jaw'); this.jaw.rotation.order = 'XYZ'; this.arms = ['L', 'R'].map(e => joint(this.bod, 'arm' + e)); this.fores = ['L', 'R'].map((e, i) => joint(this.arms[i], 'fore' + e, 'arm' + e)); this.chains = [new T.Group(), new T.Group()]; this.clap = new T.Group(); this.bod.add(this.clap, ...this.chains);
-    const up = this.jaw.updateMatrix, j = this.jaw; j.updateMatrix = () => { j.scale.setScalar(j.visible ? 1 : 0.001); up.call(j); };
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [s, a] of [[0, 1], [0.35, 0.55], [0.7, 0.12], [1, 0]]) r.addColorStop(s, `rgba(255,${90 * a | 0},${20 * a | 0},${a})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    this.throat = new T.SpriteMaterial({ map: new T.CanvasTexture(c), transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }); const o = new T.Sprite(this.throat); o.position.set(0, 1.02, 0.36); o.scale.set(1.05, 0.8, 1); o.renderOrder = 4; this.bod.add(o);
-    if (!B.g.attributes.aCrack) { const A = B.g.attributes, P = A.position, k = H.names.indexOf('body'), on = new Uint8Array(P.count), S = H.scale; for (let i = 0; i < P.count; i++) { let w = 0; for (let n = 0; n < 4; n++) if (A.skinIndex.getComponent(i, n) === k) w += A.skinWeight.getComponent(i, n); const x = P.getX(i) * S, y = P.getY(i) * S, z = P.getZ(i) * S; on[i] = w > 0.9 && !(z > 0.3 && Math.abs(x) < 0.46 && y > 0.7 && y < 1.66) ? 255 : 0; } B.g.setAttribute('aCrack', new T.BufferAttribute(on, 1, true)); }
+    breaks(this.jaw); const o = ember(0, 1.02, 0.36, 1.05, 0.8); this.throat = o.material; this.bod.add(o);
+    cracks(B, H, ['body'], (x, y, z) => !(z > 0.3 && Math.abs(x) < 0.46 && y > 0.7 && y < 1.66));
     wear(this, B, { body: this.bod, jaw: this.jaw, armL: this.arms[0], armR: this.arms[1], foreL: this.fores[0], foreR: this.fores[1] }, this.eyeM.color);
-    this.fallen.o.material = new T.MeshStandardMaterial({ vertexColors: true, map: kit.map, roughness: 0.62, metalness: 0.3, side: T.DoubleSide }); this.lost.o.geometry = piece(B, 'jaw'); this.lost.o.material = new T.MeshStandardMaterial({ map: B.map, normalMap: B.normalMap, roughness: 0.6, metalness: 0.3, color: this.m.color.clone(), side: T.DoubleSide });
+    this.fallen.o.material = new T.MeshStandardMaterial({ vertexColors: true, map: kit.map, roughness: 0.62, metalness: 0.3, side: T.DoubleSide }); this.lost.o.geometry = piece(B, 'jaw'); this.lost.o.material = bare(this, B);
   }
   bursts(w) { const f = this.face, s = 1.25; this.shed(this.lost, this.x + Math.sin(f) * this.jawAt[2] * s, this.jawAt[1] * s, this.z + Math.cos(f) * this.jawAt[2] * s, Math.sin(f + 0.5) * 2.6, 3.4, Math.cos(f + 0.5) * 2.6); this.shed(this.fallen, this.x, 0.1, this.z, Math.sin(f + 2.6) * 2.4, 2, Math.cos(f + 2.6) * 2.4); if (w.toll) w.toll(this); if (w.fx) { w.fx.flash(this.x, 1.6, this.z, 0xff7a2a, 5, 0.35); w.fx.ring(this.x, this.z, 3.4, 0xff8a3a, 0.45); } }
   bare(on) { this.jaw.visible = !on; for (const o of this.chains) o.visible = !on; }

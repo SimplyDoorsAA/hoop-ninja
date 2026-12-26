@@ -6,6 +6,8 @@ import * as T from './three.module.min.js';
 import { grim } from './gore.js';
 import { picture } from './sculpt.js';
 import { Guardian } from './guardian.js';
+import { SKINS, wear } from './skins.js';
+import { place, strip, cracks } from './bodies.js';
 import { astroShapes, HOLE, EYES } from './astronomer.js';
 import { SKIN } from './astronomer-skin.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -65,6 +67,17 @@ export class PaleAstronomer extends Guardian {
     this.stars = Array.from({ length: 12 }, () => ({ d: this.disc(0xfff2b0, 0xffe080), t: 0, x: 0, z: 0 }));
     this.halves({ title: 'The Pale Astronomer, Eclipsed', veins: 0x6fb0ff, brood: 'twin', says: ['The iron rings are tearing out of his back!', 'His rings roll out and come back. When the bright circle moves, walk with it.'] });
     { S.dial.computeBoundingBox(); const b = S.dial.boundingBox; this.wheelR = (b.max.y - b.min.y) / 2 * 1.9; } this.wheelM = this.iron.clone(); this.wheelM.emissiveIntensity = 0.25; this.wheels = [0, 1, 2].map(() => { const o = new T.Group(), m = new T.Mesh(S.dial, this.wheelM); m.scale.setScalar(1.9); m.castShadow = true; o.add(m); o.m = m; o.visible = false; scene.add(o); return { o, L: this.lane(0x8ab8ff), a: 0, t: 0, on: false }; });
+    this.wants = SKINS.astro; this.reskin();
+  }
+  /* his sculpted body. The iron rings stay the ones he has always had, because they spin, lean and roll away; the hole in his brow keeps its stars. His sleeves lie over each other, so the forearms are one joint between the two arms */
+  fit(H, B) {
+    const iron = new Set([this.dial, this.inner, this.cage].map(o => o.spin.children[0])), was = this.trunk.base, now = H.piv.trunk; strip(this, o => iron.has(o) || o === this.hole);
+    place(this.skirt, H, 'skirt'); place(this.trunk, H, 'trunk'); place(this.head, H, 'head', 'trunk'); place(this.jaw, H, 'jaw', 'head'); this.sl.forEach((o, i) => place(o, H, i ? 'armR' : 'armL', 'trunk'));
+    for (const o of [this.dial, this.inner, this.cage]) { o.position.set(o.home.x + was[0] - now[0], o.home.y + was[1] - now[1] + 0.02, o.home.z + was[2] - now[2] + 0.07); o.home.copy(o.position); }
+    const fold = place(new T.Group(), H, 'fold', 'trunk'), up = fold.updateMatrix; this.trunk.add(fold); fold.updateMatrix = () => { const [a, b] = this.sl; fold.rotation.set((a.rotation.x + b.rotation.x) / 2 - 0.35 * Math.max(0, a.rotation.z - b.rotation.z), 0, (a.rotation.z + b.rotation.z) / 2); up.call(fold); };
+    const at = [0, 1.757 * 1.325 - H.piv.head[1], 0.176 * 1.325 - H.piv.head[2]]; this.hole.position.set(...at); this.hole.scale.setScalar(0.043); this.hole.rotation.x = -0.12; this.halo.position.set(at[0], at[1], at[2] + 0.07);
+    const M = [0, 0, 0], h = place(new T.Group(), H, 'hem', 'skirt'), hu = h.updateMatrix; this.skin = { morphTargetInfluences: M }; this.skirt.add(h); h.updateMatrix = () => { h.rotation.set(0.24 * M[1], 0, 0.22 * M[0]); h.scale.set(1 + 0.07 * M[2], 1, 1 + 0.07 * M[2]); hu.call(h); };
+    cracks(B, H, ['skirt', 'hem', 'trunk', 'armL', 'armR']); wear(this, B, { skirt: this.skirt, hem: h, trunk: this.trunk, head: this.head, jaw: this.jaw, armL: this.sl[0], armR: this.sl[1], fold }, this.eyeM.color);
   }
   bursts(w) { if (w.fx) { w.fx.flash(this.x, 2.8, this.z, 0x9fc8ff, 5, 0.35); w.fx.ring(this.x, this.z, 3, 0x9fc8ff, 0.4); } }
   /* a line of falling stars from him through the hero */

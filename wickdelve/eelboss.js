@@ -7,6 +7,8 @@ import { eelShapes, pitShapes, SPINE, JAW, EYES, HOOKS } from './eel.js';
 import { SKIN } from './eel-skin.js';
 import { picture } from './sculpt.js';
 import { Guardian } from './guardian.js';
+import { SKINS, wear } from './skins.js';
+import { place, strip, breaks } from './bodies.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, _v = new T.Vector3();
 export const EEL = { r: 0.8, hp: 1900, under: 1.5, reach: 1.7, burst: 14, up: 4.4, sprayWarn: 0.75, sprayLen: 8, sprayWide: 1.5, spray: 10, siltR: 1.4, siltFor: 6, slow: 0.25,
   chase: 1.05, chaseR: 1.9, chaseHit: 15, coil: 0.95, mow: 0.5, mowR: 4.7, mowA: 1.15, mowHit: 17, spew: 0.9, fall: 1.3, dropR: 1.3, dropHit: 11, drops: 5 };
@@ -30,6 +32,15 @@ export class SiltEel extends Guardian {
     this.halves({ title: 'The Silt Eel, Unhooked', veins: 0x2ce8c0, brood: 'soot', long: 2.7, says: ['The Silt Eel tears at the hooks in its flesh!', 'It is loose! It comes up under your feet now. Keep moving, and stay out of the arc when it lies low.'] });
     this.lost = this.hooks.map((o, i) => this.loose(o.geometry, this.m, 1.3, { x: 1.4, y: 0.06, z: 0.3, turn: 0.8 + i * 1.7 }));
     this.fresh = [0, 1, 2].map(i => { const g = new T.Group(); g.add(lay(k.pit.hole, mud), lay(k.pit.water, wet)); g.rotation.y = i * 1.9; g.visible = false; scene.add(g); return { g, x: 0, z: 0 }; }); this.arc = this.wedge(EEL.mowA, 0x5fe0c8, 0xd0fff4); this.rain = Array.from({ length: EEL.drops }, () => ({ d: this.disc(0x6fd0b8, 0xd0fff4), t: 0, x: 0, z: 0 }));
+    this.wants = SKINS.eel; this.reskin();
+  }
+  /* its sculpted body, on seven joints from the ground to the head as before, with a jaw, and gills that spread by the number the older ones were bent by. The hooks in its side are joints that vanish when they tear out; the ones that lie about then are the older ones */
+  fit(H, B) {
+    const M = [0], old = new T.MeshStandardMaterial({ vertexColors: true, map: eelKit.map, roughness: 0.55, metalness: 0.4, side: T.DoubleSide }), on = {}; for (const s of this.lost) s.o.material = old; strip(this); this.skin.skeleton.dispose(); this.skin = { morphTargetInfluences: M };
+    this.bones = [0, 1, 2, 3, 4, 5, 6].map(i => { const g = place(new T.Group(), H, 'b' + i, i ? 'b' + (i - 1) : undefined); (i ? on['b' + (i - 1)] : this.bod).add(g); return on['b' + i] = g; });
+    const joint = (n, up) => { const g = on[n] = place(new T.Group(), H, n, up); on[up].add(g); return g; }; this.jaw = joint('jaw', 'b6'); this.hooks = [breaks(joint('hook0', 'b1')), breaks(joint('hook1', 'b2'))]; for (const o of this.hooks) o.v = 0;
+    for (const [n, sd] of [['gillL', 1], ['gillR', -1]]) { const g = joint(n, 'b6'), up = g.updateMatrix; g.updateMatrix = () => { g.rotation.set(0, sd * 0.35 * M[0], 0); g.scale.set(1 + 1.1 * M[0], 1 + 0.1 * M[0], 1); up.call(g); }; }
+    wear(this, B, on, this.eyeM.color);
   }
   bursts(w) { this.hooks.forEach((o, i) => { const p = o.getWorldPosition(_v), sd = i ? -1 : 1; this.shed(this.lost[i], p.x, p.y, p.z, Math.cos(this.face) * 2.4 * sd, 3.6 + i, -Math.sin(this.face) * 2.4 * sd); }); if (w.fx) { w.fx.flash(this.x, 2.4, this.z, 0x5fe8d0, 4, 0.3); w.fx.ring(this.x, this.z, 3, 0x5fe8d0, 0.4); } if (w.gore) w.gore.pool(this.x + Math.sin(this.face), this.z + Math.cos(this.face), this.kind, 2.4); }
   /* in the second half it needs no old hole: it breaks the ground where the hero stands */

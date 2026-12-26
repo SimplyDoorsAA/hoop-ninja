@@ -17,6 +17,10 @@ export const SKINS = {
   warden: sculpted({ dir: 'warden', name: 'Wick Warden', tint: [1.5, 1.45, 1.4], metal: 0.3, glow: [1.6, 0.8, 0.2], seek: [-0.05, 0.05] }),
   dim: sculpted({ dir: 'dimkeeper', name: 'Dimkeeper', tint: [1.3, 1.25, 1.3], metal: 0.05, glow: [4, 0.35, 0.1], seek: [0.02, 0.1] }),
   bell: sculpted({ dir: 'bellwright', name: 'Bellwright', tint: [1.25, 1.3, 1.25], metal: 0.3, glow: [4, 0.6, 0.15], seek: [0.02, 0.12] }),
+  bellows: sculpted({ dir: 'bellows', name: 'Great Bellows', tint: [0.95, 0.9, 0.85], metal: 0.25, glow: [3.5, 0.5, 0.12], seek: [0.05, 0.2] }),
+  astro: sculpted({ dir: 'astronomer', name: 'Pale Astronomer', tint: [1.15, 1.2, 1.35], metal: 0.2, glow: [2.2, 0.5, 0.4], seek: [0.05, 0.2] }),
+  wright: sculpted({ dir: 'threadwright', name: 'Threadwright', tint: [1.05, 1.0, 1.1], metal: 0.15, glow: [4, 0.6, 0.15], seek: [0.05, 0.2] }),
+  eel: sculpted({ dir: 'eel', name: 'Silt Eel', tint: [1.15, 1.2, 1.15], metal: 0.1, glow: [0.55, 0.75, 0.4], seek: [-0.6, -0.3] }),
 };
 export const rotGhoul = () => SKINS.mud.body;
 /* the names of a two-legged monster's joints */
