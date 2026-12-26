@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.45.0', HASH = '9e781dbf64';
+const RELEASE = '1.45.0', HASH = 'ea8178170e';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -132,7 +132,7 @@ const FILES = {
  "wickdelve/groundfx.js": "fda20a092507",
  "wickdelve/guardian.js": "fc5b8f81917d",
  "wickdelve/hero.js": "314bc49ccf40",
- "wickdelve/hero3d.js": "83cb895c963f",
+ "wickdelve/hero3d.js": "d81394532b4d",
  "wickdelve/heroes.js": "c5256de3a620",
  "wickdelve/hud.js": "fb595d0547a3",
  "wickdelve/icon-192.png": "885107db2811",
@@ -189,6 +189,11 @@ const FILES = {
  "wickdelve/soon.js": "0bff6d62152a",
  "wickdelve/sorrel-skin.js": "109eee3a52f0",
  "wickdelve/sorrel.js": "19272e7ab314",
+ "wickdelve/sorrel3d/CREDITS.txt": "830e4c35bf6f",
+ "wickdelve/sorrel3d/body.bin": "6b098a2916d7",
+ "wickdelve/sorrel3d/colour.webp": "a0088e5f21eb",
+ "wickdelve/sorrel3d/normal.webp": "0c707e76548b",
+ "wickdelve/sorrel3d/rough.webp": "fffc3fd7c5ef",
  "wickdelve/sound.js": "27be4ee8381d",
  "wickdelve/soundshop.js": "0cb28cffb989",
  "wickdelve/sporemaw-skin.js": "adbafb6d585d",
