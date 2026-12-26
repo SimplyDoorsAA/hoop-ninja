@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.45.0', HASH = '21e072932d';
+const RELEASE = '1.46.0', HASH = 'd55a031ba1';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -83,11 +83,11 @@ const FILES = {
  "wickdelve/burrower/normal.webp": "e6be3ed87123",
  "wickdelve/burrower/rough.webp": "2aaa29889558",
  "wickdelve/camera.js": "f43d51323f11",
- "wickdelve/camp.js": "9a85678dfaed",
+ "wickdelve/camp.js": "1c03e1b91e26",
  "wickdelve/campset.js": "624149726657",
  "wickdelve/chests.js": "c44f5a87e4fa",
  "wickdelve/coarse.js": "3ef5eb5e4016",
- "wickdelve/country.js": "138a749e008b",
+ "wickdelve/country.js": "d944355bba67",
  "wickdelve/deaths.js": "f223eeea7f3d",
  "wickdelve/dimboss.js": "2cf9d8c3f557",
  "wickdelve/dimkeeper-skin.js": "aec9cf4ae38f",
@@ -135,10 +135,10 @@ const FILES = {
  "wickdelve/heroes.js": "083a02ba7ba0",
  "wickdelve/holdplans.js": "8b17374ac5a0",
  "wickdelve/holds.js": "3c87d65aebc3",
- "wickdelve/hud.js": "aa522efa6124",
+ "wickdelve/hud.js": "b31275ae8125",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "8d15a3b97d6c",
+ "wickdelve/index.html": "92d84c3a64a1",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "d7e7dd94d169",
  "wickdelve/landmarks.js": "91f25dc882c6",
@@ -177,7 +177,7 @@ const FILES = {
  "wickdelve/rot-ghoul/colour.webp": "ba30108899ef",
  "wickdelve/rot-ghoul/normal.webp": "2179594b4cd2",
  "wickdelve/rot-ghoul/rough.webp": "c13f2b4eb7b5",
- "wickdelve/run.js": "c4cdc554d31e",
+ "wickdelve/run.js": "6ae8a89914e0",
  "wickdelve/scuff.js": "9501fdbc6d42",
  "wickdelve/sculpt.js": "bb200ea88a01",
  "wickdelve/setfight.js": "839a710fe435",
@@ -190,6 +190,7 @@ const FILES = {
  "wickdelve/soon.js": "0bff6d62152a",
  "wickdelve/sorrel-skin.js": "109eee3a52f0",
  "wickdelve/sorrel.js": "19272e7ab314",
+ "wickdelve/souls.js": "16780a620a58",
  "wickdelve/sound.js": "27be4ee8381d",
  "wickdelve/soundshop.js": "0cb28cffb989",
  "wickdelve/sporemaw-skin.js": "adbafb6d585d",
@@ -224,7 +225,7 @@ const FILES = {
  "wickdelve/wardenboss.js": "25e5b8832507",
  "wickdelve/warm.js": "e705488a868f",
  "wickdelve/weather.js": "fd41606ce7dd",
- "wickdelve/wilds.js": "388a87ca8e16",
+ "wickdelve/wilds.js": "1174e8a3cc79",
  "wickdelve/wren-skin.js": "07886eb0e108",
  "wickdelve/wren.js": "b8c50442cd26"
 };

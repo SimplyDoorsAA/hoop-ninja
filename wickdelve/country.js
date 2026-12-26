@@ -5,6 +5,7 @@ import { makeRoads } from './roads.js';
 import { PASS, BACK, plan } from './land.js';
 import { makeGreat } from './landmarks.js';
 import { makeFinds } from './finds.js';
+import { makeMark, cleanFell } from './souls.js';
 const CHEST_WAIT = 30 * 60e3, DAYLIGHT = 1e13;
 export const COUNTRY_CSS = `
 #veil{position:fixed;inset:0;z-index:15;background:#050406;opacity:0;pointer-events:none;transition:opacity .36s;display:grid;place-items:center;color:#e8c98a;font:700 34px/1.2 Georgia,"Palatino Linotype",Palatino,serif;letter-spacing:.08em;font-variant:small-caps;text-align:center}
@@ -25,6 +26,7 @@ export function cleanLand(save, blessIds) {
   l.gates = masks(src && src.gates); for (const b of Object.keys(l.gates)) if (!(l.gates[b] &= 7)) delete l.gates[b];   /* the gates of the strongholds that were opened: holds.js */
   l.marks = masks(src && src.marks); for (const b of Object.keys(l.marks)) if (!(l.marks[b] &= 3)) delete l.marks[b];   /* the landmarks reached and their chests: landmarks.js */
   if (src && obj(src.bless)) for (const id of blessIds) { const n = num(src.bless[id], 0, 99); if (n) l.bless[id] = n; }
+  { const f = src && cleanFell(src.fell, blessIds, top, num, masks); if (f) l.fell = f; }   /* the blessings left where the hero fell: souls.js */
   if (src && obj(src.loot)) for (const k of Object.keys(src.loot).slice(-80)) { const m = num(+k, 1, 9999), t = num(src.loot[k], 0, DAYLIGHT); if (String(m) === k && t) l.loot[m] = t; }
   const a = src && Array.isArray(src.at) ? src.at : [top, 0], b = num(a[0], 0, top), k = num(a[1], 0, 5); l.at = [b, isLit(l, top, b, k) ? k : 0];
 }
@@ -101,10 +103,10 @@ export function makeCountry(g) {
   C.kindle = f => { mark(L().lit, C.band, f.k); maps.light(C.litList(C.band)); const fx = world.fx; if (fx) { fx.ring(f.x, f.z, 3, 0xff9a40, 0.7); fx.flash(f.x, 0.8, f.z, 0xffa040, 3, 0.4); } sfx('kindle'); name(f.name, 'the fire is lit'); keep(); };
   C.rest = f => { L().at = [C.band, f.k]; g.rest(); g.sweep(); packs.fill(); R.beast = null; R.wave = 0; R.windUsed = false; R.box = {}; keep(); };
   C.gifts = () => L().gifts; C.bless = id => { const l = L(); if (l.gifts > 0) l.gifts--; l.bless = Object.assign({}, R.bless); keep(); };
-  C.lose = () => { hop = null;  const l = L(); l.bless = {}; l.gifts = 0; l.given = {}; R.bless = {}; R.box = {}; R.dared = {}; };
+  C.lose = () => { hop = null; const l = L(); l.bless = { ...R.bless }; const left = mark2.leave(l, C.band); if (!left) delete l.fell; l.bless = {}; l.gifts = 0; l.given = {}; R.bless = {}; R.box = {}; R.dared = {}; return left; };
   C.travel = (b, k) => { if (!C.lit(b, k)) return; C.fade(() => { L().at = [b, k]; C.load(b, k); g.rest(); keep(); }); };
 
-  const great = C.great = makeGreat({ ...g, sheet: L, packs, land: C }), finds = C.finds = makeFinds({ ...g, sheet: L, packs, land: C });
+  const great = C.great = makeGreat({ ...g, sheet: L, packs, land: C }), finds = C.finds = makeFinds({ ...g, sheet: L, packs, land: C }), mark2 = C.fell = makeMark({ ...g, sheet: L, land: C });
   C.tick = dt => {
     if (R.phase === 'menu' || R.phase === 'dead' || P.down) return; note();
     if (R.phase === 'clear') R.phase = 'in';
@@ -115,7 +117,7 @@ export function makeCountry(g) {
       if (!C.beaten() && !(R.test && R.test.only) && Math.abs(P.x) < 9.6 && P.z < 6.2 && P.z > -6.5) { C.fight(); return; }
       if (P.z < PASS && Math.abs(P.x) < 8 && !C.fading) { P.z = PASS + 0.2; C.goTo(C.band + 1, 'south'); } else if (P.z > BACK && C.band > 0 && !C.fading) { P.z = BACK - 0.2; C.goTo(C.band - 1, 'north'); }
       if (--layT <= 0) { layT = 40; if (R.phase === 'in' && P.z < 75) C.lay(); }   /* its shape may not have been ready yet when the land was entered */
-      if (!C.fading) { great.tick(); finds.tick(); nooks(); }
+      if (!C.fading) { great.tick(); finds.tick(); mark2.tick(dt); nooks(); }
       roads.step(dt, performance.now() / 1000);
     }
   };
