@@ -36,5 +36,5 @@ Original shapes, made with AssetFurnace (Apache License 2.0) and Pixal3D (MIT). 
 | File | Guardian | Notes for fitting |
 |---|---|---|
 | `glb/mother-mire.glb` | Mother Mire | Mouth sculpted wide open: turn the jaw shut with `turn: { jaw: ... }`. Arms hang free of the belly. The ragged skirt hangs in front of and behind the thighs: keep it on the hips. Three glowing eyes. |
-| `glb/warden.glb` | Warden | First version: the skull inside the cage is only a smooth head (the bars hid it). A better skull is coming in the same place, body unchanged, so fitting can start. Cage, dome and skull belong to the head joint. Robe to the ground: no legs under it, only boot tips. The gold strip in front hangs free of the robe. |
+| `glb/warden.glb` | Warden | Second version: a real skull with burning eyes in the cage; the body's points have not moved, but the pictures were laid out again, so take the new file whole. Cage, dome and skull belong to the head joint. Flames in the cage are yours to add. Robe to the ground: no legs under it, only boot tips. The gold strip in front hangs free of the robe. |
 | `glb/dimkeeper.glb` | Dimkeeper | Hood, horns and skull go with the head joint. Hands hang clear of the robe; torn sleeves follow the forearms. Robe to the ground, no legs under it. Mouth is shut. Two red eyes deep in the sockets. |
