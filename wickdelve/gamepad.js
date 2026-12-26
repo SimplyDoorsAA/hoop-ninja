@@ -20,7 +20,7 @@ function move(m, dx, dy) {
   else if (dy) { const sc = [...m.querySelectorAll('.glist'), m, ...m.querySelectorAll('*')].find(e => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)); if (sc) sc.scrollBy({ top: dy * 150 }); }   /* nothing further that way: scroll the list instead */
 }
 const label = o => ((o.firstChild && o.firstChild.textContent) || o.textContent || '').trim();
-export function goBack(m) { const b = items(m).find(o => /^(Back|Resume|Done|Close|Not now|Keep playing|Walk away|Get up)$/.test(label(o))); if (b) { b.click(); drop(); } return !!b; }   /* Escape does the same: run.js */
+export function goBack(m) { const b = items(m).find(o => /^(Back|Resume|Done|Close|Not now|Keep playing|Walk away|Get up|Back to the start|Leave test mode)$/.test(label(o))); if (b) { b.click(); drop(); } return !!b; }   /* Escape does the same: run.js */
 function drop() { if (cur) cur.classList.remove('gpf'); for (const o of document.querySelectorAll('.gpf')) o.classList.remove('gpf'); cur = null; }
 function tabs(m, d) { const t = [...m.querySelectorAll('[data-tab]')].filter(seen); if (!t.length) return; const i = t.findIndex(b => b.getAttribute('aria-pressed') === 'true'); t[(i + d + t.length) % t.length].click(); drop(); }
 function poll() {
