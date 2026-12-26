@@ -2,7 +2,7 @@
    It plays on a copy of the saved game that is thrown away afterwards: run.js swaps the copy in and out, and writes nothing while it is in use. */
 import { makeBrand, TYPES, KEYS } from './elements.js';
 import { ELITES } from './elites.js';
-import { makeItem, makeArm, SLOTS } from './build.js';
+import { makeItem, makeArm, SLOTS, WEB } from './build.js';
 const LANDS = ['Ashen Moor', 'Gallowmere Fen', 'Cinder Reach', 'Hoarfrost Barrens', 'Withered Orchard', 'Nightbloom Vale'];
 const FOES = { mud: 'Rot Ghoul', moth: 'Grave Moth', frog: 'Bog Stalker', puff: 'Sporemaw', shell: 'Bonehide', tick: 'Blast Tick', chant: 'Dirge Ghoul', soot: 'Ashwing', dig: 'Burrower', twin: 'Twinwick' };
 const LORDS = { mire: 'Mother Mire', warden: 'Wick Warden', bell: 'Bellwright', eel: 'Silt Eel', dim: 'Dimkeeper', bellows: 'Great Bellows', wright: 'Threadwright', astro: 'Astronomer', pilgrim: 'Glass Pilgrim', tide: 'Gloam Tide' };
@@ -34,10 +34,12 @@ export function makeTest(g) {
     show('Test mode', ['Go straight to anything. Your real game is set aside: nothing here changes it.'], [[btn('Start', '', () => X.go(), 'main')], ...rows.map(() => []), [btn('Start', '', () => X.go()), btn('Back', '', back)]]);
     const card = sheet.querySelector('.card'), slots = [...card.querySelectorAll('.row')]; rows.forEach((r, i) => { const at = slots[i + 1]; if (r.capEl) at.before(r.capEl); at.replaceWith(r); }); refresh(); R.pausedBy = R.phase !== 'menu' && R.phase !== 'dead';   /* Escape goes back to the fight */
   };
+  /* the Web, lit from the middle outwards */
+  const lights = n => { const lit = {}, line = ['wick']; for (const k of line) for (const t of WEB[k].to) if (!line.includes(t)) { line.push(t); if (line.length <= n + 1) lit[t] = true; } return lit; };
   /* a hero as strong as someone who has just walked here: level, a full set of gear and training for the mile */
   function fit(s) {
-    const f = S.mile; s.level = Math.max(1, Math.min(40, Math.round(f * 0.9) + 1)); s.xp = 0; s.rank = Math.floor(f / 3); s.tree = f >= 5 ? { tough: Math.min(5, Math.floor(f / 5)), hide: Math.min(3, Math.floor(f / 10)) } : {}; s.beaten = Object.assign({}, s.beaten); Object.keys(LORDS).forEach((k, i) => { s.beaten[k] = (i + 1) * 5 < f ? 1 : 0; });
-    const r = f >= 25 ? 2 : f >= 8 ? 1 : 0; s.gear = { on: f >= 2 ? Object.fromEntries(Object.keys(SLOTS).map(k => [k, makeItem(f, r, k)])) : {}, bag: [] }; s.arsenal = { on: f >= 2 ? Object.fromEntries(['sword', 'axes', 'bow', 'rod'].map(k => [k, makeArm(f, r, k)])) : {}, bag: [] }; s.wear = {}; s.web = {}; s.motes = {}; s.sock = { attack: [null, null, null], special: [null, null, null], art: [null, null] };
+    const f = S.mile; s.level = Math.max(1, Math.min(40, Math.round(f * 1.1))); s.xp = 0; s.rank = Math.min(10, Math.floor(f * 0.45)); s.tree = f >= 5 ? { tough: Math.min(5, Math.floor(f / 4)), hide: Math.min(3, Math.floor(f / 7)), blows: Math.min(3, Math.floor(f / 7)), finisher: Math.min(3, Math.floor(f / 10)) } : {}; s.beaten = Object.assign({}, s.beaten); Object.keys(LORDS).forEach((k, i) => { s.beaten[k] = (i + 1) * 5 < f ? 1 : 0; });
+    const r = f >= 25 ? 2 : f >= 8 ? 1 : 0; s.gear = { on: f >= 2 ? Object.fromEntries(Object.keys(SLOTS).map(k => [k, makeItem(f, r, k)])) : {}, bag: [] }; s.arsenal = { on: f >= 2 ? Object.fromEntries(['sword', 'axes', 'bow', 'rod'].map(k => [k, makeArm(f, r, k)])) : {}, bag: [] }; s.wear = {}; s.web = lights(s.level + Math.floor(f / 5)); s.motes = {}; s.sock = { attack: [null, null, null], special: [null, null, null], art: [null, null] };
   }
   /* pressed before everything is readied, it waits like Play does */
   X.go = () => { if (g.ready) g.ready(start); else start(); };

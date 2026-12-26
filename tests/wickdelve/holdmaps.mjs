@@ -8,6 +8,7 @@ const s=new Set([id(h.fire.i,h.fire.j)]),f=[[h.fire.i,h.fire.j]];while(f.length)
 for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++)if(on(i,j))ok(s.has(id(i,j)),`land ${b}: ${i},${j} cannot be reached`);
 ok(h.gates.length>=1&&h.gates.length<=3&&h.drops.length>=1&&h.fire&&h.spots.filter(q=>q.c==='G').length===1,`land ${b}: gates, drops, a fire and one keeper`);const n=h.spots.filter(q=>/[CR]/.test(q.c)).length;ok(n>=2&&n<=6,`land ${b}: chests`);
 ok(h.lev[id(22,0)]===h.ring||h.lev[id(23,0)]===h.ring,`land ${b}: the way out is as high as the ring`);
+for(const g of h.gates)for(const [i,j] of g.tiles)for(const e of [-2,-1,1,2])ok(h.walk(h.at(i+g.dir[0]*e,j+g.dir[1]*e))&&!/[oLBC]/.test(h.at(i+g.dir[0]*e,j+g.dir[1]*e)),`land ${b}: nothing stands before ${g.name}`);
 for(const d of h.drops)ok(d.hi>d.lo,`land ${b}: a drop goes down`);
 const p=plan(b);ok(p.fires.length===6&&p.fires[5]===p.foot&&p.places[p.keep].type==='hold'&&p.places.length===28,`land ${b}: places`);ok(p.trails.every(t=>t[1]!==p.ring),`land ${b}: no road into the ring past the stronghold`)}
 console.log(bad?'BAD':'ALL PASS');process.exit(bad?1:0);

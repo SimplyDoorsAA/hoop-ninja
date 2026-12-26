@@ -468,7 +468,7 @@ sc.background.copy(fogC); sc.fog.color.copy(fogC); [sc.fog.near, sc.fog.far] = l
     const go = (c, q, v) => { if (open[q] === 1 && f[q] < 0 && (!shut[q] || shut[c])) { f[q] = v; queue[n++] = q; } };
     while (h < n) { const c = queue[h++], a = c % W, b = (c / W) | 0, v = f[c] + 1; if (v > most) break; if (a > 0) go(c, c - 1, v); if (a < W - 1) go(c, c + 1, v); if (b > 0) go(c, c - W, v); if (b < D - 1) go(c, c + W, v); }
     for (let k = 0; k < 2; k++) for (const c of shutAt) if (f[c] < 0 && !core.has(c)) { let m = 1e9; for (const q of [c - 1, c + 1, c - W, c + W]) if (f[q] >= 0 && f[q] < m) m = f[q]; if (m < 1e9) f[c] = m + 1; } }   /* ways go round a chest; whoever stands right beside one is led away from it */
-  function flow(x, z) { const c = idx(ci(x), cj(z)); if (c === heroAt || !isOpen(ci(x), cj(z))) return; heroAt = c; flood(field, ci(x), cj(z), 90); }   /* only what is near ever asks the way to the hero */
+  function flow(x, z) { const c = idx(ci(x), cj(z)); if (c === heroAt || !isOpen(ci(x), cj(z))) return; heroAt = c; flood(field, ci(x), cj(z), hold.has(x, z) ? 280 : 90); }   /* only what is near ever asks the way to the hero */
   function next(f, x, z) { const i = ci(x), j = cj(z); if (!isOpen(i, j)) return M.freeNear(x, z); if (core.has(idx(i, j)) && f[idx(i, j)] < 0) return M.freeNear(x + 1.2, z); const v = f[idx(i, j)]; if (v <= 0) return null; let bi = i, bj = j, bv = v;
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (isOpen(i + a, j + b)) { const q = f[idx(i + a, j + b)]; if (q >= 0 && q < bv) { bv = q; bi = i + a; bj = j + b; } }
     return bv < v ? [cx(bi), cz(bj)] : null; }

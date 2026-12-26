@@ -54,7 +54,7 @@ export function makeCountry(g) {
   const roads = C.roads = makeRoads(Object.assign({}, g, { packs, land: C }));   /* life between the places: roads.js */
   C.load = (band, at = 0) => {   /* at: a fire's number, 'south', 'north' or 'ring' */
     g.sweep(); packs.drop(); for (const m of mobs) m.gone(); R.boss = null; R.again = false; R.beast = null; R.curse = ''; R.box = {}; R.nk = {}; if (maps.band !== band) world.layout(band, C.litList(band)); else { maps.seal(false); maps.light(C.litList(band), true); }
-    C.band = band; R.place = -1; R.floor = band * 5 + 1; R.wave = 0; R.phase = 'in'; R.windUsed = false; world.tint(band); g.camp(); const M = maps, f = M.fires[typeof at === 'number' ? at : 0], q = M.rooms[f.place], n = M.rooms[M.plan.places[f.place].links[0]];
+    hop = null; maps.hold.sync(maps.gatesOpen(band)); C.band = band; R.place = -1; R.floor = band * 5 + 1; R.wave = 0; R.phase = 'in'; R.windUsed = false; world.tint(band); g.camp(); const M = maps, f = M.fires[typeof at === 'number' ? at : 0], q = M.rooms[f.place], n = M.rooms[M.plan.places[f.place].links[0]];
     if (at === 'south') world.put(M.rooms[0].x, BACK - 4, M.rooms[0].x, 0); else if (at === 'north') world.put(0, PASS + 3.4, 0, 20); else if (at === 'ring') world.put(0, 13.5, 0, 0); else if (!at) world.put(M.start[0], M.start[1], f.x, f.z);   /* the first thing seen is the fire and the people round it */ else { const d = Math.hypot(n.x - q.x, n.z - q.z) || 1, [x, z] = M.freeNear(f.x - (n.x - q.x) / d * 1.9 + 0.6, f.z - (n.z - q.z) / d * 1.9); world.put(x, z, f.x, f.z); }
     packs.fill(); C.lay(); where(true);
     roads.load(band, maps.plan, maps);
