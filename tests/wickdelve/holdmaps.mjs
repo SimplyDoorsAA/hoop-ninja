@@ -1,0 +1,14 @@
+// The stronghold maps, by numbers alone: every row whole, no floor meets a floor of another height without stairs, everything can be walked to from the fire with every gate still shut, and each gate joins two floors of one height.
+import {holdOf,COLS,ROWS} from '../../wickdelve/holdplans.js';
+import {plan} from '../../wickdelve/land.js'; let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL '+m)}};
+for(let b=0;b<12;b++){const h=holdOf(b),id=(i,j)=>i+j*COLS,on=(i,j,open)=>{const c=h.at(i,j);return h.walk(c)&&c!=='o'&&!(!open&&/[DEF]/.test(c))};
+ok(h.rows.length===ROWS&&h.rows.every(r=>r.length===COLS&&/^[0-9\/#T.aDEFvoLBCRPG]+$/.test(r)),`land ${b}: whole map`);
+for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++)for(const[a,q]of[[1,0],[0,1],[1,1],[-1,1]]){const u=h.lev[id(i,j)],v=i+a<COLS&&i+a>=0&&j+q<ROWS?h.lev[id(i+a,j+q)]:-1;ok(!(u>=0&&v>=0&&u!==v),`land ${b}: a step without stairs at ${i},${j}`)}
+const s=new Set([id(h.fire.i,h.fire.j)]),f=[[h.fire.i,h.fire.j]];while(f.length){const[i,j]=f.pop();for(const[a,q]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+q;if(x<0||y<0||x>=COLS||y>=ROWS||!on(x,y)||s.has(id(x,y)))continue;s.add(id(x,y));f.push([x,y])}}
+for(let j=0;j<ROWS;j++)for(let i=0;i<COLS;i++)if(on(i,j))ok(s.has(id(i,j)),`land ${b}: ${i},${j} cannot be reached`);
+ok(h.gates.length>=1&&h.gates.length<=3&&h.drops.length>=1&&h.fire&&h.spots.filter(q=>q.c==='G').length===1,`land ${b}: gates, drops, a fire and one keeper`);const n=h.spots.filter(q=>/[CR]/.test(q.c)).length;ok(n>=2&&n<=6,`land ${b}: chests`);
+ok(h.lev[id(22,0)]===h.ring||h.lev[id(23,0)]===h.ring,`land ${b}: the way out is as high as the ring`);
+for(const g of h.gates)for(const [i,j] of g.tiles)for(const e of [-2,-1,1,2])ok(h.walk(h.at(i+g.dir[0]*e,j+g.dir[1]*e))&&!/[oLBC]/.test(h.at(i+g.dir[0]*e,j+g.dir[1]*e)),`land ${b}: nothing stands before ${g.name}`);
+for(const d of h.drops)ok(d.hi>d.lo,`land ${b}: a drop goes down`);
+const p=plan(b);ok(p.fires.length===6&&p.fires[5]===p.foot&&p.places[p.keep].type==='hold'&&p.places.length===28,`land ${b}: places`);ok(p.trails.every(t=>t[1]!==p.ring),`land ${b}: no road into the ring past the stronghold`)}
+console.log(bad?'BAD':'ALL PASS');process.exit(bad?1:0);

@@ -40,10 +40,10 @@ void main() { liftMain(); if (liftP.w > 0.5 && abs(texelFetch(liftTex, ivec2(0, 
   const buf = gl.createBuffer(), num = new Float32Array(24); gl.bindBuffer(gl.UNIFORM_BUFFER, buf); gl.bufferData(gl.UNIFORM_BUFFER, 96, gl.DYNAMIC_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf); let sent = false;
   const VP = new T.Matrix4(), IV = new T.Matrix4(), put = v => { num[23] = v ? 1 : 0; if (!v && !sent) return; sent = v; gl.bindBuffer(gl.UNIFORM_BUFFER, buf); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, num); };
   /* ----- only pictures of the open land, through the player's own eyes, are bent ----- */
-  const draw = renderer.render.bind(renderer); let up = 0;
+  const draw = renderer.render.bind(renderer); let up = 0, wasX = 0, wasZ = 0;
   renderer.render = (s, c) => {
     if (!X.on || s !== scene || c !== cam) { put(false); draw(s, c); return; } if (X.who) X.ref = at(X.who.x, X.who.z);
-    const low = X.at(c.position.x, c.position.z) + 0.6 - c.position.y, y = c.position.y; up = low > up ? low : Math.max(0, up + (Math.max(0, low) - up) * 0.1); if (up > 0.001) c.position.y += up;   /* on a steep bank the eye keeps above the grass */
+    const low = X.at(c.position.x, c.position.z) + 0.6 - c.position.y, y = c.position.y; if (X.who) { if (Math.hypot(X.who.x - wasX, X.who.z - wasZ) > 6) up = 0; wasX = X.who.x; wasZ = X.who.z; } up = low > up ? low : Math.max(0, up + (Math.max(0, low) - up) * 0.1); if (up > 0.001) c.position.y += up;   /* on a steep bank the eye keeps above the grass */
     c.updateMatrixWorld(); VP.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); IV.copy(VP).invert(); IV.toArray(num, 0); num[16] = VP.elements[4]; num[17] = VP.elements[5]; num[18] = VP.elements[6]; num[19] = VP.elements[7]; num[20] = X.ref; num[22] = gen; flip(); put(true); if (++seen === ask[0]) { ask.shift(); put(false); if (!X.sound()) { draw(s, c); if (c.position.y !== y) { c.position.y = y; c.updateMatrixWorld(); } return; } num[22] = gen; flip(); put(true); }
     try { draw(s, c); } finally { if (c.position.y !== y) { c.position.y = y; c.updateMatrixWorld(); } } };
   /* labels over heads, and "is it on the screen?", ask the same question in numbers */
