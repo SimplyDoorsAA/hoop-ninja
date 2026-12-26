@@ -6,6 +6,7 @@
 import * as T from './three.module.min.js';
 import { picture, thrift } from './sculpt.js';
 import { Guardian } from './guardian.js';
+import { SKINS } from './skins.js';
 import { pilgrimShapes } from './pilgrim.js';
 import { SKIN } from './pilgrim-skin.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -72,6 +73,15 @@ function make() {
   const n = S.body.index.count - S.rough.length, tall = new T.PlaneGeometry(1, 1, 1, 6).translate(0, 0.5, 0), sh = new T.OctahedronGeometry(1, 0).toNonIndexed(); sh.computeVertexNormals();
   return { ...S, cut: [n, S.rough.length], map: picture(SKIN), glow: new T.CanvasTexture(c), tall, shard: sh };
 }
+/* the sculpted skin cut into the older body's pieces: every triangle goes with the piece whose skin is nearest */
+function shards({ g }, H) {
+  const Q = H.scale, P = g.attributes.position, W = kit.broken.attributes.position, J = kit.broken.attributes.skinIndex, cell = 0.09, at = (x, y, z) => Math.floor(x / cell + 50) + 100 * (Math.floor(y / cell + 5) + 100 * Math.floor(z / cell + 50)), grid = new Map(), step = [1, 100, 10000];
+  for (let i = 0; i < W.count; i++) { const k = at(W.getX(i), W.getY(i), W.getZ(i)); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+  const near = (x, y, z) => { let best = 1e9, on = -1; const k = at(x, y, z); for (let r = 1; r < 5 && on < 0; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) for (const i of grid.get(k + a * step[0] + b * step[1] + c * step[2]) || []) { const d = (W.getX(i) - x) ** 2 + (W.getY(i) - y) ** 2 + (W.getZ(i) - z) ** 2; if (d < best) { best = d; on = J.getX(i); } } return Math.max(0, on); };
+  const seen = new Map(), from = [], own = [], ix = [], n = P.count; for (let i = 0; i < H.near; i += 3) { const t = [0, 1, 2].map(c => g.index.getX(i + c)), m = f => t.reduce((s, v) => s + f(v), 0) / 3 * Q, p = near(m(v => P.getX(v)), m(v => P.getY(v)), m(v => P.getZ(v))); for (const v of t) { const k = p * n + v; let j = seen.get(k); if (j === undefined) { seen.set(k, j = from.length); from.push(v); own.push(p); } ix.push(j); } }
+  const o = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv', 'aK']) { const a = g.attributes[k], z = a.itemSize, A = new a.array.constructor(from.length * z); from.forEach((v, i) => { for (let c = 0; c < z; c++) A[i * z + c] = a.array[v * z + c]; }); o.setAttribute(k, new T.BufferAttribute(A, z, a.normalized)); }
+  const I = new Uint8Array(from.length * 4), V = new Uint8Array(from.length * 4); own.forEach((p, i) => { I[i * 4] = p; V[i * 4] = 255; }); o.setAttribute('skinIndex', new T.BufferAttribute(I, 4)); o.setAttribute('skinWeight', new T.BufferAttribute(V, 4, true)); o.setIndex(ix); return o;
+}
 const _v = new T.Vector3(), _u = new T.Vector3(), _q = new T.Quaternion(), _m = new T.Matrix4(), _s = new T.Vector3(), Y = new T.Vector3(0, 1, 0), _e = new T.Euler();
 
 export class GlassPilgrim extends Guardian {
@@ -105,6 +115,16 @@ export class GlassPilgrim extends Guardian {
     this.beams = [0, 1, 2].map(() => ({ L: this.lane(0xa8f0f0), t: 0, x: 0, z: 0, a: 0, from: 0 }));
     this.halves({ title: 'The Glass Pilgrim, Shattered', veins: 0xff5a10, says: ['The glass cannot hold him any longer!', 'Only the fire holds him together now. Step off the line before he streams along it.'] });
     this.path = this.lane(0xffb070);
+    this.wants = SKINS.pilgrim; this.reskin();
+  }
+  /* his sculpted body. It hangs on the very bones the older one hung on, and so do the look-alikes; the bones are found by name; the pieces are the sculpted skin again, cut where the older pieces were */
+  fit(H, B) {
+    const one = o => { const mt = o.mt, was = mt.onBeforeCompile; Object.assign(mt, { vertexColors: false, map: B.map, bumpMap: null, normalMap: B.normalMap, roughnessMap: B.rough, roughness: 0.75 }); mt.normalScale.setScalar(1.1); mt.color.setRGB(1.25, 1.3, 1.3); mt.customProgramCacheKey = (k => () => k.call(mt) + '|sculpted')(mt.customProgramCacheKey); mt.onBeforeCompile = (sh, r) => { was.call(mt, sh, r); sh.vertexShader = sh.vertexShader.replace('vGp = position;', `vGp = position * ${H.scale.toFixed(5)};`); }; mt.needsUpdate = true; };
+    const big = new T.Matrix4().makeScale(H.scale, H.scale, H.scale), mine = H.names.map(n => kit.bones.findIndex(o => o.name === n)), on = (sk, list) => new T.Skeleton(list.map(i => sk.bones[i]), list.map(i => sk.boneInverses[i].clone().multiply(big))), g = B.g, far = H.near + H.low, full = () => g.setDrawRange(0, H.near);
+    if (!g.attributes.aK) { const P = g.attributes.position, A = new Float32Array(P.count * 4), Q = H.scale; for (let i = 0; i < P.count; i++) { const x = P.getX(i) * Q, y = P.getY(i) * Q, z = P.getZ(i) * Q, d = Math.min(...H.eyes.map(e => Math.hypot(x - e[0], y - e[1], z - e[2]))); A[i * 4] = 1; A[i * 4 + 1] = clamp(1.6 - d / 0.026, 0, 1); A[i * 4 + 2] = 0.5 + 0.5 * Math.sin(x * 23 + Math.sin(y * 17) * 2 + z * 19); } g.setAttribute('aK', new T.BufferAttribute(A, 4)); }
+    const hang = (geo, mt, up, sk, lod) => { const o = new T.SkinnedMesh(geo, mt); o.bindMode = T.DetachedBindMode; o.bind(sk, new T.Matrix4()); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; if (lod) { o.onBeforeRender = () => { if (this.lod && this.lod.far) g.setDrawRange(far, H.far); }; o.onAfterRender = full; o.onBeforeShadow = () => g.setDrawRange(H.near, H.low); o.onAfterShadow = full; } up.add(o); return o; }, swap = (old, o) => { o.visible = old.visible; old.removeFromParent(); return o; };
+    one({ mt: this.m }); const sk = on(this.sk, mine); this.skin = this.skinned = swap(this.skin, hang(g, this.m, this.bod, sk, true)); for (const c of this.copies) { one(c); const old = c.g.children[0]; swap(old, hang(g, c.mt, c.g, sk, true)); }
+    this.heap = swap(this.heap, hang(B.broken ??= shards(B, H), this.m, this.bod, on(this.heap.skeleton, this.bits.map((_, i) => i))));
   }
   bursts(w) { this.blast = 1; if (w.fx) { w.fx.flash(this.x, 1.8, this.z, 0xffa050, 4, 0.3); w.fx.ring(this.x, this.z, 3, 0xa8f0f0, 0.4); } w.cloud(this.x, this.z, 1.6, 0xa8f0f0); }
   /* one line of glass, thrown by him (0) or by a look-alike (1, 2) */

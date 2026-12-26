@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.49.0', HASH = '1e0332c55a';
+const RELEASE = '1.49.0', HASH = '231c6d8ca5';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -191,7 +191,12 @@ const FILES = {
  "wickdelve/photo.js": "92877d72dfff",
  "wickdelve/pilgrim-skin.js": "63426b2defe5",
  "wickdelve/pilgrim.js": "934d0dcbfa0a",
- "wickdelve/pilgrimboss.js": "71b9019b9ef1",
+ "wickdelve/pilgrim/CREDITS.txt": "fb2803693ac9",
+ "wickdelve/pilgrim/body.bin": "fc7b2c524bfe",
+ "wickdelve/pilgrim/colour.webp": "62dcf34df515",
+ "wickdelve/pilgrim/normal.webp": "bdaa070c41f7",
+ "wickdelve/pilgrim/rough.webp": "6655525677c6",
+ "wickdelve/pilgrimboss.js": "30028dc4d1de",
  "wickdelve/post.js": "e6dd2407c7ad",
  "wickdelve/propkit.js": "532e8e918746",
  "wickdelve/props.js": "9f1d01aebd04",
@@ -215,7 +220,7 @@ const FILES = {
  "wickdelve/sitekit.js": "8174efb83f4f",
  "wickdelve/sites.js": "ebd433259662",
  "wickdelve/skies.js": "f8f7ec29deac",
- "wickdelve/skins.js": "c36829962aa4",
+ "wickdelve/skins.js": "53f24558729d",
  "wickdelve/slots.js": "94ed84df152c",
  "wickdelve/soft.js": "1dc36eda7f94",
  "wickdelve/soon.js": "0bff6d62152a",
@@ -253,7 +258,12 @@ const FILES = {
  "wickdelve/three.module.min.js": "08fd7545d13d",
  "wickdelve/tide-skin.js": "8ae0e04482ec",
  "wickdelve/tide.js": "46eb52c4a7a6",
- "wickdelve/tideboss.js": "1b773bd5161e",
+ "wickdelve/tide/CREDITS.txt": "3d353b0caef7",
+ "wickdelve/tide/body.bin": "2611dedb2d84",
+ "wickdelve/tide/colour.webp": "a8cea33c26ba",
+ "wickdelve/tide/normal.webp": "81d9175e2cc7",
+ "wickdelve/tide/rough.webp": "aa44f75946f9",
+ "wickdelve/tideboss.js": "ce3732291ccc",
  "wickdelve/twinwick-skin.js": "5953745ee338",
  "wickdelve/twinwick.js": "1e98e8d7926e",
  "wickdelve/twinwick/CREDITS.txt": "a034bae853fe",
