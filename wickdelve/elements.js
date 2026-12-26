@@ -78,7 +78,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
   /* ----- each monster fights through its own small view of the world, so a blow is known by who dealt it ----- */
   const ownWorld = m => { const w = Object.create(world); w.hurt = (dmg, x, z, push) => EL.hurt(m, dmg, x, z, push); Object.defineProperty(w, 'calmDown', { get: () => world.calmDown, set: v => { world.calmDown = v; } }); m.E.w = w; m.E.kind = m.kind;
     const inner = m.hit, spawn = m.spawn; m.hit = (dmg, hx, hz, kb) => strike(m, inner, dmg, hx, hz, kb); m.spawn = (...a) => { fresh(m); spawn(...a); }; };
-  const fresh = m => { const E = m.E; for (const k of KEYS) E.fill[k] = 0; E.pn = E.pt = E.shock = E.bleed = E.frozen = E.ice = E.fork = 0; E.iceK = 1; E.burnD = 0; E.U.uStA.value = 0; E.res = null; elites.reset(m); };
+  const fresh = m => { const E = m.E; for (const k of KEYS) E.fill[k] = 0; E.pn = E.pt = E.shock = E.bleed = E.frozen = E.ice = E.fork = E.mire = E.gt = 0; E.iceK = 1; E.burnD = 0; E.U.uStA.value = 0; E.res = null; elites.reset(m); };
 
   /* ----- resistances ----- */
   const res = (m, t) => { const E = m.E; if (!E.res) { const base = (MON[m.kind] || MON.mud)[1], e = E.type; E.res = {}; for (const k of KEYS) E.res[k] = (base[k] || 0); if (e) { E.res[e] = Math.max(E.res[e], 0) + 35; E.res[FOIL[e]] = Math.min(E.res[FOIL[e]], 0) - 20; } if (E.mods && E.mods.has('ward')) for (const k of KEYS) E.res[k] += k === e ? 20 : 15; for (const k of KEYS) E.res[k] = clamp(E.res[k], -50, 75) / 100; }
@@ -95,9 +95,10 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
     if (!run || !m.alive || m.shield > 0) return inner(dmg, hx, hz, kb); const E = m.E, src = run.R.src; split(src); let sum = 0, top = 0, dom = 'phys'; const mine = {}, b = brand();
     for (const k of KEYS) if (part[k]) { let v = part[k] * (1 - res(m, k)); if (k === 'light') v *= 0.6 + Math.random() * 0.8; if (k === 'chaos') v *= 1 + 0.06 * E.pn; mine[k] = v; sum += v; const w = k === EL.baseType() && src !== 'art' ? v * 0.22 : v; if (w > top) { top = w; dom = k; } }   /* the number takes the colour of the brand, not of the plain steel */
     let mul = sum; if (E.shock > 0) mul *= m.boss ? 1.1 : 1.2; if (E.bleed > 0 && b && b.r >= 3 && b.t === 'phys' && src) mul *= 1.15;
-    const poise = m.poise || 0, was = E.frozen > 0 || m.chill > 0, burning = m.burn > 0, ill = E.pn, r = inner(dmg * mul, hx, hz, kb); EL.last = r.front ? '' : TYPES[dom].css; EL.lastAt = P.t; if (r.dmg > 0) E.calmT = 0;
+    const poise = m.poise || 0, was = E.frozen > 0 || m.chill > 0, burning = m.burn > 0, shocked = E.shock > 0, ill = E.pn, r = inner(dmg * mul, hx, hz, kb); EL.last = r.front ? '' : TYPES[dom].css; EL.lastAt = P.t; if (r.dmg > 0) E.calmT = 0;
     if (E.mods && E.mods.has('stone') && m.poise > poise) m.poise = poise + (m.poise - poise) * 0.5;
-    if (r.dead) { if (b && b.r >= 3 && src) parting(m, b, was, burning, ill, r.dmg || dmg); elites.fell(m); return r; }
+    if (r.dead) { const G = elites.ground; if (G) G.fell(m, { fire: burning || dom === 'fire' && src, cold: was, light: shocked || dom === 'light' && src, chaos: ill > 0 || dom === 'chaos' && src }); if (b && b.r >= 3 && src) parting(m, b, was, burning, ill, r.dmg || dmg); elites.fell(m); return r; }
+    if (r.dmg > 0 && src && !r.front) { if (mine.fire) elites.ground.touch(m.x, m.z, 'fire'); if (mine.light) elites.ground.touch(m.x, m.z, 'light'); if (!m.alive) return r; }
     if (r.dmg > 0 && src) { const big = m.boss ? 0.1 : E.type ? 0.26 : 0.2, haste = b && b.r >= 1 ? 1.3 : 1;
       for (const k of KEYS) if (mine[k]) { let sh = mine[k] / sum; if (k === 'phys') { const cut = src === 'special' ? 0.5 : 0, br = b && b.t === 'phys' ? b.v / 100 * 1.6 : 0; sh = cut + br; if (!sh) continue; } const add = Math.min(0.7, r.dmg * Math.sqrt(sh) / (m.top * big)) * (b && b.t === k ? haste : 1) / (k === 'cold' ? E.iceK : 1); if (k === 'cold') m.chill = Math.max(m.chill || 0, 1.4); E.fill[k] += add; E.fillT = 4; if (E.fill[k] >= 1) { E.fill[k] = 0; ail(m, k, r.dmg); } }
       if (P.rod && P.magic === 'gloom' && src !== 'art') poison(m, r.dmg);
@@ -117,7 +118,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
     else if (k === 'light') { E.shock = 5; m.reel = Math.max(m.reel || 0, 0.3); pop(m.x, 2.2, m.z, 'Shocked', TYPES.light.css); fx.flash(m.x, 1, m.z, TYPES.light.hex, 1.8, 0.16); }
     else if (k === 'chaos') { poison(m, dmg); if (E.pn === 1) pop(m.x, 2.2, m.z, 'Poisoned', TYPES.chaos.css); }
     else { if (!(E.bleed > 0)) pop(m.x, 2.2, m.z, 'Bleeding', '#ff8a7a'); E.bleed = 5; E.bd = Math.max(E.bd && E.bleed > 0 ? E.bd * 0.5 : 0, dmg * 0.11); if (!(E.bk > 0)) E.bk = 0.6; } }
-  EL.ail = ail;
+  EL.ail = ail; EL.seep = (...a) => seep(...a);
   /* harm that comes a little at a time. It cannot get past a shield, and it can finish a foe */
   function seep(m, d, css, hex) { if (!m.alive || m.shield > 0) return; d = Math.max(1, Math.round(d * (m.kind === 'dim' && world.litCount() < 2 ? 0.25 : 1))); if (!still()) spark(m.x, 0.9, m.z, 0, 0, 2, hex); pop(m.x + (Math.random() - 0.5) * 0.5, 1.3, m.z, String(d), css);
     if (m.hp - d <= 0) { m.hp = 0.01; const keep = run.R.src; run.R.src = ''; m.hit(25, m.x, m.z, 0); run.R.src = keep; } else { m.hp -= d; m.seen = true; m.E.calmT = 0; } }
@@ -129,6 +130,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
     if (m.burn > 0) { m.burn -= dt; if ((m.burnT -= dt) <= 0) { m.burnT = 0.6; seep(m, Math.max(E.burnD || 0, 2 * run.power()), TYPES.fire.css, TYPES.fire.hex); } if (m.burn <= 0) E.burnD = 0; }
     if (E.pn > 0) { if ((E.pt -= dt) <= 0) E.pn = E.pd = 0; else if ((E.pk -= dt) <= 0) { E.pk = 0.6; seep(m, E.pd * E.pn, TYPES.chaos.css, TYPES.chaos.hex); } }
     if (E.bleed > 0) { E.bleed -= dt; if ((E.bk -= dt) <= 0) { E.bk = 0.6; seep(m, E.bd * (Math.abs(m.v) > 0.6 ? 2 : 1), '#ff8a7a', 0xa01010); if (world.gore) world.gore.trail(m, 0.1); } }
+    if (E.mire > 0) { E.mire -= dt; k *= m.boss ? 0.85 : 0.7; }
     if (E.shock > 0) E.shock -= dt; if (E.frozen > 0) { E.frozen -= dt; k = 0.02; if (E.frozen <= 0 && m.alive) { elites.spires(m.x, m.z, 0.5, 4, 'cold', 0.35); } }
     elites.turn(m, dt, dt * k * foot, k * foot); };
 
@@ -141,7 +143,7 @@ if (uElV + uStA > 0.001) { float eR = pow(1.0 - abs(dot(normalize(normal), norma
   EL.through = (t, share, est) => { const arm = EL.ward('phys'), ph = 1 - Math.min(0.6, arm / (arm + 6 * Math.max(1, est))); return t === 'phys' ? ph : (1 - share) * ph + share * (1 - EL.ward(t) / 100); };
   EL.typeOf = m => m.E.type || (MON[m.kind] || MON.mud)[0];
   EL.shareOf = m => (m.E.type ? 0.7 : m.boss || m.E.mark ? 0.5 : 0.4);
-  const force = m => (m.E.type ? 1.1 : 1) * (m.E.mods && m.E.mods.has('brute') ? 1.3 : 1) * (m.E.heat > 0 ? 1.15 : 1);
+  const force = m => (!m ? 1 : (m.E.type ? 1.1 : 1) * (m.E.mods && m.E.mods.has('brute') ? 1.3 : 1) * (m.E.heat > 0 ? 1.15 : 1));
   const EASE = { gentle: 0.8, normal: 0.9, hard: 0.94 };   /* a blow is a little softer than it was, because some of its harm now comes afterwards */
   EL.hurt = (m, dmg, x, z, push, share, type) => { if (!run) return world.hurt(dmg, x, z, push); const t = type || EL.typeOf(m), d0 = dmg * force(m) * (EASE[S().diff] || 0.9), f = EL.through(t, share || EL.shareOf(m), run.taken(d0)) * (H.shock > 0 ? 1.15 : 1), hp = P.hp, hit = world.hurt(d0 * f, x, z, push), loss = hp - P.hp; if (loss > 0 && !P.down) hurtBy(t, loss, m.E.type ? 1 : m.boss ? 0.7 : 0.55); return hit; };
   /* standing in something: small harm, no flinch */
