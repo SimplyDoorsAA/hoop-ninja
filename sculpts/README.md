@@ -30,3 +30,9 @@ Needs python3 with numpy, scipy and Pillow, plus node and cwebp.
 - Look at it from behind and from above with the arms raised. Weights that look right from the front often tear there.
 
 Original shapes, made with AssetFurnace (Apache License 2.0) and Pixal3D (MIT). Built with DINOv3.
+
+## Here so far
+
+| File | Guardian | Notes for fitting |
+|---|---|---|
+| `glb/mother-mire.glb` | Mother Mire | Mouth sculpted wide open: turn the jaw shut with `turn: { jaw: ... }`. Arms hang free of the belly. The ragged skirt hangs in front of and behind the thighs: keep it on the hips. Three glowing eyes. |
