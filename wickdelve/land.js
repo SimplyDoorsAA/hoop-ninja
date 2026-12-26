@@ -1,8 +1,9 @@
 /* The plan of the country: six lands, each one connected piece of ground five miles deep. A plan is only numbers and names (where the places lie,
    which trails join them, where the fires are), worked out the same way every time from the land's number, so the map can draw a land nobody is standing in.
    The guardian's ring always lies at (0, 0). The camp lies far to the south (+z) and the danger grows on the way north. */
-export const SIZE = { W: 320, D: 270, X0: -160, Z0: -40 };   /* the grid of one land, in metres, and its north-west corner */
-export const PASS = -20.5, BACK = 219;   /* walk north past the first, or south past the second, and you are in the next land */
+import { holdOf, inHold, SHIFT, HX, HZ, COLS, ROWS as HROWS, TILE } from './holdplans.js';
+export const SIZE = { W: 320, D: 270 + SHIFT, X0: -160, Z0: -40 };   /* the grid of one land, in metres, and its north-west corner */
+export const PASS = -20.5, BACK = 219 + SHIFT;   /* walk north past the first, or south past the second, and you are in the next land */
 
 const N = [
   { fight: ['Crowfoot Hollow', 'The Drowned Fold', 'Widow\u2019s Acre', 'Hangman\u2019s Rise', 'The Sunken Road', 'Cairnfield', 'Bleak Meadow', 'The Broken Plough'], glade: ['Fox\u2019s Hide', 'The Dry Well', 'Shepherd\u2019s Grave', 'A Quiet Hollow'], fire: ['Camp at Moorgate', 'Stile Fire', 'Ashbarrow Fire', 'The Last Hearth'], ring: 'The Birthing Stones' },
@@ -23,6 +24,9 @@ const MORE = [
   { fight: ['The Tusk Field', 'Icefall Shelf', 'Gravediggers\u2019 Rest'], fire: 'Lantern Post Fire', glade: ['The Blue Hollow', 'Snow Hare\u2019s Form'], site: ['The Last Outpost', 'The Winter Gull', 'Sledmakers\u2019 Camp'] },
   { fight: ['Crookback Lane', 'The Spilled Harvest', 'Blackberry Bank'], fire: 'Cartwheel Fire', glade: ['The Swing Tree', 'Hen Hollow'], site: ['Oldmash Cider House', 'The Reapers\u2019 Chapel', 'The Hushed Fair'] },
   { fight: ['Whisper Terraces', 'The Fallen Choir', 'Moth Lanterns'], fire: 'Starlit Fire', glade: ['The Still Basin', 'Glow-worm Bank'], site: ['The Sleeping Cloister', 'The Garden of Faces', 'The Singing Bridge'] }];
+
+/* the stronghold before the guardian's ring (holdplans.js), and the bonfire inside its south gate */
+export const HOLDS = [['Mournwall Keep', 'The Gatehouse Fire'], ['The Sunken Priory', 'The Cloister Fire'], ['Slagmaw Works', 'The Stokers\u2019 Fire'], ['Hoarfast', 'The Portcullis Fire'], ['Harrowgate', 'The Threshing Fire'], ['The Stair of Sleep', 'The Sleepless Fire']];
 
 /* finds the clearest spot for the great building: 22 metres wide and 20 deep, its front on the edge of the place, away from every fire and other place. The places themselves never move */
 function site(p, i) {
@@ -93,7 +97,19 @@ export function plan(band) {
     const e = p[p.length - 1], a0 = Math.atan2(e[0] - q.x, e[1] - q.z), d = Math.atan2(Math.sin(q.turn - a0), Math.cos(q.turn - a0)), n = Math.floor(Math.abs(d) * R / 3); for (let k = 1; k < n; k++) p.push([q.x + Math.sin(a0 + d * k / n) * R, q.z + Math.cos(a0 + d * k / n) * R]); for (const u of [12.6, 9.6, 6.6, 3.4, 0]) p.push([q.x + Math.sin(q.turn) * u, q.z + Math.cos(q.turn) * u]);
     t.pts = (t[0] === i ? p.reverse() : p).map(w => [Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10]); } }
   o.spurs = spurs(o, r, yard); o.sites = sites; o.fires = P.filter(q => q.type === 'camp' || q.type === 'fire').map(q => q.i); o.glades = P.filter(q => q.type === 'glade').map(q => q.i);
-  plans.set(band, o); return o;
+  fort(o); plans.set(band, o); return o;
+}
+
+/* the land was laid out with the ring at its northern foot. Now all of it but the ring moves south, and the stronghold stands in the gap: the roads that went to the ring end at its gate, and any other goes round it.
+   Its fire and the stronghold itself come last in the list of places, so that everything a save remembers keeps its number */
+function fort(o) {
+  const P = o.places, ring = P[o.ring], h = o.hold = holdOf(o.band); for (const q of P) if (q !== ring) q.z = Math.round((q.z + SHIFT) * 10) / 10; o.mark.z += SHIFT; o.mark.cz += SHIFT; for (const q of o.spurs) { q.z += SHIFT; for (const w of q.pts) w[1] += SHIFT; }
+  const names = HOLDS[o.band % N.length], add = (type, name, x, z, rad) => { const q = { i: P.length, type, name, x, z, rad, off: 4, mile: o.band * 5 + 4, links: [] }; P.push(q); return q; }, foot = add('fire', names[1], h.fire.x, h.fire.z, 5.4), keep = add('hold', names[0], 0, HZ + HROWS * TILE / 2, 24);
+  for (const q of P) if (q !== ring && q !== foot && q !== keep) { const m = q.rad + 3 - Math.max(HX - q.x, q.x - HX - COLS * TILE, HZ - q.z, q.z - HZ - HROWS * TILE); if (m > 0) { const dx = Math.sign(q.x) * m; q.x += dx; for (const t of o.trails) for (const [a, e, f] of [[t[0], 0, 1], [t[1], t.pts.length - 1, -1]]) if (a === q.i) for (let k = 0; k < 3; k++) t.pts[e + f * k][0] += dx * (1 - k / 3); } }   /* a place that would lie under the walls stands beside them */
+  const south = HZ + HROWS * TILE, west = HX, east = HX + COLS * TILE, pad = 6; for (const t of o.trails) { for (const w of t.pts) w[1] += SHIFT; const up = t[1] === o.ring; if (up) { t[1] = foot.i; const a = P[t[0]]; a.links[a.links.indexOf(o.ring)] = foot.i; foot.links.push(a.i); }
+    const n = t.pts.length, T = t.pts; for (let r = 0; r < 14; r++) { for (let k = 1; k < n - 1; k++) { const w = T[k]; if (up && k > n - 4 || !inHold(w[0], w[1], pad)) continue; const s = south + pad - w[1], l = w[0] - west + pad, e = east + pad - w[0], m = Math.min(s, l, e); if (m === s) w[1] = south + pad; else w[0] = m === l ? west - pad : east + pad; } for (let k = 1; k < n - 1; k++) for (const e of [0, 1]) T[k][e] = T[k][e] * 0.7 + (T[k - 1][e] + T[k + 1][e]) * 0.15; }
+    for (const w of T) { w[0] = Math.round(w[0] * 10) / 10; w[1] = Math.round(w[1] * 10) / 10; } }
+  o.fires.push(foot.i); ring.links = [keep.i]; keep.links = [foot.i, o.ring]; foot.links.push(keep.i); o.keep = keep.i; o.foot = foot.i;
 }
 
 /* paths that leave the road for no reason one can see from it. There is always something at the end */

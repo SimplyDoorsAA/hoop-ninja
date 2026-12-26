@@ -22,10 +22,11 @@ export function cleanLand(save, blessIds) {
   const masks = o => { const out = {}; if (obj(o)) for (const k of Object.keys(o).slice(0, 2000)) { const b = num(+k, 0, 1999), v = num(o[k], 0, 1073741823); if (String(b) === k && v) out[b] = v; } return out; };
   const l = save.land = { old: src && Number.isFinite(src.old) ? num(src.old, 0, 9999) : save.best, at: [0, 0], lit: masks(src && src.lit), seen: masks(src && src.seen), given: masks(src && src.given), bless: {}, gifts: num(src && src.gifts, 0, 99), loot: {} };
   l.finds = masks(src && src.finds); l.walked = masks(src && src.walked); if (!src || !src.wide) for (const b of Object.keys(l.seen)) if ((l.seen[b] & 131071) === 131071) l.walked[b] = 1; l.wide = 1;   /* a land that was walked to its last place before the lands grew stays walked */
+  l.gates = masks(src && src.gates); for (const b of Object.keys(l.gates)) if (!(l.gates[b] &= 7)) delete l.gates[b];   /* the gates of the strongholds that were opened: holds.js */
   l.marks = masks(src && src.marks); for (const b of Object.keys(l.marks)) if (!(l.marks[b] &= 3)) delete l.marks[b];   /* the landmarks reached and their chests: landmarks.js */
   if (src && obj(src.bless)) for (const id of blessIds) { const n = num(src.bless[id], 0, 99); if (n) l.bless[id] = n; }
   if (src && obj(src.loot)) for (const k of Object.keys(src.loot).slice(-80)) { const m = num(+k, 1, 9999), t = num(src.loot[k], 0, DAYLIGHT); if (String(m) === k && t) l.loot[m] = t; }
-  const a = src && Array.isArray(src.at) ? src.at : [top, 0], b = num(a[0], 0, top), k = num(a[1], 0, 4); l.at = [b, isLit(l, top, b, k) ? k : 0];
+  const a = src && Array.isArray(src.at) ? src.at : [top, 0], b = num(a[0], 0, top), k = num(a[1], 0, 5); l.at = [b, isLit(l, top, b, k) ? k : 0];
 }
 const isLit = (l, top, b, k) => (k === 0 ? b <= top : !!((l.lit[b] || 0) & (1 << k)) || k < 4 && b * 5 + k + 1 <= l.old);
 
@@ -33,7 +34,7 @@ export function makeCountry(g) {
   const { P, R, mobs, world, save, keep, say, pop, sfx, build, el, maxLife } = g, maps = world.maps, C = { band: -1 }, quick = typeof location !== 'undefined' && new URLSearchParams(location.search).has('still');
   const packs = C.packs = makePacks(Object.assign({ beaten: p => beaten(p), woken: p => { R.wave = 1; g.woke([...new Set(p.who.filter(s => s.m).map(s => s.m.kind))]); } }, g)), top = () => Math.floor((save().gate - 1) / 5), blank = () => ({ old: 0, at: [0, 0], lit: {}, seen: {}, given: {}, bless: {}, gifts: 0, loot: {} });
   const L = C.sheet = () => (R.guest ? R.own || (R.own = blank()) : save().land);
-  C.lit = (b, k) => isLit(L(), R.guest ? Math.max(b === R.home ? b : 0, top()) : top(), b, k); C.litList = b => [0, 1, 2, 3, 4].filter(k => C.lit(b, k)); C.top = top;
+  C.lit = (b, k) => isLit(L(), R.guest ? Math.max(b === R.home ? b : 0, top()) : top(), b, k); C.litList = b => [0, 1, 2, 3, 4, 5].filter(k => C.lit(b, k)); C.top = top;
   C.seen = (b, i) => { const l = L(); return !!((l.seen[b] || 0) & (1 << i)) || (!R.guest && i < 17 && b * 5 + 5 <= l.old); };   /* who was here before the open land knows its first seventeen places; what came later is new to everyone */
   const mark = (o, b, i) => { const was = o[b] || 0; o[b] = was | (1 << i); return o[b] !== was; };
 
@@ -44,6 +45,12 @@ export function makeCountry(g) {
   C.hush = () => { clearTimeout(titleT); title.classList.remove('on'); };
 
   /* ----- arriving somewhere ----- */
+  /* a land whose guardian was beaten before there were strongholds has its great doors open */
+  maps.gatesOpen = b => ((L().gates || {})[b] || 0) | (C.beaten(b) ? 1 : 0);
+  C.gatesOf = b => maps.gatesOpen(b); let hop = null; C.held = () => (R.phase === 'fight' && hop ? null : maps.on && !hop && !P.down && maps.hold ? maps.hold.near(P) : null);
+  C.holdAct = () => { const o = C.held(); if (!o) return; if (o.drop) { const d = o.drop, x0 = P.x, z0 = P.z, side = d.dx ? 'z' : 'x', x1 = d.x + d.dx * 1.75, z1 = d.z + d.dz * 1.75; hop = { t: 0, long: 0.42 + 0.05 * (d.hi - d.lo), x0, z0, x1: d.dx ? x1 : x0, z1: d.dz ? z1 : z0 }; P.face = Math.atan2(d.dx, d.dz); sfx('dash'); return; } if (o.shut) { sfx('clang'); say('It does not open from this side.'); return; } maps.hold.open(o.gate.c); const l = L(); l.gates = l.gates || {}; l.gates[C.band] = (l.gates[C.band] || 0) | (1 << o.gate.k); sfx('kindle'); name('A way back', `${o.gate.name} will stay open`); keep(); };
+  /* dropping off a broken edge: about half a second in which nothing else happens */
+  C.hopStep = dt => { if (!hop) return false; hop.t += dt / hop.long; const k = Math.min(1, hop.t), e = k * k * (3 - 2 * k); P.x = hop.x0 + (hop.x1 - hop.x0) * e; P.z = hop.z0 + (hop.z1 - hop.z0) * e; P.vx = P.vz = 0; if (k >= 1) { hop = null; if (world.puff) world.puff(P.x, P.z, 0, 0, 8); sfx('thud'); } return true; };
   const roads = C.roads = makeRoads(Object.assign({}, g, { packs, land: C }));   /* life between the places: roads.js */
   C.load = (band, at = 0) => {   /* at: a fire's number, 'south', 'north' or 'ring' */
     g.sweep(); packs.drop(); for (const m of mobs) m.gone(); R.boss = null; R.again = false; R.beast = null; R.curse = ''; R.box = {}; R.nk = {}; if (maps.band !== band) world.layout(band, C.litList(band)); else { maps.seal(false); maps.light(C.litList(band), true); }
@@ -94,7 +101,7 @@ export function makeCountry(g) {
   C.kindle = f => { mark(L().lit, C.band, f.k); maps.light(C.litList(C.band)); const fx = world.fx; if (fx) { fx.ring(f.x, f.z, 3, 0xff9a40, 0.7); fx.flash(f.x, 0.8, f.z, 0xffa040, 3, 0.4); } sfx('kindle'); name(f.name, 'the fire is lit'); keep(); };
   C.rest = f => { L().at = [C.band, f.k]; g.rest(); g.sweep(); packs.fill(); R.beast = null; R.wave = 0; R.windUsed = false; R.box = {}; keep(); };
   C.gifts = () => L().gifts; C.bless = id => { const l = L(); if (l.gifts > 0) l.gifts--; l.bless = Object.assign({}, R.bless); keep(); };
-  C.lose = () => { const l = L(); l.bless = {}; l.gifts = 0; l.given = {}; R.bless = {}; R.box = {}; R.dared = {}; };
+  C.lose = () => { hop = null;  const l = L(); l.bless = {}; l.gifts = 0; l.given = {}; R.bless = {}; R.box = {}; R.dared = {}; };
   C.travel = (b, k) => { if (!C.lit(b, k)) return; C.fade(() => { L().at = [b, k]; C.load(b, k); g.rest(); keep(); }); };
 
   const great = C.great = makeGreat({ ...g, sheet: L, packs, land: C }), finds = C.finds = makeFinds({ ...g, sheet: L, packs, land: C });
@@ -102,7 +109,7 @@ export function makeCountry(g) {
     if (R.phase === 'menu' || R.phase === 'dead' || P.down) return; note();
     if (R.phase === 'clear') R.phase = 'in';
     if (maps.on) {
-      where(); if (!(R.test && R.test.only)) packs.tick(dt);
+      maps.quietRing = C.beaten(); where(); if (!(R.test && R.test.only)) packs.tick(dt);
       if (R.curse !== R.curseWas) { R.curseWas = R.curse; if (R.curse === 'giant') for (const p of packs.list) if (!p.awake) for (const s of p.who) if (s.m && s.m.alive) s.m.hp = s.m.top = Math.round(s.m.top * 1.4); }
       if (R.phase !== 'clear' && !(R.test && R.test.only)) R.phase = mobs.some(m => m.on && m.alive && !m.nap) ? 'fight' : 'in';
       if (!C.beaten() && !(R.test && R.test.only) && Math.abs(P.x) < 9.6 && P.z < 6.2 && P.z > -6.5) { C.fight(); return; }

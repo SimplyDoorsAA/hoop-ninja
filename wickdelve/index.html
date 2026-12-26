@@ -299,6 +299,7 @@ const trailC = new T.Color(); const fx = makeFx(T, scene, puffTex); fx.calm = ca
 let gem = null; fx.gems = makeGemFx(T, scene, puffTex); { const fc = fx.clear; fx.clear = () => { fc(); if (gem) gem.clear(); }; }   /* gems.js, gemfight.js: what the special move does */
 let warm = null;   /* warm.js: readies everything before it is needed */
 const world = {
+  puff,
   P, puff, blocked, fx, gore, calmDown: false, maps,
   /* one of the six lands is laid out round the guardian's ring, whose pillars and braziers never move */
   layout(band, lit) { maps.build(band, [...pillars.map(p => [p.x, p.z, p.r]), ...braziers.map(b => [b.x, b.z, 0.45])], lit); lockT = null; if (warm) warm.start(); },
@@ -515,9 +516,10 @@ function step(dt) {
   const sp = P.swing > 0 ? 1.7 : P.draw > 0 ? 2.6 : guarding() ? 3 : 4.3 * delve.speedK() * (1 + 0.25 * Math.max(0, Math.min(1, ((P.road || 0) - 2) / 0.7))), skid = P.swing <= 0 && P.draw <= 0 && P.ouch <= 0 && Math.hypot(ix, iz) <= 0.12 && Math.hypot(P.vx, P.vz) > 1.6, k = 1 - Math.exp(-(P.swing > 0 ? 9 : skid ? 8.5 : 13) * dt);   /* the stick let go at a run: the heels dig in and he slides a hand's breadth */
   if (skid && P.dash <= 0 && Math.random() < 0.35) puff(P.x + Math.sin(P.face) * 0.35, P.z + Math.cos(P.face) * 0.35, P.vx * 0.6, P.vz * 0.6, 1);
   if (P.dash > 0) { const u = P.dash / P.da, v = P.hop ? 2 + 7.6 * u : 3.7 + 7 * u ** 1.35; P.vx = P.dx * v; P.vz = P.dz * v; } else { const slow = (world.slowT -= dt) > 0 ? 0.55 : 1; P.vx += (ix * sp * slow - P.vx) * k; P.vz += (iz * sp * slow - P.vz) * k; }   // slick silt slows walking, never a roll
+  const hop = delve.land.hopStep(dt);   /* dropping off a broken edge of a stronghold */
   P.ax += ((P.vx - ox) / dt - P.ax) * 0.18; P.az += ((P.vz - oz) / dt - P.az) * 0.18;
   fight(dt);
-  if (maps.on) { const px = P.x, pz = P.z, n = Math.max(1, Math.ceil(Math.hypot(P.vx, P.vz) * dt / 0.3)); for (let i = 0; i < n; i++) { const ax = P.x, az = P.z; P.x += P.vx * dt / n; P.z += P.vz * dt / n; maps.move(P, ax, az, 0.4); } for (const m of mobs) m.dtWas = dt; }
+  if (hop) ; else if (maps.on) { const px = P.x, pz = P.z, n = Math.max(1, Math.ceil(Math.hypot(P.vx, P.vz) * dt / 0.3)); for (let i = 0; i < n; i++) { const ax = P.x, az = P.z; P.x += P.vx * dt / n; P.z += P.vz * dt / n; maps.move(P, ax, az, 0.4); } for (const m of mobs) m.dtWas = dt; }
   else { P.x = clamp(P.x + P.vx * dt, -ROOM.w + 0.45, ROOM.w - 0.45); P.z = clamp(P.z + P.vz * dt, -ROOM.d + 0.6, ROOM.d - 0.45); }
   if (!maps.on) for (const o of [...pillars, ...braziers]) { const dx = P.x - o.x, dz = P.z - o.z, d = Math.hypot(dx, dz) || 1, m = o.r + 0.32; if (d < m) { P.x = o.x + dx / d * m; P.z = o.z + dz / d * m; } }
   if ((P.swing > 0 || P.throw > 0 || P.draw > 0) && P.mark && P.mark.alive) P.face += turnTo(Math.atan2(P.mark.x - P.x, P.mark.z - P.z), P.face) * (1 - Math.exp(-20 * dt));
@@ -684,7 +686,7 @@ function aim(dt) {
   { const need = Math.max(0, (held ? top(cx, cz) : Rl ? Rl.at(cx, cz) : 0) + 0.7 - cy); camLift = need > camLift || fresh ? need : camLift + (need - camLift) * (1 - Math.exp(-3 * dt)); if (held) camLift = Math.min(camLift, Math.max(0, roof - cy)); cy += camLift; if (held) for (let i = 0; i < 6; i++) {   /* a bank behind: over it, and only so far back that the distance stays the same; at the new spot the ground may be higher again */
       const g = Math.max(top(cx, cz), top(cx + 0.5, cz), top(cx - 0.5, cz), top(cx, cz + 0.5), top(cx, cz - 0.5)); if (i && (cy >= g + 0.55 || cy >= roof)) break; cy = Math.max(cy, Math.min(roof, g + 0.6)); if (cy - su * camD - pivY < 0.001) break;
       const up = Math.min(camD * 0.97, Math.abs(cy - pivY)), hx = cx - pivX, hz = cz - pivZ, k = Math.sqrt(Math.max(0.01, camD * camD + sd * sd - up * up)) / (Math.hypot(hx, hz) || 1); cx = pivX + hx * k; cz = pivZ + hz * k; } }   /* on a bank it keeps above the grass */
-  { const low = held && cy < top(cx, cz) + 0.5; clearN += ((low ? 1 : 0) - clearN) * (1 - Math.exp(-(low ? 16 : 4) * dt)); const n = clearN < 0.02 ? 0.1 : 0.1 + clearN * Math.min(2.3, camD * 0.5); earth.visible = n > 0.1; if (earth.visible) earth.position.set(cx, -0.3, cz); if (Math.abs(n - cam.near) > 0.004) { cam.near = n; cam.updateProjectionMatrix(); } }   /* the eye is in a bank: the grass and earth right before it are not drawn */
+  { const low = held && cy < top(cx, cz) + 0.5; clearN += ((low ? 1 : 0) - clearN) * (1 - Math.exp(-(low ? 16 : 4) * dt)); const n = clearN < 0.02 ? 0.1 : 0.1 + clearN * Math.min(2.3, camD * 0.5); earth.visible = n > 0.1; if (earth.visible && maps.hold && maps.hold.has(P.x, P.z)) earth.visible = false; if (earth.visible) earth.position.set(cx, -0.3, cz); if (Math.abs(n - cam.near) > 0.004) { cam.near = n; cam.updateProjectionMatrix(); } }   /* the eye is in a bank: the grass and earth right before it are not drawn */
   { let shut = 0; for (let i = 0; i < 5; i++) { const q = 0.36 + i * 0.16, qx = pivX + (cx - pivX) * q, qz = pivZ + (cz - pivZ) * q; if (maps.on ? maps.solid(qx, Math.max(0.5, pivY + (cy - pivY) * q), qz, 0.35) : blocked(qx, qz, 0.6)) shut = 1; } if (shut) shutT = 0.5; else if ((shutT -= dt) > 0) shut = 1; squeeze += (shut - squeeze) * (1 - Math.exp(-(shut ? 9 : 3) * dt)); if (squeeze < 0.01) squeeze = 0; }   /* pressed into rock, wall or woods: what is right round the eye opens */
   /* ---- place it. Blows nudge it and a heavy landing makes it tremble, a little; never with calm motion ---- */
   if (shake > 0) { shake -= dt; shakeT += dt; if (!quiet && !held) { const s = Math.min(shake, 0.34) * 0.11; cx += Math.sin(shakeT * 61) * s * cs; cz -= Math.sin(shakeT * 61) * s * sn; cy += Math.sin(shakeT * 47 + 1) * s; } }
