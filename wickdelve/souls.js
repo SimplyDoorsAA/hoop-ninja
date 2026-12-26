@@ -1,5 +1,5 @@
 /* What is left behind at a fall, and two ways to win a fight by skill.
-   The mark: a fall takes one step off every blessing the hero holds more than once (the first of each stays: a full set is worth three times a hero's strength, and losing it whole in the late lands left no way back up). What was lost burns on as a pale flame at that very spot. Walk to it and they are yours again.
+   The mark: a fall takes the third step of every blessing, never the first two, so falls do not add up (a full set is worth three times a hero's strength; losing it whole, or step by step, left no way back up in the late lands). What was lost burns on as a pale flame at that very spot. Walk to it and they are yours again.
    Whoever falls again first loses them for good. Kept in save.land.fell = { b land, x, z, bless, gifts, given }; nothing else is ever lost.
    Turned blows and blows from behind are reckoned in index.html with the numbers in SKILL. */
 import * as T from './three.module.min.js';
@@ -8,8 +8,8 @@ export const SKILL = { window: 0.2, still: 0.65, boss: 0.3, back: 1.4, backBoss:
 
 const spot = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 10) / 10;
 /* what is left of the blessings after a fall */
-export const afterFall = b => { const o = {}; for (const id in b) if (b[id] > 0) o[id] = Math.max(1, b[id] - 1); return o; };
-export const losesAny = l => l.gifts > 0 || Object.values(l.bless).some(n => n > 1);
+export const afterFall = b => { const o = {}; for (const id in b) if (b[id] > 0) o[id] = Math.min(b[id], 2); return o; };
+export const losesAny = l => l.gifts > 0 || Object.values(l.bless).some(n => n > 2);
 
 /* older and damaged saves: a mark that makes no sense is dropped */
 export function cleanFell(o, ids, top, num, masks) {
@@ -41,6 +41,6 @@ export function makeMark(g) {
 export const SKILL_PAGES = [
   ['Turned blow', 'Start a blow, a draw or a charge just as a foe\u2019s blow lands and you turn it aside. The foe staggers, open to a finisher. You must have stood ready for a moment first, so hammering the button does not do it. A guardian\u2019s blow still does a third of its harm.'],
   ['From behind', 'A blow into a foe\u2019s back, or on one that has not seen you, bites four tenths deeper. On a guardian it is two tenths.'],
-  ['Pale flame', 'What a fall takes from you: one step of every blessing you hold more than once, and any you had yet to choose. The first of each always stays with you. Walk to the flame and all of it is yours again. Until then the places that gave them give nothing new. Fall once more before you reach it and it is gone. It is marked on the map.'],
+  ['Pale flame', 'What a fall takes from you: the third step of every blessing you hold three times, and any you had yet to choose. The first two always stay with you. Walk to the flame and all of it is yours again. Until then the places that gave them give nothing new. Fall once more before you reach it and it is gone. It is marked on the map.'],
   ['Stronghold', 'The great building before each guardian. Ways through it cross and climb over each other. There is a fire at its foot.'],
   ['Barred gate', 'Opens from one side only. Once it is open it stays open, and the way from the fire is short.']];
