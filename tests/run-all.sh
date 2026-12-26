@@ -8,7 +8,7 @@ run "syntax: Hoop Ninja" sh tests/syntax.sh hoop-ninja
 run "syntax: Lanternfall page" sh tests/syntax.sh lanternfall
 run "syntax: Lanternfall game" node --check lanternfall/lanternfall.js
 run "syntax: Wickdelve page" sh tests/syntax.sh wickdelve
-run "syntax: Wickdelve game" sh -c 'for f in run slots relief holds holdplans land groundfx elites elements feats bosses monster monsters2 bodies skins soft testmode hero sound; do cp wickdelve/$f.js "$0/$f.mjs" && node --check "$0/$f.mjs" || exit 1; done; python3 tests/modcheck.py wickdelve/index.html "$0"' "$T"
+run "syntax: Wickdelve game" sh -c 'for f in run slots relief holds holdplans land groundfx elites elements feats bosses monster monsters2 bodies skins soft testmode hero sound hero3d heroes; do cp wickdelve/$f.js "$0/$f.mjs" && node --check "$0/$f.mjs" || exit 1; done; python3 tests/modcheck.py wickdelve/index.html "$0"' "$T"
 run "Wickdelve keeps to its own save" sh -c '! grep -n "lanternfall_\|hoopninja" wickdelve/run.js wickdelve/index.html'
 run "Wickdelve saved games load whole" node tests/wickdelve/saves.mjs
 run "Wickdelve strongholds are whole and walkable" node tests/wickdelve/holdmaps.mjs
