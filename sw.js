@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.38.0', HASH = 'e4013cb7d0';
+const RELEASE = '1.38.1', HASH = '6b1cab8ee0';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -53,7 +53,7 @@ const FILES = {
  "wickdelve/bosses.js": "9ca76b8a9749",
  "wickdelve/brannoch-skin.js": "3fe03116e146",
  "wickdelve/brannoch.js": "5e38bcd56e76",
- "wickdelve/build.js": "ef1dbfa132ee",
+ "wickdelve/build.js": "c69d4f7869ee",
  "wickdelve/burrower-skin.js": "a69cd6945a47",
  "wickdelve/burrower.js": "7c7ad0dda384",
  "wickdelve/camera.js": "f43d51323f11",
@@ -76,7 +76,7 @@ const FILES = {
  "wickdelve/elements.js": "90558cbb8e80",
  "wickdelve/elites.js": "d3e09413e8d1",
  "wickdelve/feats.js": "ea43c3a9897c",
- "wickdelve/finds.js": "8ed9177559a9",
+ "wickdelve/finds.js": "4bee9254b47b",
  "wickdelve/flora.js": "d324703c8e4f",
  "wickdelve/folk.js": "0b9cf2b6c6e2",
  "wickdelve/forge.js": "dfb4fc7dc598",
@@ -87,10 +87,10 @@ const FILES = {
  "wickdelve/gearsorrel.js": "22ce87cdbe11",
  "wickdelve/gearwren.js": "6be8706be58f",
  "wickdelve/gemfight.js": "cace08e2e921",
- "wickdelve/gems.js": "bbaf0731dbf5",
+ "wickdelve/gems.js": "a22889bf0f47",
  "wickdelve/ghoul-skin.js": "6a31463772bb",
  "wickdelve/ghoul.js": "8c9eb60dac72",
- "wickdelve/glossary.js": "930543a7752a",
+ "wickdelve/glossary.js": "ce605e02d96c",
  "wickdelve/gore.js": "c98e99a15cb5",
  "wickdelve/ground.js": "6f6623a7b593",
  "wickdelve/guardian.js": "fc5b8f81917d",
@@ -126,7 +126,7 @@ const FILES = {
  "wickdelve/propkit.js": "532e8e918746",
  "wickdelve/props.js": "9f1d01aebd04",
  "wickdelve/propshape.js": "19059277192a",
- "wickdelve/quests.js": "29386975e2d3",
+ "wickdelve/quests.js": "dc357077ec32",
  "wickdelve/quill-skin.js": "3e93cd99ed9f",
  "wickdelve/quill.js": "3ee1d5dba662",
  "wickdelve/ragdoll.js": "81641ff6d269",
