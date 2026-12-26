@@ -85,6 +85,7 @@ import { dying, whole, FALL } from './deaths.js';
 import { Mudling, Moth, FrogArcher, Puffcap, FuseTick, Sootwing, Chanter, Ashdigger, Twinwick } from './monsters2.js';
 import { MotherMire, WickWarden, Bellwright, SiltEel, Dimkeeper, GreatBellows, Threadwright, PaleAstronomer, GlassPilgrim, GloamTide } from './bosses.js';
 import { makeElements } from './elements.js';
+import { GROUND_PAGES } from './groundfx.js';
 import { makeRun } from './run.js';
 import { sfx, setMuted, setMusic, mood, step as footfall, heard } from './sound.js';
 
@@ -359,8 +360,10 @@ function resetHero() { fx.clear(); for (const m of mobs) m.gone(); home(); for (
 function useArt() {
   const a = delve.art(), near = mobs.filter(m => m.alive && m.state !== 'rise' && Math.hypot(m.x - P.x, m.z - P.z) < 3.2 + m.r);
   const R2 = { skyfall: 9, gale: 5, frost: 4.5, cinder: 4, bloom: 3.6 }[a.id], hitAll = R2 ? mobs.filter(m => m.alive && m.state !== 'rise' && Math.hypot(m.x - P.x, m.z - P.z) < R2 + m.r).sort((p, q) => Math.hypot(p.x - P.x, p.z - P.z) - Math.hypot(q.x - P.x, q.z - P.z)) : [];
-  if (a.id === 'flare' ? !near.length : R2 ? !hitAll.length : a.id === 'rush' ? P.dashes >= DASHES_MAX : a.id === 'mend' ? P.hp >= delve.maxLife() : false) { pop(P.x, 2.3, P.z, 'Not needed yet', '#b8c4cc'); return; }   // an Art with nothing to do is not spent
+  if ((a.id === 'flare' || a.id === 'gale') && world.EL.elites.ground.foul(P.x, P.z, a.id === 'flare' ? 4 : 5.5)) ;   /* foul ground is reason enough */
+  else if (a.id === 'flare' ? !near.length : R2 ? !hitAll.length : a.id === 'rush' ? P.dashes >= DASHES_MAX : a.id === 'mend' ? P.hp >= delve.maxLife() : false) { pop(P.x, 2.3, P.z, 'Not needed yet', '#b8c4cc'); return; }   // an Art with nothing to do is not spent
   P.acool = a.cd * delve.artK(); sfx('pick'); pop(P.x, 2.3, P.z, a.name + '!', '#8fd6ff'); { const c = { flare: 0xffe6a0, ward: 0x9fd8ff, rush: 0x7fe8d0, mend: 0x9fe8a0, skyfall: 0xd8c8ff, gale: 0xc8f0e8, frost: 0x9fd8ff, cinder: 0xff9a50, bloom: 0x9fe8a0 }[a.id] || 0x8fd6ff; fx.ring(P.x, P.z, a.id === 'flare' ? 3.6 : 2, c, 0.5); fx.ring(P.x, P.z, 1.2, 0xffffff, 0.3); fx.beam(P.x, P.z, 0.9, c, 0.7); fx.flash(P.x, 1.2, P.z, c, a.id === 'flare' ? 3.6 : 2.6, 0.22); fx.kick(P.x, 1.6, P.z, c, 40); }
+  { const G = world.EL.elites.ground, k = { cinder: ['fire', 3.1, 6], frost: ['cold', 3.4, 6], mend: ['holy', 2.4, 7] }[a.id]; if (k) G.mine(k[0], P.x, P.z, k[1], k[2], 1.5); else if (a.id === 'flare' || a.id === 'gale') G.sweep(P.x, P.z, a.id === 'flare' ? 4 : 5.5); else if (a.id === 'skyfall') for (const m of hitAll.slice(0, 4)) G.mine('light', m.x, m.z, 1.5, 5); }   /* some Arts change the ground they are used on (groundfx.js) */
   if (a.id === 'flare') { world.cloud(P.x, P.z, 3.2, 0xffe08a); world.slam(P.x, P.z); for (const m of near) { delve.R.src = 'art'; m.hit(26, P.x, P.z, 8); } }
   else if (a.id === 'skyfall') { for (const m of hitAll.slice(0, 4)) { fx.beam(m.x, m.z, 0.5, 0xd8c8ff, 0.5); fx.ring(m.x, m.z, 1.2, 0xd8c8ff, 0.3); delve.R.src = 'art'; const r = m.hit(30, P.x, P.z, 2); if (r.dmg) pop(m.x, 1.6, m.z, String(r.dmg), '#e6d0ff'); } if (!calm) shake = Math.max(shake, 0.2); }
   else if (R2) { const [dmg, kb, col] = { gale: [12, 26, 0xc8f0e8], frost: [14, 3, 0x9fd8ff], cinder: [18, 3, 0xff9a50], bloom: [14, 3, 0x9fe8a0] }[a.id]; fx.ring(P.x, P.z, R2, col, 0.6); world.cloud(P.x, P.z, R2 * 0.8, col); let n = 0;
@@ -751,7 +754,7 @@ layout = delve.pad; padS = layout.stick; layout.onChange = restKnob; layout.appl
 gem = makeSpecials({ T, P, K, A, mobs, world, fx, pop, spark, sfx, calm, MAGIC, turnTo, arrows, hero, blocked, pick, cutNow, home, knock, reel, input, holding, puff, flyRib, button: $('throw'), special: () => NAMES[wname()][2], hold: v => { hold = Math.max(hold, v); }, shake: v => { shake = Math.max(shake, v); }, tip: v => v.set(0, K.arms.tipY(), 0).applyMatrix4(K.rodG.matrixWorld) }); gem.bind(delve); gem.shapes();
 delve.land.roads.arms(A, arrows);
 P.weapon = ''; setWeapon('sword'); delve.menu();
-delve.gems = back => gemsScreen(back); delve.build.bag.setIcon(itemIcon); delve.glossary.add('Gems', GEM_GLOSSARY.map(e => (e.art ? { ...e, pic: () => { const d = document.createElement('div'); d.innerHTML = gemArt(e.art); return d.firstElementChild; } } : e)));
+delve.glossary.add('The ground', GROUND_PAGES); delve.gems = back => gemsScreen(back); delve.build.bag.setIcon(itemIcon); delve.glossary.add('Gems', GEM_GLOSSARY.map(e => (e.art ? { ...e, pic: () => { const d = document.createElement('div'); d.innerHTML = gemArt(e.art); return d.firstElementChild; } } : e)));
 relief.who = P; size(); warm = makeWarm(renderer, scene, cam, post); if (new URLSearchParams(location.search).has('still')) work(); warm.start();
 heroes.studio(renderer);   /* pictures of gear and of the hero, for the bag */
 if (new URLSearchParams(location.search).has('still')) window.test = { DRAW, gem, heard, scene, lamp, turn: v => { yaw = v; },  get moves() { return { key: moves.cast, F: moves.F, cur: moves.cur }; }, arrows, hold: v => { held = v; }, A, setWeapon, P, K, hero, look, keys, step, pose, aim, render: () => { cam.updateMatrixWorld(); cull(); post.render(scene, cam); }, emote: id => startEmote(id), lids: () => {}, heroes, set slow(v) { stick.x = -0.32 * v; stick.y = 0; }, press: k => { if (k === 'swing') wantSwing = true; else if (k === 'throw') wantThrow = true; else wantDash = true; }, info: renderer.info, braziers, mobs, W, world, restart, cam, run: delve, stick };
