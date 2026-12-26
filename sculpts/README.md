@@ -1,0 +1,32 @@
+# Sculpted guardians: shapes and the fitting step
+
+`glb/NAME.glb` is one guardian: one mesh, about 60,000 triangles, one painted picture with relief and roughness (2048 px). It stands upright with y up and looks along +z. Not fitted to any joints yet. This folder is a workbench, not a part of the game: do not ship it.
+
+## Fit one
+
+Needs python3 with numpy, scipy and Pillow, plus node and cwebp.
+
+1. Write `kit/cfg/NAME.py` (the examples there are fitted monsters):
+   - `HEIGHT` metres from the lowest to the highest point. `FLOOR` where the lowest point goes (0 = the ground). `AHEAD` moves it forward. `BIG` scales everything at the end.
+   - `PIV` joint name -> [x, y, z] in metres. Its left (our right when it faces us) is +x.
+   - `STICKS` joint name -> [(from, to, thickness)]: a rough bone. The skin near a stick follows that joint; the distance is walked inside the body, so an arm beside a belly does not pull on it.
+   - `EYES`, `EYER`: where eyes may burn, and how near. `MID`, `WIDE`: middle and reach, for culling.
+   - `SHARP` (5): higher = shorter bends. `SMOOTH` (6): higher = softer. `CUBE` (.022): measuring step in metres.
+   - `after(c)` (optional) may change `c.F` (points x joints, columns in `c.ix`), `c.P`, `c.I`; `c.vc` is each point's painted colour. Use it for jaws, hanging cloth, or to pin a plate to one joint.
+2. `bash kit/fit.sh NAME` -> `out/NAME/` with `body.bin` and three pictures. Copy that folder to `wickdelve/NAME/`.
+3. For fewer triangles in the game, slim the GLB first (30,000 to 35,000 near is what the monsters use; a body may have at most 65,535 points).
+
+## In the game
+
+- `skins.js`: add `sculpted({ dir: 'NAME', name: '...', tint, metal, soft, home, glow, seek })`.
+- The guardian's class gets `fit(H, body)`: `strip(this)`, `place()` each joint from `H.piv`, then `wear(this, body, joints, eyeColour)`. See `Mudling.fit` in `monsters2.js`.
+- `soft` gives half-turning helper joints for hips and shoulders: `clavL: ['trunk', 'armL', 0.3]`.
+- `turn: { jaw: -0.24 }` if the mouth was sculpted open by that many radians.
+
+## What went wrong before, so you need not find out
+
+- Where cloth lies against a leg, give each its own joint in `after`, or the cloth stretches with the leg.
+- Things held away from the body (lamps, plates, pouches) want exactly one joint: set the row of `c.F` to 0 and that joint to 1.
+- Look at it from behind and from above with the arms raised. Weights that look right from the front often tear there.
+
+Original shapes, made with AssetFurnace (Apache License 2.0) and Pixal3D (MIT). Built with DINOv3.
