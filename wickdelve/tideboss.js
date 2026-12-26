@@ -7,6 +7,8 @@ import * as T from './three.module.min.js';
 import { grim } from './gore.js';
 import { picture } from './sculpt.js';
 import { Guardian } from './guardian.js';
+import { SKINS, wear } from './skins.js';
+import { place, strip } from './bodies.js';
 import { tideShapes, waterSheet, EYES, HEART, SHOULDER } from './tide.js';
 import { SKIN } from './tide-skin.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -135,6 +137,19 @@ export class GloamTide extends Guardian {
     this.walls = [0, 1, 2].map(() => { const UW = { ...this.U, uUp: { value: 0 } }, WM = crowd(grim(new T.MeshStandardMaterial({ vertexColors: true, map: k.map, roughness: 0.62, side: T.DoubleSide }), 1.1, true), UW); WM.userData.wound.value = 0.2; WM.emissive.setRGB(0.19, 0.20, 0.20); const men = new T.InstancedMesh(S.man, WM, ROW); men.frustumCulled = false; men.visible = false; scene.add(men); const rm = this.ridgeM = this.ridgeM || swell(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: T.DoubleSide, emissive: 0x030d14 }), this.U.uT), crest = [0, 1].map(() => { const o = new T.Mesh(k.ridge, rm); o.visible = false; o.frustumCulled = false; scene.add(o); return o; }); return { men, UW, crest, wait: 0, on: false, p: 0, gap: 0, v: true, sd: 1, hit: false, way: this.lane(0xffc040), wet: [this.lane(0x2f6ad0), this.lane(0x2f6ad0)] }; });
     this.slice = this.wedge(TIDE.half, 0x2a86ff, 0x9ad0ff); this.hole = this.disc(0x7ac0ff, 0xd8f0ff); this.suck = [this.wave(0x8ac8ff), this.wave(0x8ac8ff)];
     this.halves({ long: 2.8, burst: 1.5, near: 3, title: 'The Gloam Tide, Unmoored', veins: 0x18b8e8, says: ['The drowned are tearing loose from him!', 'Now the drowned come in walls. Stand in the bright path and let them pass.'] });
+    this.wants = SKINS.tide; this.reskin();
+  }
+  /* his sculpted body. The heap of drowned at his feet has a joint that stays on the ground: when he sinks to his knees the robe folds up between it and his hips. Jaw, fingers and shoulder plates move by the numbers the older shapes were bent by */
+  fit(H, B) {
+    const lights = [this.head, this.trunk].map(o => o.children.find(c => c.isMesh && c.material.isShaderMaterial) || o.children.find(c => c.material && c.material.isShaderMaterial)), was = [this.head.base, this.trunk.base], bend = o => { o.skin = { morphTargetInfluences: [0, 0, 0, 0] }; return o.skin.morphTargetInfluences; };
+    strip(this, o => lights.includes(o)); const on = {}, put = (n, o, up) => { on[n] = place(o, H, n, up); if (o.home) o.home.copy(o.position); return o; }, joint = (n, up, move) => { const g = put(n, new T.Group(), up), f = g.updateMatrix; (up ? on[up] : this.bod).add(g); g.updateMatrix = () => { move(g); f.call(g); }; };
+    put('skirt', this.skirt); put('trunk', this.trunk); put('head', this.head, 'trunk'); const J = bend(this.head), S = bend(this.skirt), pl = this.U.uPlate.value;
+    joint('jaw', 'head', g => { g.rotation.x = 0.34 * Math.max(0, J[0]); });
+    joint('base', undefined, g => { const low = this.state === 'rise' ? 0 : Math.max(0, -this.bod.position.y), off = this.half === 2 ? this.torn : 0; g.position.y = H.piv.base[1] + low - 0.3 * off; g.scale.set(1 + 0.12 * low - 0.1 * off, 1 - 0.25 * off, 1 + 0.12 * low - 0.1 * off); g.rotation.set(-this.bod.rotation.x + 0.05 * S[1], 0, -this.bod.rotation.z + 0.05 * S[0]); });
+    this.arms.forEach((o, i) => { const e = i ? 'R' : 'L', sd = i ? -1 : 1; put('arm' + e, o, 'trunk'); put('fore' + e, o.low, 'arm' + e); put('hand' + e, o.hand, 'fore' + e); const M = bend(o.hand); joint('fing' + e, 'hand' + e, g => { g.rotation.z = sd * (0.4 * M[0] - 0.9 * M[1]); }); joint('plate' + e, 'trunk', g => { g.rotation.set(i ? pl.w : pl.y, 0, sd * (i ? pl.z : pl.x)); }); });
+    const eyes = [0, 1.548 * 2.2, 0.345 * 2.2], heart = [0, 1.06 * 2.2, 0.32 * 2.2], old = [[0, EYES[1], EYES[2]], HEART]; [[this.head, eyes, 'head'], [this.trunk, heart, 'trunk']].forEach(([, to, n], i) => { const o = lights[i], b = H.piv[n]; if (o) o.position.set(...to.map((v, k) => v - b[k] - old[i][k])); });
+    if (!B.g.attributes.aFx) { const P = B.g.attributes.position, A = new Float32Array(P.count * 4), Q = H.scale; for (let i = 0; i < P.count; i++) { const x = P.getX(i) * Q, y = P.getY(i) * Q, z = P.getZ(i) * Q, d = Math.hypot((x - heart[0]) / 0.34, (y - heart[1]) / 0.3), f = z > 0.45 && y > 1.9 ? Math.max(0, 1 - d) : 0; A[i * 4 + 1] = 0.75 * f; A[i * 4 + 2] = 0.35 * f; A[i * 4 + 3] = y > 1.9 ? 1 : 0; } B.g.setAttribute('aFx', new T.BufferAttribute(A, 4)); }
+    wear(this, B, on);
   }
   bursts(w) { if (w.fx) { w.fx.flash(this.x, 2.6, this.z, 0x9fe0ff, 5, 0.35); w.fx.ring(this.x, this.z, 4, 0x8ac8ff, 0.5); } this.blow = 0; }
   /* one wall: it comes from the side he is on, across the hall, and leaves one gap */

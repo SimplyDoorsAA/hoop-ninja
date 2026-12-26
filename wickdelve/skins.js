@@ -21,6 +21,7 @@ export const SKINS = {
   astro: sculpted({ dir: 'astronomer', name: 'Pale Astronomer', tint: [1.15, 1.2, 1.35], metal: 0.2, glow: [2.2, 0.5, 0.4], seek: [0.05, 0.2] }),
   wright: sculpted({ dir: 'threadwright', name: 'Threadwright', tint: [1.05, 1.0, 1.1], metal: 0.15, glow: [4, 0.6, 0.15], seek: [0.05, 0.2] }),
   eel: sculpted({ dir: 'eel', name: 'Silt Eel', tint: [1.15, 1.2, 1.15], metal: 0.1, glow: [0.55, 0.75, 0.4], seek: [-0.6, -0.3] }),
+  tide: sculpted({ dir: 'tide', name: 'Gloam Tide', tint: [1.35, 1.4, 1.4], metal: 0.3 }),
 };
 export const rotGhoul = () => SKINS.mud.body;
 /* the names of a two-legged monster's joints */
