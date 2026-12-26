@@ -1,0 +1,6 @@
+The Sporemaw's sculpted body
+
+An original monster, drawn and shaped for Wickdelve.
+The 3D shape was made with AssetFurnace (https://github.com/Bingeljell/image-to-3dlab, Apache License 2.0)
+and Pixal3D (MIT). Built with DINOv3.
+None of those programs or their models are part of the game.

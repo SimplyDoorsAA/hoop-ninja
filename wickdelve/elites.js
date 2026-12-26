@@ -155,7 +155,7 @@ void main() { float n = n2(vec2(u.x * 60.0, u.y * 2.0 - t * 3.0)), top = 0.35 + 
   /* makes every elite's skin and growths ready before a fight, so the first one does not make the game stop for a moment */
   const grownKinds = new Set(); W.warm = m => { const e = ELITES[m.kind]; if (!e || grownKinds.has(m.kind)) return; grownKinds.add(m.kind); m.E.type = e[0]; grow(m); m.E.type = null; if (m.E.grown) for (const g of m.E.grown) g.visible = false; };   /* the growths of each kind are made with its first body; warm.js then draws them once, unseen */
 
-  W.again = m => { grownKinds.delete(m.kind); W.warm(m); };   /* a body that changed its skin after that (rotghoul.js) grows them anew */
+  W.again = m => { grownKinds.delete(m.kind); W.warm(m); };   /* a body that changed its skin after that (bodies.js) grows them anew */
 
   let mote = 0;
   W.pose = (dt, cam) => { let any = false; for (let i = 0; i < NS; i++) { const s = SP[i]; if (s.t <= 0) continue; any = true; s.t -= dt; const u = s.life - s.t, k = s.t <= 0 ? 0 : Math.min(1, u / 0.07) * Math.min(1, s.t / 0.22); dm.position.set(s.x, k ? -0.06 : -60, s.z); dm.rotation.set(s.rx, s.ry, s.rz, 'XZY'); dm.scale.set(s.w * (0.4 + 0.6 * k) + 0.001, Math.max(0.001, s.h * k), s.w * (0.4 + 0.6 * k) + 0.001); dm.updateMatrix(); sp.setMatrixAt(i, dm.matrix); } if (any) sp.instanceMatrix.needsUpdate = true;
