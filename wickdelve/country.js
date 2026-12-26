@@ -5,7 +5,7 @@ import { makeRoads } from './roads.js';
 import { PASS, BACK, plan } from './land.js';
 import { makeGreat } from './landmarks.js';
 import { makeFinds } from './finds.js';
-import { makeMark, cleanFell } from './souls.js';
+import { makeMark, cleanFell, afterFall } from './souls.js';
 const CHEST_WAIT = 30 * 60e3, DAYLIGHT = 1e13;
 export const COUNTRY_CSS = `
 #veil{position:fixed;inset:0;z-index:15;background:#050406;opacity:0;pointer-events:none;transition:opacity .36s;display:grid;place-items:center;color:#e8c98a;font:700 34px/1.2 Georgia,"Palatino Linotype",Palatino,serif;letter-spacing:.08em;font-variant:small-caps;text-align:center}
@@ -103,7 +103,7 @@ export function makeCountry(g) {
   C.kindle = f => { mark(L().lit, C.band, f.k); maps.light(C.litList(C.band)); const fx = world.fx; if (fx) { fx.ring(f.x, f.z, 3, 0xff9a40, 0.7); fx.flash(f.x, 0.8, f.z, 0xffa040, 3, 0.4); } sfx('kindle'); name(f.name, 'the fire is lit'); keep(); };
   C.rest = f => { L().at = [C.band, f.k]; g.rest(); g.sweep(); packs.fill(); R.beast = null; R.wave = 0; R.windUsed = false; R.box = {}; keep(); };
   C.gifts = () => L().gifts; C.bless = id => { const l = L(); if (l.gifts > 0) l.gifts--; l.bless = Object.assign({}, R.bless); keep(); };
-  C.lose = () => { hop = null; const l = L(); l.bless = { ...R.bless }; const left = mark2.leave(l, C.band); if (!left) delete l.fell; l.bless = {}; l.gifts = 0; l.given = {}; R.bless = {}; R.box = {}; R.dared = {}; return left; };
+  C.lose = () => { hop = null; const l = L(); l.bless = { ...R.bless }; const left = mark2.leave(l, C.band); if (left) { l.gifts = 0; l.given = {}; } else delete l.fell; l.bless = afterFall(l.bless); R.bless = { ...l.bless }; R.box = {}; R.dared = {}; return left; };
   C.travel = (b, k) => { if (!C.lit(b, k)) return; C.fade(() => { L().at = [b, k]; C.load(b, k); g.rest(); keep(); }); };
 
   const great = C.great = makeGreat({ ...g, sheet: L, packs, land: C }), finds = C.finds = makeFinds({ ...g, sheet: L, packs, land: C }), mark2 = C.fell = makeMark({ ...g, sheet: L, land: C });
