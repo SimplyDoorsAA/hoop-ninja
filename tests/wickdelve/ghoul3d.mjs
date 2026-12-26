@@ -1,7 +1,7 @@
-// The monsters' sculpted bodies: their files are whole, small and kept offline; and the test mode's fights begin in every land.
+// The monsters' and heroes' sculpted bodies: their files are whole, small and kept offline; and the test mode's fights begin in every land.
 // Plain node, no browser:  node tests/wickdelve/ghoul3d.mjs
 import fs from 'fs'; import os from 'os'; import path from 'path';
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), BODIES = [...fs.readFileSync(path.join(REPO, 'wickdelve/skins.js'), 'utf8').matchAll(/dir: '([a-z-]+)'/g)].map(q => q[1]); let bad = 0, now = '';
+const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), BODIES = ['skins.js', 'hero3d.js'].flatMap(f => [...fs.readFileSync(path.join(REPO, 'wickdelve', f), 'utf8').matchAll(/dir: '([a-z0-9-]+)'/g)].map(q => q[1])); let bad = 0, now = '';
 const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + now + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) bad++; };
 ok('there are bodies to look at', BODIES.length > 0);
 for (const dir of BODIES) { const DIR = path.join(REPO, 'wickdelve', dir); now = dir + ': ';
