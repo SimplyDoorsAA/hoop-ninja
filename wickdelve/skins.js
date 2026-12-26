@@ -2,10 +2,10 @@
 import { sculpted, wear } from './bodies.js';
 const twoLegs = { pelvis: 'bod', neck: 'trunk', clavL: 'trunk', clavR: 'trunk', handL: 'foreL', handR: 'foreR', footL: 'shinL', footR: 'shinR' }, give = { pelvis: ['bod', 'trunk', 0.4], neck: ['trunk', 'head', 0.5], clavL: ['trunk', 'armL', 0.3], clavR: ['trunk', 'armR', 0.3] };
 export const SKINS = {
-  mud: sculpted({ dir: 'rot-ghoul', name: 'Rot Ghoul', tint: [0.65, 0.84, 0.54], turn: { jaw: -0.24 }, home: twoLegs, soft: give }),   /* the mouth was sculpted this far open (radians) */
-  chant: sculpted({ dir: 'dirge-ghoul', name: 'Dirge Ghoul', tint: [0.56, 0.6, 0.5], home: twoLegs, soft: give }),
-  frog: sculpted({ dir: 'bog-stalker', name: 'Bog Stalker', tint: [0.72, 0.82, 0.62], glow: [1.3, 0.16, 0.05], home: { neck: 'trunk', clavL: 'trunk', clavR: 'trunk' }, soft: { neck: ['trunk', 'head', 0.5], clavL: ['trunk', 'armL', 0.3], clavR: ['trunk', 'armR', 0.3] } }),
-  puff: sculpted({ dir: 'sporemaw', name: 'Sporemaw', tint: [0.74, 0.7, 0.66], glow: [2.6, 0.35, 0.2], seek: [0.015, 0.06], metal: 0.05 }),
+  mud: sculpted({ dir: 'rot-ghoul', name: 'Rot Ghoul', tint: [0.65, 0.84, 0.54], turn: { jaw: -0.24 }, shade: [0, 1.62, -0.08, 0.13, 0.21, 0.22], home: twoLegs, soft: give }),   /* the mouth was sculpted this far open (radians) */
+  chant: sculpted({ dir: 'dirge-ghoul', name: 'Dirge Ghoul', tint: [0.56, 0.6, 0.5], turn: { jaw: -0.2 }, home: twoLegs, soft: give }),
+  frog: sculpted({ dir: 'bog-stalker', name: 'Bog Stalker', tint: [0.72, 0.82, 0.62], glow: [4.5, 0.4, 0.1], seek: [0.02, 0.09], home: { neck: 'trunk', clavL: 'trunk', clavR: 'trunk' }, soft: { neck: ['trunk', 'head', 0.5], clavL: ['trunk', 'armL', 0.3], clavR: ['trunk', 'armR', 0.3] } }),
+  puff: sculpted({ dir: 'sporemaw', name: 'Sporemaw', tint: [0.74, 0.7, 0.66], glow: [2.6, 0.35, 0.2], seek: [0.015, 0.06], turn: { jaw: -0.18 }, metal: 0.05 }),
   twin: sculpted({ dir: 'twinwick', name: 'Twinwick', tint: [0.53, 0.53, 0.55], glow: [0.5, 0.85, 2.6], seek: [0.01, 0.09], hue: 'blue', mirror: true }),
   shell: sculpted({ dir: 'bonehide', name: 'Bonehide', tint: [0.68, 0.68, 0.64], glow: [3, 0.3, 0.1], seek: [0.012, 0.06] }),
   dig: sculpted({ dir: 'burrower', name: 'Burrower', tint: [0.6, 0.57, 0.54], glow: [2.6, 0.35, 0.12], seek: [0.0, 0.05] }),

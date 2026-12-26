@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.42.0', HASH = '5c4d6eb9b5';
+const RELEASE = '1.42.0', HASH = '11df7c8469';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -47,7 +47,7 @@ const FILES = {
  "wickdelve/bellwright.js": "c764dbc82a2c",
  "wickdelve/blasttick-skin.js": "63db6b8b3e06",
  "wickdelve/blasttick.js": "cae71fc9b238",
- "wickdelve/bodies.js": "d04abd9b7dd7",
+ "wickdelve/bodies.js": "ce0e17fa77ae",
  "wickdelve/bog-stalker/CREDITS.txt": "b751fab25c52",
  "wickdelve/bog-stalker/body.bin": "0d95316bd0ef",
  "wickdelve/bog-stalker/colour.webp": "744aeb9e5ba5",
@@ -130,7 +130,7 @@ const FILES = {
  "wickdelve/mire-skin.js": "448ae3c5385b",
  "wickdelve/mire.js": "ea09b9cb673a",
  "wickdelve/monster.js": "ab11d209c1e8",
- "wickdelve/monsters2.js": "e3189a8068ae",
+ "wickdelve/monsters2.js": "f96320a198b9",
  "wickdelve/moth-skin.js": "bfb5ac5c6c48",
  "wickdelve/moth.js": "5b419fcee42a",
  "wickdelve/moves.js": "8bf88d65e3c2",
@@ -166,7 +166,7 @@ const FILES = {
  "wickdelve/sitekit.js": "8174efb83f4f",
  "wickdelve/sites.js": "ebd433259662",
  "wickdelve/skies.js": "f8f7ec29deac",
- "wickdelve/skins.js": "3d28ded2ef4a",
+ "wickdelve/skins.js": "3d46e7c1eb70",
  "wickdelve/slots.js": "94ed84df152c",
  "wickdelve/soft.js": "1dc36eda7f94",
  "wickdelve/soon.js": "0bff6d62152a",

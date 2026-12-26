@@ -334,7 +334,7 @@ export class Puffcap extends Mob {
     if (s === 'die') { const a = soft((this.st0 - this.st) / 0.6); open = 1.1 * a; pitch = -0.1 * a; roll = 0.16 * a; nod = 0.2 * a; eye = 1 - 0.7 * a; rate = 26; }
     if (this.reel > 0 && s === 'walk') { pitch = -0.16; open = 0.7; nod = 0.12; }
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; const Y = e('y', y, rate); this.bod.position.y = Y + Math.abs(Math.cos(w)) * 0.025 * go; const sq = e('sy', sy, rate); this.bod.scale.set(2 - sq, sq, 2 - sq);
-    this.trunk.rotation.set(e('pitch', pitch, rate), Math.sin(w) * 0.09 * go, e('roll', roll, rate)); const shut = clamp(1 - e('open', open, s === 'wind' ? 18 : 12), -0.12, 1); if (this.jaw) this.jaw.position.y = this.jaw.home.y + shut * 0.14; else this.maw.morphTargetInfluences[0] = shut;
+    this.trunk.rotation.set(e('pitch', pitch, rate), Math.sin(w) * 0.09 * go, e('roll', roll, rate)); const shut = clamp(1 - e('open', open, s === 'wind' ? 18 : 12), -0.12, 1); if (this.jaw) this.jaw.position.y = this.jaw.home.y + (shut > 0 ? 0.24 : 0.6) * shut, this.jaw.rotation.x = 0.4 * (1 - Math.max(0, shut)); else this.maw.morphTargetInfluences[0] = shut;
     const k = e('cap', cap, rate); this.cap.scale.set(k, 2 - k, k); this.cap.rotation.set(e('nod', nod, 9), 0, e('sway', sway, 7)); this.eyeB.color.setScalar(e('eye', eye, 12));
     this.legs.forEach((o, i) => { const f = i ? -1 : 1, ph = Math.sin(w) * f; o.rotation.x = -Math.cos(w) * f * 0.42 * go; o.position.y = o.home.y + Y + Math.max(0, ph) * 0.07 * go; });
     const last = s === 'die' && !this.done; this.showDisc(this.ring, s === 'wind' || last, this.x, this.z, PUFF.reach, last ? (this.st0 - this.st) / PUFF.last : q);
