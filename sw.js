@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.47.0', HASH = 'cd5cccceac';
+const RELEASE = '1.47.0', HASH = '2d50f5eaa5';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -76,7 +76,7 @@ const FILES = {
  "wickdelve/bonehide/normal.webp": "c1686547b309",
  "wickdelve/bonehide/rough.webp": "eb4febbf1826",
  "wickdelve/bonfire.js": "924be3248018",
- "wickdelve/bosses.js": "c7ba52929511",
+ "wickdelve/bosses.js": "083848ba4012",
  "wickdelve/brannoch-skin.js": "3fe03116e146",
  "wickdelve/brannoch.js": "5e38bcd56e76",
  "wickdelve/build.js": "ce7ce866af03",
@@ -243,7 +243,7 @@ const FILES = {
  "wickdelve/warden-skin.js": "948ae7715a4f",
  "wickdelve/warden.js": "44d21ae2693e",
  "wickdelve/warden/CREDITS.txt": "b7f7047ff44f",
- "wickdelve/warden/body.bin": "2bc9ead4e746",
+ "wickdelve/warden/body.bin": "ceb2fe10c544",
  "wickdelve/warden/colour.webp": "e4bbeadfc551",
  "wickdelve/warden/normal.webp": "789134bbbb47",
  "wickdelve/warden/rough.webp": "559090146458",

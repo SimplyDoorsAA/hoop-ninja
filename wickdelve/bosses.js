@@ -35,7 +35,7 @@ export class MotherMire extends Mudling {   /* shaped in mire.js */
   }
   /* her sculpted body: the drowned that break out of her stay, and her belly has a joint of its own, for the ones that push at it */
   more(H) { this.gut = place(new T.Group(), H, 'gut', 'trunk'); this.trunk.add(this.gut); this.own = { gut: this.gut }; }
-  fit(H, B) { for (const o of this.out) o.removeFromParent(); this.skin = { morphTargetInfluences: [0, 0] }; super.fit(H, B); for (const o of this.out) this.trunk.add(o); }
+  fit(H, B) { for (const o of this.out) o.removeFromParent(); this.skin = { morphTargetInfluences: [0, 0] }; super.fit(H, B); for (const o of this.out) { const q = o.q = o.q.slice(); q[0] *= 1.25; q[2] *= 1.2; q[5] *= 1.25; o.position.set(q[0], q[1], q[2]); this.trunk.add(o); } }   /* her new hide is thicker: they reach further out */
   fell() { for (const b of this.blobs) b.t = 0; for (const h of this.grabs) if (h.t > 0) h.t = 0; this.lane2.visible = false; }
   end(dt, cam) { super.end(dt, cam); this.near = this.near || this.disc(0xd9c24a, 0xffffff); this.showDisc(this.near, this.on && this.state === 'split' && !this.did, this.x, this.z, 2.6, (this.st0 - this.st) / 1.35); }   /* how far the tearing reaches, as with every other guardian */
   gone() { super.gone(); if (this.near) this.near.visible = false; for (const b of this.blobs) { b.t = 0; b.o.visible = b.d.visible = false; } for (const h of this.grabs) { h.t = 0; h.g.visible = h.d.visible = false; } this.lane2.visible = false; }
