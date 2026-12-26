@@ -186,14 +186,16 @@ export function makeRoads(g) {
   function search(t) { t.gone2 = true; t.done = true; if (t.trap && t.trap.st !== 9) { C.rise(t.trap); say('The body takes hold of your wrist.'); return; } const q = Math.random(), f = t.mile, w = FOUND[t.k]; sfx(t.k === 'grave' ? 'crunch' : 'gear_leather'); if (t.k === 'grave') burst(t.x, 0.2, t.z, [0x6a5a48, 0x4a3e32], 8, 0); if (q < 0.34 || purse < 3) { say(w[0]); if (Math.random() < 0.5) scatter(t.x, t.z, 3); } else if (q < 0.9) { say(w[1]); if (!coin(3 + Math.round(f * 0.4 + Math.random() * 3), t.x, t.z)) say(w[0]); } else { say(w[2]); if (q < 0.955 || build.full()) dust(2, t.x, t.z); else { purse -= 8; build.drop(build.make(f, 0), t.x, t.z); } } }
 
   /* ----- does anything of the hero's touch it? ----- */
-  let acool = 0, look2 = 0, lookT = 0, wasX = 0, wasZ = 0; const close = [];
+  let acool = 0, look2 = 0, lookT = 0, wasX = 0, wasZ = 0, jamX = 0, jamZ = 0, jamT = 0; const close = [];
   const solid = o => !o.gone && !o.hang && !o.y && !!SMASH[o.k];
-  function hits() { const cool = P.acool || 0, art = cool > acool + 0.2; acool = cool; const q = P.swing > 0 ? 1 - P.swing / P.dur : -1, blade = q > 0.22 && q < 0.78, bash = P.weapon === 'bow' || P.weapon === 'rod', spin = !bash && (P.hit === 2 || P.gem === P.cut), far = art ? 3.4 : blade ? bash ? 1.8 : (spin ? 2.5 : P.sup ? 2.5 : 1.95) : 0;
+  function hits(dt) { const cool = P.acool || 0, art = cool > acool + 0.2; acool = cool; const q = P.swing > 0 ? 1 - P.swing / P.dur : -1, blade = q > 0.22 && q < 0.78, bash = P.weapon === 'bow' || P.weapon === 'rod', spin = !bash && (P.hit === 2 || P.gem === P.cut), far = art ? 3.4 : blade ? bash ? 1.8 : (spin ? 2.5 : P.sup ? 2.5 : 1.95) : 0;
     for (const t of close) { if (t.gone || !SMASH[t.k] && t.k !== 'line') continue; const dx = t.x - P.x, dz = t.z - P.z, d = Math.hypot(dx, dz); let hit = false;
       if (P.dash > 0 && d < t.r + 0.55 && !t.hang) hit = true; else if (far && d < far + t.r * 0.6) { let a = Math.atan2(dx, dz) - P.face; a = Math.atan2(Math.sin(a), Math.cos(a)); hit = art || spin || Math.abs(a) < 1.15 || d < 0.7; }
       if (!hit && A && A.state !== 'hand' && Math.hypot(A.x - t.x, A.z - t.z) < t.r + 0.55) hit = true; if (!hit) for (const w of arrows) if (w.on && Math.hypot(w.x - t.x, w.z - t.z) < t.r + 0.3) { hit = true; break; }
       if (hit) { if (t.k === 'line') { t.gone = true; dirty.v = true; burst(t.x, 0.5, t.z, [0x8a7250, 0xc8a860], 8, 1); sfx('toll', 0.1, t); pop(t.x, 1.4, t.z, 'Cut loose', '#cbbd9f'); coin(4, t.x, t.z); } else C.smash(t); continue; }
-      if (!P.down && !(P.dash > 0) && !t.hang && !t.y && t.k !== 'line' && d < t.r * 0.8 + 0.3 && d > 0.01 && (P.x - wasX) * dx + (P.z - wasZ) * dz > -1e-6) { const a0 = Math.atan2(-dx, -dz), r = t.r * 0.8 + 0.3; for (const a of [0, 0.35, -0.35, 0.8, -0.8, 1.3, -1.3]) { const x = t.x + Math.sin(a0 + a) * r, z = t.z + Math.cos(a0 + a) * r; if (!M.blocked(x, z, 0.39) && !close.some(o => o !== t && solid(o) && Math.hypot(o.x - x, o.z - z) < o.r * 0.8 + 0.29)) { P.x = x; P.z = z; break; } } } } wasX = P.x; wasZ = P.z; }   /* pressed against a wall, the hero slides round it. A step that leads away from the thing is never undone, and where there is no room beside it he squeezes past: wedged between it and the woods, the hero could not walk in any direction */
+      if (!P.down && !(P.dash > 0) && !t.hang && !t.y && t.k !== 'line' && d < t.r * 0.8 + 0.3 && d > 0.01 && (P.x - wasX) * dx + (P.z - wasZ) * dz > -1e-6) { const a0 = Math.atan2(-dx, -dz), r = t.r * 0.8 + 0.3; for (const a of [0, 0.35, -0.35, 0.8, -0.8, 1.3, -1.3]) { const x = t.x + Math.sin(a0 + a) * r, z = t.z + Math.cos(a0 + a) * r; if (!M.blocked(x, z, 0.39) && !close.some(o => o !== t && solid(o) && Math.hypot(o.x - x, o.z - z) < o.r * 0.8 + 0.29)) { P.x = x; P.z = z; break; } } } } wasX = P.x; wasZ = P.z;
+    /* walking hard for more than half a second and getting nowhere: whatever he leans on gives way, so no corner between things and the woods can hold him */
+    if (P.down || Math.hypot(P.vx, P.vz) < 1.5 || Math.hypot(P.x - jamX, P.z - jamZ) > 0.5) { jamX = P.x; jamZ = P.z; jamT = 0; } else if ((jamT += dt) > 0.55) { jamT = 0; let best = null, bd = 0.6; for (const o of close) if (solid(o)) { const d = Math.hypot(o.x - P.x, o.z - P.z) - o.r * 0.8; if (d < bd) { bd = d; best = o; } } if (best) C.smash(best); } }   /* pressed against a wall, the hero slides round it. A step that leads away from the thing is never undone, and where there is no room beside it he squeezes past: wedged between it and the woods, the hero could not walk in any direction */
 
   /* only what is near is drawn; the lists are filled again when the hero has moved or something broke */
   const from = { x: 1e9, z: 0 };
@@ -245,7 +247,7 @@ export function makeRoads(g) {
   C.who = () => who; C.all = () => ({ things, roads, walks, traps, game, eyes, who, purse, met, figs, inst, dirty, batch, gid });
   C.step = (dt, t) => { if (!scene) return; if (listOf !== packs().list || (!C.on && !R.test && batch)) { if (R.test) { if (C.on) C.clear(); return; } if (M || (M = world.maps)) { band = land.band; set(); } } if (!C.on) return;
     purseAt += dt; if (purse < top()) purse += dt * top() / 540; else purse = top();
-    draw(t); hits(); fly(dt); roam(dt, t); march(dt); watch(dt, t); walk(dt, t);
+    draw(t); hits(dt); fly(dt); roam(dt, t); march(dt); watch(dt, t); walk(dt, t);
     near = null; if (R.phase !== 'fight' && !P.down) { let bd = 1.9; if (who && !who.done && !who.foe && Math.hypot(P.x - who.x, P.z - who.z) < 2.3) near = who; else for (const o of close) if (LOOK[o.k] && !o.done && !o.gone) { const d = Math.hypot(P.x - o.x, P.z - o.z); if (d < bd + (o.k === 'body' ? 0 : 0.5)) { bd = d; near = o; } } } };
   return C;
 }
