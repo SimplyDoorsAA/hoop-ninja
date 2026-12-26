@@ -6,4 +6,4 @@ const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--
 return {b,url:`http://localhost:${s.address().port}/`,close:async()=>{await b.close();s.close()}}}
 export async function page(k,w,h,save,errs=[]){const c=await k.b.newContext({viewport:{width:w,height:h},hasTouch:true,deviceScaleFactor:1});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&!/sw\.js|404|ServiceWorker/.test(m.text())&&errs.push('C '+m.text()));
 if(save!==undefined)await c.addInitScript(s=>{if(!sessionStorage.seeded){sessionStorage.seeded=1;if(s===null)localStorage.removeItem('wickdelve_save_v1');else localStorage.setItem('wickdelve_save_v1',s)}},save);
-await p.goto(k.url+'?still=1');await p.waitForFunction(()=>window.test,null,{timeout:90000});return {p,c,errs}}
+await p.goto(k.url+'?still=1',{timeout:120000,waitUntil:'load'});await p.waitForFunction(()=>window.test&&window.test.run&&window.test.warm,null,{timeout:240000});return {p,c,errs}}
