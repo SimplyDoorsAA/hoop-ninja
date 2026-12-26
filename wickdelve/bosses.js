@@ -32,7 +32,8 @@ export class MotherMire extends Mudling {   /* shaped in mire.js */
     this.lane2 = this.lane(0xd8e070);
   }
   fell() { for (const b of this.blobs) b.t = 0; for (const h of this.hands) if (h.t > 0) h.t = 0; this.lane2.visible = false; }
-  gone() { super.gone(); for (const b of this.blobs) { b.t = 0; b.o.visible = b.d.visible = false; } for (const h of this.hands) { h.t = 0; h.g.visible = h.d.visible = false; } this.lane2.visible = false; }
+  end(dt, cam) { super.end(dt, cam); this.near = this.near || this.disc(0xd9c24a, 0xffffff); this.showDisc(this.near, this.on && this.state === 'split' && !this.did, this.x, this.z, 2.6, (this.st0 - this.st) / 1.35); }   /* how far the tearing reaches, as with every other guardian */
+  gone() { super.gone(); if (this.near) this.near.visible = false; for (const b of this.blobs) { b.t = 0; b.o.visible = b.d.visible = false; } for (const h of this.hands) { h.t = 0; h.g.visible = h.d.visible = false; } this.lane2.visible = false; }
   spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.split = 0; this.turn = 0; this.torn = 0; this.half = 1; this.name = 'Mother Mire'; if (this.E) this.E.U.uElV.value = 0; for (const o of this.out) o.visible = false; for (const b of this.blobs) b.t = 0; for (const h of this.hands) h.t = 0; }
   /* the last blow of the first half cannot also be the last of the fight, and while she tears open she hardly feels anything */
   hit(dmg, hx, hz, kb) { const edge = this.top * MIRE.turnAt; if (this.half === 1 && this.alive && this.hp - dmg <= edge) { if (this.hp < edge + 1) this.hp = edge + 1; dmg = Math.max(1, Math.round(this.hp - edge)); const r = super.hit(dmg, hx, hz, 0); this.tear(); return r; } if (this.state === 'split') dmg = Math.max(1, Math.min(Math.round(dmg * 0.2), Math.floor(this.hp) - 1)); return super.hit(dmg, hx, hz, kb); }
