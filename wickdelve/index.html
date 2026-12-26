@@ -340,8 +340,11 @@ const world = {
   toll(m) { if (Math.hypot(m.x - P.x, m.z - P.z) < (m.boss ? 40 : 16)) sfx(m.boss ? 'knell' : 'toll', 0, m); },
   snd: sfx, thud(x, z) { sfx('slam', 0, { x, z }); shake = 0.3; puff(x, z, 0, 0, 9); },   /* something heavy lands: the ground shakes and dust rises, nothing glows */
   slam(x, z) { sfx('slam', 0, { x, z }); shake = 0.34; puff(x, z, 0, 0, 9); spark(x, 0.8, z, 0, 0, 16, 0xffd9a0); fx.ring(x, z, 2.6, 0xffd9a0, 0.4); fx.ring(x, z, 1.5, 0xff9a5a, 0.3); fx.flash(x, 0.5, z, 0xffc890, 2.6); fx.scorch(x, z, 1); fx.kick(x, 1.2, z, 0xffb070, 18); },
-  inView(m) { const v = Va.set(m.x, 0.8, m.z).project(cam); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; },   // no attack starts from off the screen
-  mayCharge(m) { if (mobs.filter(o => o.on && (o.state === 'wind' || o.state === 'charge')).length > 1) return false; const v = Va.set(m.x, 0.6, m.z).project(cam); return Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; },   // never charges from off the screen
+  onScreen(m, y = 0.8, edge = 1) { const v = Va.set(m.x, y, m.z).project(cam); return Math.abs(v.x) < edge && Math.abs(v.y) < edge && v.z < 1; },
+  /* no attack starts from off the screen, unless you have kept your back to it for a while: a guardian waits 2.5 seconds, anything else 5. You hear it coming all the same */
+  dared(m) { return (m.unseen || 0) > (m.boss ? 2.5 : 5); },
+  inView(m) { return world.onScreen(m) || world.dared(m); },
+  mayCharge(m) { if (mobs.filter(o => o.on && (o.state === 'wind' || o.state === 'charge')).length > 1) return false; return world.onScreen(m, 0.6, 1.05) || world.dared(m); },   // never charges from off the screen
   keepIn(m) {
     if (maps.on) {   /* dungeon walls; and with a wall between it and the hero, it follows the trail of squares instead of walking into the wall */
       const px = m.px === undefined ? m.x : m.px, pz = m.pz === undefined ? m.z : m.pz, r = Math.min(m.r, 0.42);
@@ -349,7 +352,10 @@ const world = {
         if (m.routeT < 0.03) m.seeT = 0.7; const to = maps.toHero(px, pz); if (to) { const sp = Math.max(m.spec.walk || m.spec.run || m.spec.fly || 2, 1.6) * (m.dtWas || 0.016), tx = to[0] - px, tz = to[1] - pz, d = Math.hypot(tx, tz) || 1, k = Math.min(1, sp / d); m.x = px + tx * k; m.z = pz + tz * k; m.face = Math.atan2(tx, tz); } }
       maps.move(m, px, pz, r); }
     else { m.x = clamp(m.x, -ROOM.w + m.r, ROOM.w - m.r); m.z = clamp(m.z, -ROOM.d + m.r + 0.1, ROOM.d - m.r); }
-    if (!maps.on) for (const o of solids) { const dx = m.x - o.x, dz = m.z - o.z, d = Math.hypot(dx, dz) || 1, r = o.r + m.r; if (d < r) { m.x = o.x + dx / d * r; m.z = o.z + dz / d * r; if (m.state === 'walk') { const s = turnTo(Math.atan2(P.x - m.x, P.z - m.z), Math.atan2(dx, dz)) > 0 ? 1 : -1; m.x += dz / d * s * 0.02; m.z -= dx / d * s * 0.02; } } }   // slides round pillars
+    /* a wide body held up by a stone for more than half a second squeezes past it; otherwise the corner behind a stone is a place no guardian can reach */
+    const dt = m.dtWas || 0.016, slim = 1 - 0.85 * clamp(((m.pinned || 0) - 0.5) / 0.5, 0, 1); let touch = false;
+    if (!maps.on) for (const o of solids) { const dx = m.x - o.x, dz = m.z - o.z, d = Math.hypot(dx, dz) || 1; if (d < o.r + m.r + 0.05) touch = true; const r = o.r + m.r * slim; if (d < r) { m.x = o.x + dx / d * r; m.z = o.z + dz / d * r; if (m.state === 'walk') { const s = turnTo(Math.atan2(P.x - m.x, P.z - m.z), Math.atan2(dx, dz)) > 0 ? 1 : -1, go = 1.7 * dt; m.x += dz / d * s * go; m.z -= dx / d * s * go; } } }   // slides round pillars
+    m.pinned = maps.on ? 0 : clamp((m.pinned || 0) + (touch ? dt : -dt * 2), 0, 1.2);
     for (const o of mobs) if (o !== m && o.alive && !o.dug && !m.dug && m.state !== 'die') {   /* the living do not shove a body about */ const dx = m.x - o.x, dz = m.z - o.z, d = Math.hypot(dx, dz) || 1, r = o.r + m.r + 0.1; if (d < r) { m.x += dx / d * (r - d) * 0.5; m.z += dz / d * (r - d) * 0.5; } }
     if (maps.on) { maps.move(m, m.px === undefined ? m.x : m.px, m.pz === undefined ? m.z : m.pz, Math.min(m.r, 0.42)); m.px = m.x; m.pz = m.z; }   /* pushed apart, but never into a wall */
   }
@@ -519,8 +525,8 @@ function step(dt) {
   if (P.dash > 0) { const u = P.dash / P.da, v = P.hop ? 2 + 7.6 * u : 3.7 + 7 * u ** 1.35; P.vx = P.dx * v; P.vz = P.dz * v; } else { const slow = (world.slowT -= dt) > 0 ? 0.55 : 1; P.vx += (ix * sp * slow - P.vx) * k; P.vz += (iz * sp * slow - P.vz) * k; }   // slick silt slows walking, never a roll
   const hop = delve.land.hopStep(dt);   /* dropping off a broken edge of a stronghold */
   P.ax += ((P.vx - ox) / dt - P.ax) * 0.18; P.az += ((P.vz - oz) / dt - P.az) * 0.18;
-  fight(dt);
-  if (hop) ; else if (maps.on) { const px = P.x, pz = P.z, n = Math.max(1, Math.ceil(Math.hypot(P.vx, P.vz) * dt / 0.3)); for (let i = 0; i < n; i++) { const ax = P.x, az = P.z; P.x += P.vx * dt / n; P.z += P.vz * dt / n; maps.move(P, ax, az, 0.4); } for (const m of mobs) m.dtWas = dt; }
+  fight(dt); for (const m of mobs) { m.dtWas = dt; m.unseen = !m.on || !m.alive || m.nap || m.state === 'rise' || world.onScreen(m) ? 0 : (m.unseen || 0) + dt; }
+  if (hop) ; else if (maps.on) { const px = P.x, pz = P.z, n = Math.max(1, Math.ceil(Math.hypot(P.vx, P.vz) * dt / 0.3)); for (let i = 0; i < n; i++) { const ax = P.x, az = P.z; P.x += P.vx * dt / n; P.z += P.vz * dt / n; maps.move(P, ax, az, 0.4); } }
   else { P.x = clamp(P.x + P.vx * dt, -ROOM.w + 0.45, ROOM.w - 0.45); P.z = clamp(P.z + P.vz * dt, -ROOM.d + 0.6, ROOM.d - 0.45); }
   if (!maps.on) for (const o of [...pillars, ...braziers]) { const dx = P.x - o.x, dz = P.z - o.z, d = Math.hypot(dx, dz) || 1, m = o.r + 0.32; if (d < m) { P.x = o.x + dx / d * m; P.z = o.z + dz / d * m; } }
   if ((P.swing > 0 || P.throw > 0 || P.draw > 0) && P.mark && P.mark.alive) P.face += turnTo(Math.atan2(P.mark.x - P.x, P.mark.z - P.z), P.face) * (1 - Math.exp(-20 * dt));
