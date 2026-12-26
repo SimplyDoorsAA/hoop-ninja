@@ -51,7 +51,7 @@ export const CAM_CSS = `
 body.menuing #campan{display:none}`;
 
 /* get: the kept settings, set: keep new ones, say: a line for the player */
-export function makeCam({ get, set, el, say }) {
+export function makeCam({ get, set, el, say, land = () => '' }) {
   const way = () => (innerWidth >= innerHeight ? 'at' : 'atP'), normal = (k, w = way()) => DIALS[k][w === 'at' ? 4 : 5];
   let now = cleanCam(get()), view = {}, box = null, dials = {}, pickAt = 0, other = null, dirAt = 0, dirWas = 0;
   const full = (c, w = way()) => { const o = {}; for (const k of Object.keys(DIALS)) o[k] = c.v2[w][k] ?? normal(k, w); for (const k of Object.keys(SWITCH)) o[k] = c.v2[w][k] ?? SWITCH[k]; return o; };
@@ -61,7 +61,7 @@ export function makeCam({ get, set, el, say }) {
   const lay = o => { const w = way(), from = now.v2[w]; now.v2[w] = {}; for (const k of ['left', 'flip', 'boss', 'crowd', 'follow', 'swing', 'turn', 'hold']) if (from[k] !== undefined && o[k] === undefined) now.v2[w][k] = from[k]; other = null; fit(); for (const k of Object.keys(o)) put(k, o[k]); paint(); };
   const mine = () => Object.keys(now[way()]).length > 0;   /* numbers kept with the first camera */
   const same = () => JSON.stringify(full(now)) === JSON.stringify(full(cleanCam(get())));
-  C.text = () => { const w = way(), v = full(now); return `Wickdelve camera 2, ${w === 'at' ? 'sideways' : 'upright'} screen ${innerWidth}x${innerHeight}: ` + Object.keys(DIALS).map(k => `${k} ${v[k]}`).join(', ') + `, shoulder ${v.left ? 'left' : 'right'}, up and down ${v.flip ? 'flipped' : 'normal'}, lock camera ${v.hold ? 'on' : 'off'}`; };
+  C.text = () => { const w = way(), v = full(now); return `Wickdelve camera 2, ${w === 'at' ? 'sideways' : 'upright'} screen ${innerWidth}x${innerHeight}: ` + Object.keys(DIALS).map(k => `${k} ${v[k]}`).join(', ') + `, shoulder ${v.left ? 'left' : 'right'}, up and down ${v.flip ? 'flipped' : 'normal'}, lock camera ${v.hold ? 'on' : 'off'}${land()}`; };
   const btn = (text, fn, cls = '') => { const b = el('button', { type: 'button', textContent: text, className: cls }); 
     /* a finger works a button on lifting, even while another finger holds the move stick (a browser gives only the first finger a click); a finger that slid was scrolling */
     let at = null, done = -1e9; b.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') at = [e.pointerId, e.clientX, e.clientY]; });

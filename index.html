@@ -118,8 +118,9 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
       return s.hero.name + ', level ' + (s.level | 0) + (s.best ? ', deepest floor ' + (s.best | 0) : '');
     } },
     { name: 'Wickdelve', href: 'wickdelve/index.html', art: 'art/wickdelve.jpg', what: 'For grown-ups: blood and horror. Fight across dark open country in 3D. A guardian waits on every fifth mile.', me: function () {
-      var s = JSON.parse(localStorage.getItem('wickdelve_save_v1') || 'null'); if (!s || !(s.best > 0 || s.level > 1)) return '';
-      return 'Level ' + (s.level | 0) + (s.best > 0 ? ', deepest floor ' + (s.best | 0) : '');
+      var all = []; for (var n = 1; n <= 8; n++) { var s = null; try { s = JSON.parse(localStorage.getItem('wickdelve_save_v1' + (n > 1 ? '_' + n : '')) || 'null'); } catch (e) {} if (s && (s.best > 0 || s.level > 1)) all.push(s); }   /* every hero is a save of its own */
+      if (!all.length) return ''; var s = all.sort(function (a, b) { return (b.level | 0) - (a.level | 0); })[0];
+      return (all.length > 1 ? all.length + ' heroes, best: level ' : 'Level ') + (s.level | 0) + (s.best > 0 ? ', mile ' + (s.best | 0) : '');
     } }
   ];
   function $(id) { return document.getElementById(id); }

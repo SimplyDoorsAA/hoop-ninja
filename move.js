@@ -15,8 +15,8 @@
       return s.hero.name.slice(0, 24) + ', level ' + (s.level | 0);
     } },
     { id: 'wick', name: 'Wickdelve', prefix: 'wickdelve_', who: function (get) {
-      var s = parse(get('wickdelve_save_v1')); if (!s || typeof s !== 'object' || !(s.best > 0 || s.level > 1)) return '';
-      return 'level ' + (s.level | 0);
+      var top = 0, n = 0; for (var k = 1; k <= 8; k++) { var s = parse(get('wickdelve_save_v1' + (k > 1 ? '_' + k : ''))); if (s && typeof s === 'object' && (s.best > 0 || s.level > 1)) { n++; top = Math.max(top, s.level | 0); } }   /* every hero is a save of its own */
+      return !n ? '' : (n > 1 ? n + ' heroes, best level ' : 'level ') + top;
     } }
   ];
   function parse(t) { try { return typeof t === 'string' ? JSON.parse(t) : null; } catch (e) { return null; } }
