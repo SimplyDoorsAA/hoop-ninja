@@ -7,6 +7,8 @@ import { grim } from './gore.js';
 import { bonehideShapes, PIVOT, U } from './bonehide.js';
 import { SKIN } from './bonehide-skin.js';
 import { picture } from './sculpt.js';
+import { SKINS } from './skins.js';
+import { change, place, strip, wear } from './bodies.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const turnTo = (to, from) => { let d = (to - from) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
@@ -64,10 +66,16 @@ export class Shellback {
     this.stars = new T.Group(); root.add(this.stars); const sm = new T.MeshBasicMaterial({ color: 0xffe08a }); for (let i = 0; i < 4; i++) part(kit.star, this.stars, Math.cos(i * PI / 2) * 0.34, 0, Math.sin(i * PI / 2) * 0.34, sm);
     // the warning on the floor: a red lane that fills up; when it is full, it charges
     this.lane = new T.Group(); scene.add(this.lane); this.laneT = [0.24, 0.5].map((o, i) => { const t = kit.lane.clone(), q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ map: t, color: i ? 0xff5a30 : 0xff8a50, transparent: true, opacity: o, depthWrite: false, toneMapped: false })); q.rotation.set(-PI / 2, 0, 0); q.position.y = 0.03 + i * 0.012; q.renderOrder = 2 + i; this.lane.add(q); return q; }); this.lane.visible = false;
-    this.bar = new T.Group(); scene.add(this.bar); this.bars = [[0x0a0f14, 1.16, 0.17], [0xe2603c, 1.08, 0.09]].map(([c, w, h], i) => { const q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: i ? 1 : 0.8, depthTest: false, depthWrite: false, toneMapped: false })); q.scale.set(w, h, 1); q.renderOrder = 10 + i; this.bar.add(q); return q; }); this.bar.visible = false;
+    this.bar = new T.Group(); scene.add(this.bar); this.bars = [[0x0a0f14, 1.16, 0.17], [0xe2603c, 1.08, 0.09]].map(([c, w, h], i) => { const q = new T.Mesh(kit.flat, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: i ? 1 : 0.8, depthTest: false, depthWrite: false, toneMapped: false })); q.scale.set(w, h, 1); q.renderOrder = 10 + i; this.bar.add(q); return q; }); this.bar.visible = false; this.neck = PIVOT.head[2]; this.wants = SKINS.shell; this.reskin();
+  }
+  reskin() { return change(this); }
+  fit(H, B) {
+    { const own = new Set(this.stars.children); strip(this, o => own.has(o)); } place(this.head, H, 'head'); this.neck = this.head.home.z; place(this.jaw, H, 'jaw', 'head'); place(this.tail, H, 'tail'); this.legs.forEach((l, i) => { const k = i < 2 ? 'fore' : 'hind', e = i % 2 ? 'R' : 'L'; place(l, H, k + e); place(l.low, H, k + 'Low' + e, k + e); l.home = l.position.y; });
+    const g = B.hulls; this.pts = { FEET: this.legs.map((l, i) => outer([g[(i < 2 ? 'fore' : 'hind') + (i % 2 ? 'R' : 'L')]], 10)), TOES: this.legs.map((l, i) => outer([g[(i < 2 ? 'foreLow' : 'hindLow') + (i % 2 ? 'R' : 'L')]], 20)), HULL: outer([g.body], 34), FACE: outer([g.head], 22), TAILP: outer([g.tail], 6) };
+    wear(this, B, { body: this.shell, head: this.head, jaw: this.jaw, tail: this.tail, ...Object.fromEntries(this.legs.flatMap((l, i) => { const k = i < 2 ? 'fore' : 'hind', e = i % 2 ? 'R' : 'L'; return [[k + e, l], [k + 'Low' + e, l.low]]; })) }, this.eyeM.color);
   }
   get alive() { return this.on && this.state !== 'die'; }
-  spawn(x, z, face, wait) { Object.assign(this, { on: true, x, z, face, state: 'rise', st: 1, cd: 1.2 + wait, bite: 0, hp: SHELL.hp, top: SHELL.hp, spec: SHELL, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, tipX: 0, tipZ: 0, tvX: 0, tvZ: 0, cut: -1, hitT: 0, J: {}, seen: false, long: 0, age: Math.random() * 9 }); const fx = this.w && this.w.fx; if (fx) { fx.ring(x, z, 1.6, 0x6f8f7a, 0.5); fx.flash(x, 0.6, z, 0x6f8f7a, 2, 0.25); } }
+  spawn(x, z, face, wait) { if (this.wants && !this.skinned) this.reskin(); Object.assign(this, { on: true, x, z, face, state: 'rise', st: 1, cd: 1.2 + wait, bite: 0, hp: SHELL.hp, top: SHELL.hp, spec: SHELL, kx: 0, kz: 0, v: 0, walk: 0, flash: 0, popped: false, tipX: 0, tipZ: 0, tvX: 0, tvZ: 0, cut: -1, hitT: 0, J: {}, seen: false, long: 0, age: Math.random() * 9 }); const fx = this.w && this.w.fx; if (fx) { fx.ring(x, z, 1.6, 0x6f8f7a, 0.5); fx.flash(x, 0.6, z, 0x6f8f7a, 2, 0.25); } }
   gone() { this.on = false; this.root.visible = this.lane.visible = this.bar.visible = false; }
   set(state, st) { this.state = state; this.st = this.st0 = st; }
   /* damage from the hero at (hx, hz). Returns what landed. */
@@ -118,12 +126,12 @@ export class Shellback {
     const kick = 90, damp = 9; this.tvX += (-this.tipX * kick - this.tvX * damp) * dt; this.tvZ += (-this.tipZ * kick - this.tvZ * damp) * dt; this.tipX = clamp(this.tipX + this.tvX * dt, -0.5, 0.5); this.tipZ = clamp(this.tipZ + this.tvZ * dt, -0.5, 0.5);
     const up = s === 'rise' ? -1.25 * (1 - soft(q * 1.1)) : 0, b = e('back', back, rate); this.root.visible = true; this.root.position.set(this.x + Math.sin(this.face) * b, up, this.z + Math.cos(this.face) * b); this.root.rotation.y = this.face;
     this.bod.position.y = 0.5 + e('y', y, rate); this.bod.rotation.set(e('pitch', pitch, rate) + this.tipX, 0, e('roll', roll, rate) + this.tipZ);
-    this.head.rotation.set(e('hp', hp, rate), e('hy', hy, rate), e('hr', hr, rate)); this.head.position.z = PIVOT.head[2] + e('hz', hz, rate); this.tail.rotation.set(calm ? 0 : Math.sin(t * 1.1) * 0.05, e('tail', tail, 8), 0);
+    this.head.rotation.set(e('hp', hp, rate), e('hy', hy, rate), e('hr', hr, rate)); this.head.position.z = this.neck + e('hz', hz, rate); this.tail.rotation.set(calm ? 0 : Math.sin(t * 1.1) * 0.05, e('tail', tail, 8), 0);
     const bite = s === 'butt' ? (q < 0.5 ? 0.34 * soft(q / 0.4) : 0.34 - 0.5 * soft((q - 0.56) / 0.1) + 0.16 * soft((q - 0.72) / 0.28)) : s === 'wind' ? 0.26 + (calm ? 0 : Math.sin(t * 38) * 0.03) : s === 'charge' ? 0.3 : s === 'stun' ? 0.2 : s === 'die' ? 0.3 : (calm ? 0 : Math.max(0, Math.sin(t * 1.3)) * 0.08) - 0.04; this.jaw.rotation.x = e('jaw', bite, rate);
     this.legs.forEach((l, i) => { const sd = i % 2 ? -1 : 1; const was = l.rotation.x, now = e('l' + i, L[i] * 0.62, rate); l.rotation.set(now, 0, sd * e('o' + i, O[i] - 0.06, rate)); l.position.y = l.home + (s === 'die' ? 0 : -y); const lift = clamp((was - now) / Math.max(dt, 0.004) * (i < 2 ? 0.2 : 0.16), 0, 0.75); l.low.rotation.x = e('k' + i, s === 'walk' || s === 'charge' || s === 'wind' ? lift : s === 'stun' || s === 'die' ? 0.35 : 0, 16); });   // feet stay down while the body moves
     if (s !== 'rise') {   // lift it so that its lowest point rests on the floor
       this.root.position.y = 0; this.root.updateMatrixWorld(true); let low = 0; const dip = (pts, o) => { for (const q of pts) low = Math.min(low, V0.copy(q).applyMatrix4(o.matrixWorld).y); };
-      for (const l of this.legs) { dip(TOES, l.low); if (s === 'die') dip(FEET, l); } dip(HULL, this.shell); dip(FACE, this.head); if (s === 'die') dip(TAILP, this.tail); this.root.position.y = -low * (s === 'die' ? 1 : 1.2) + (s === 'die' ? 0.07 * soft((this.st0 - this.st) / 0.5) : 0);
+      const own = this.pts; this.legs.forEach((l, i) => { dip(own ? own.TOES[i] : TOES, l.low); if (s === 'die') dip(own ? own.FEET[i] : FEET, l); }); dip(own ? own.HULL : HULL, this.shell); dip(own ? own.FACE : FACE, this.head); if (s === 'die') dip(own ? own.TAILP : TAILP, this.tail); this.root.position.y = -low * (s === 'die' ? 1 : 1.2) + (s === 'die' ? 0.07 * soft((this.st0 - this.st) / 0.5) : 0);
     }
     this.flash = Math.max(0, this.flash - dt * 7); this.m.emissive.setRGB(1, 0.86, 0.66).multiplyScalar(this.flash * 0.16); this.bm.emissive.copy(this.m.emissive); this.eyeM.color.setRGB(1, 0.1, 0.04).multiplyScalar(e('eye', eye, 14) * 0.9); this.m.userData.wound.value = s === 'die' ? Math.min(this.m.userData.wound.value, 0.3) : 0.12 + 0.53 * (1 - clamp(this.hp / (this.top || SHELL.hp), 0, 1));
     const st = this.stars; st.visible = s === 'stun' && this.slam; if (st.visible) { st.position.set(0, 1.55, 0.8); st.rotation.y = t * 4; for (const c of st.children) c.rotation.y = t * 3; }
