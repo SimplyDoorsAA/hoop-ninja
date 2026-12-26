@@ -9,6 +9,8 @@ import { picture } from './sculpt.js';
 import { Guardian } from './guardian.js';
 import { dimShapes, GRIP, EYES } from './dimkeeper.js';
 import { SKIN } from './dimkeeper-skin.js';
+import { SKINS, wear } from './skins.js';
+import { place } from './bodies.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 export const DIM = { r: 0.8, hp: 2100, walk: 1.2, dark: 0.25, need: 2, snuffEvery: 9, snuffWarn: 1.6, smoke: 3, smokeGo: 2.1, smokeFor: 5.5, smokeR: 0.85, smokeHit: 10, lines: 3, lineGap: 2.7, lineWarn: 0.95, lineWide: 1.1, lineHit: 12,
@@ -50,10 +52,17 @@ export class Dimkeeper extends Guardian {
     this.slice = this.wedge(DIM.arc, 0xb9a8ff, 0xe8e0ff); this.lightM = new T.SpriteMaterial({ map: k.pool, color: 0x7a5ce0, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }); this.coreM = this.lightM.clone(); this.coreM.color.setHex(0xffffff);
     this.lit = S.wicks.map(([x, y, z]) => { const o = new T.Sprite(this.lightM); o.position.set(x, y + 0.05, z); o.renderOrder = 5; o.visible = false; this.trunk.add(o); return o; });
     this.sparks = Array.from({ length: DIM.sparks * 2 }, () => { const o = new T.Group(), a = new T.Sprite(this.lightM), b = new T.Sprite(this.coreM); a.scale.setScalar(1.05); b.scale.setScalar(0.3); a.renderOrder = b.renderOrder = 5; o.add(a, b); o.visible = false; scene.add(o); return { o, r: 0, a: 0, on: false, wait: 0 }; });
+    this.wants = SKINS.dim; this.reskin();
     /* lamps burn lower near it. The game sets every lamp afresh each frame, so they are turned down only while the picture is drawn */
     const was = scene.onBeforeRender, after = scene.onAfterRender; let kept = null; this.low = 0;
     scene.onBeforeRender = (...a) => { was.apply(scene, a); if (!this.on || this.low < 0.01) return; if (!this.lamps) { this.lamps = []; scene.traverse(o => { if (o.isPointLight) this.lamps.push(o); }); } kept = this.lamps.map(l => { const i = l.intensity; if (i > 0) { l.getWorldPosition(_p); l.intensity = i * (1 - 0.62 * this.low * clamp(1.25 - Math.hypot(_p.x - this.x, _p.z - this.z) / 8, 0, 1)); } return i; }); };
     scene.onAfterRender = (...a) => { if (kept) { this.lamps.forEach((l, i) => l.intensity = kept[i]); kept = null; } after.apply(scene, a); };
+  }
+  /* its sculpted body: the snuffer, the smoke round it and the small lights stay, at the same height as before */
+  fit(H, B) {
+    const was = this.trunk.base, own = new Set([this.staff, this.wisp]), J = this.robed(H, o => own.has(o)), now = H.piv.trunk, f = H.piv.foreL; place(this.jaw, H, 'jaw', 'head'); for (const o of [this.wisp, ...this.lit]) for (const [i, k] of ['x', 'y', 'z'].entries()) o.position[k] += was[i] - now[i];
+    this.staff.position.set(0.44 * 1.3 - f[0], 0.79 * 1.3 - f[1], 0.075 * 1.3 - f[2]); let i = 0; for (const o of this.head.children) if (o.isSprite) { const e = H.eyes[i++], h = H.piv.head; o.position.set(e[0] - h[0], e[1] - h[1], e[2] - h[2] + 0.03); o.scale.setScalar(0.13); }
+    wear(this, B, { ...J, jaw: this.jaw }, this.eyeM.color);
   }
   bursts(w) { for (let b = w.farBrazier(), i = 0; b && i < 12; b = w.farBrazier(), i++) { w.snuff(b); w.cloud(b.x, b.z, 1.2, 0xb9a8ff); } if (w.fx) { w.fx.flash(this.x, 2.2, this.z, 0xc8b4ff, 5, 0.35); w.fx.ring(this.x, this.z, 3, 0xc8b4ff, 0.4); } }
   spillOut() { this.sparks.forEach((o, i) => { const two = i >= DIM.sparks; o.on = true; o.hit = false; o.r = 0.6; o.a = this.face + (i % DIM.sparks + (two ? 0.5 : 0)) / DIM.sparks * PI * 2; o.turn = two ? -0.16 : 0.16; o.wait = two ? 0.75 : 0; o.x = this.x; o.z = this.z; }); }
