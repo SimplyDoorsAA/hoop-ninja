@@ -72,7 +72,7 @@ export const makeArm = (lvl, r, t) => { const it = { t: t || Object.keys(ARMS)[M
 export const worth = it => it.a.reduce((n, [k, v]) => n + v / STATS[k][1], it.w ? 0.5 : 0);
 /* how fast the hero is fitted out. The first five miles give Plain and Bright; Gleaming comes in slowly after that and Radiant only from mile 8, so there is always something better ahead. A hero who has gone deep finds nearly as much as ever.
    drop: a plain monster leaves gear. elite, arm: an elite leaves a piece, and a weapon besides. second: a second piece in a chest. kept: the least a guarded chest gives, by mile. stones: what kindling to the next colour costs */
-export const PACE = { drop: 0.055, first: 0.14, elite: 0.6, arm: 0.12, second: 0.2, stone: 0.2, shuf: 0.01, kind: 0.004, kept: f => (f < 8 ? 1 : 2), stones: [1, 2, 4] };
+export const PACE = { drop: 0.07, first: 0.14, elite: 0.75, arm: 0.2, second: 0.3, stone: 0.2, shuf: 0.01, kind: 0.004, kept: f => (f < 8 ? 1 : 2), stones: [1, 2, 4] };
 export const rollTier = (f, bump = 0) => { const x = Math.random() * 100, deep = Math.min(f, 40), ramp = Math.min(1, Math.max(0, f - 3) / 22), radiant = f < 8 ? 0 : 0.4 + (deep - 8) * 0.16 + bump * 5 * ramp, gleam = (f < 3 ? 0 : 2 + deep * 0.42) + bump * (2 + 10 * ramp), bright = 20 + deep * 0.5 + bump * 12; return x < radiant ? 3 : x < radiant + gleam ? 2 : x < radiant + gleam + bright ? 1 : 0; };
 
 /* a save that was damaged or edited must still load, and an old save simply starts with nothing here */
@@ -92,10 +92,13 @@ export function cleanBuild(save, points) {
   if (Object.keys(web).length > points) for (const k of Object.keys(web)) delete web[k];   /* more lights than the hero has earned: all are handed back */
   save.twists = Array.isArray(save.twists) ? [...new Set(save.twists.filter(k => ['shells', 'claws', 'dry', 'pack'].includes(k)))] : [];
   save.hoard = Array.isArray(save.hoard) ? save.hoard.slice(0, 30).map(q => item(q) || arm(q)).filter(Boolean) : [];   /* what lies in a guardian's coffer that was not opened yet */
-  save.sets = foundSets(save);
+  save.sets = foundSets(save); stowArms(save);
   cleanBrands(save); save.web = web; save.b19 = save.b19 === true;
   cleanGems(save);
 }
+
+/* a hero whose weapon is settled holds only that kind. One of another kind that was once in hand goes into the bag, if there is room */
+export function stowArms(save) { const a = save.arsenal; if (save.made === true && a) for (const t of Object.keys(a.on)) if (t !== HAND[save.cls] && a.bag.length < ARMS_BAG) { a.bag.push(a.on[t]); delete a.on[t]; } }
 
 /* the great sets: which pieces have ever been found, one little mask each, one bit for each slot in the order of SLOTS */
 const SLOT_KEYS = Object.keys(SLOTS), bitOf = it => 1 << SLOT_KEYS.indexOf(it.s);
@@ -131,14 +134,16 @@ export function makeBuild(o) {
   const orbs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(() => { const grp = new T.Group(), ball = relic(), beam = pillar(0.55, 2.3); grp.add(ball, beam); grp.visible = false; scene.add(grp); return { grp, ball, beam, on: false, x: 0, z: 0, t: 0, it: null }; });
   /* how much stronger (or weaker) the hero would be with this on. For gear it counts what the great sets would gain or lose */
   const gain = it => { const on = homeOf(it).on, w = on[slotOf(it)]; if (it.t) return worth(it) - (w ? worth(w) : 0); return strength({ ...on, [it.s]: it }) - strength(on); }; B.gain = gain;
-  const up = it => { const w = homeOf(it).on[slotOf(it)]; return !w || gain(it) > 0.01; }, room = it => (it.t ? ARMS_BAG : BAG), dustOf = it => 1 + it.r * 2;
+  const fitsHand = it => !it.t || it.t === hand(); B.fitsHand = fitsHand;
+  const up = it => { if (!fitsHand(it)) return false; const w = homeOf(it).on[slotOf(it)]; return !w || gain(it) > 0.01; }, room = it => (it.t ? ARMS_BAG : BAG), dustOf = it => 1 + it.r * 2;
   /* a find goes into the bag, or straight on if that place is empty. With a full bag the poorest piece makes room, but never a locked one and never for something worse */
-  const keepsake = it => worth(it) + (setOf(it) >= 0 ? 3 : 0);   /* a piece of a great set is the last to go */
-  const give = (it, x, z) => { const s = S(), g = homeOf(it), k = slotOf(it), set = noteSet(it); let how = up(it) ? 'better' : '', lost = null; if (!g.on[k]) { g.on[k] = it; how = 'worn'; dirty(); }
-    else { it.n = 1; if (g.bag.length >= room(it)) { lost = it; for (const q of g.bag) if (!q.k && q.r <= it.r && (q.j && !lost.j ? true : keepsake(q) < keepsake(lost) && !lost.j)) lost = q; s.mats.dust += dustOf(lost); if (lost !== it) g.bag.splice(g.bag.indexOf(lost), 1); } if (lost !== it) g.bag.push(it); }
+  const keepsake = it => worth(it) + (setOf(it) >= 0 ? 3 : 0) - (fitsHand(it) ? 0 : 99);   /* what this hero cannot use is the first to go, a piece of a great set the last */
+  const give = (it, x, z) => { const s = S(), g = homeOf(it), k = slotOf(it), set = noteSet(it); let how = up(it) ? 'better' : '', lost = null; if (!g.on[k] && fitsHand(it)) { g.on[k] = it; how = 'worn'; dirty(); }
+    else { it.n = 1; if (g.bag.length >= room(it)) { lost = it; for (const q of g.bag) if (!q.k && (q.r <= it.r || !fitsHand(q)) && (q.j && !lost.j ? true : keepsake(q) < keepsake(lost) && !lost.j)) lost = q; s.mats.dust += dustOf(lost); if (lost !== it) g.bag.splice(g.bag.indexOf(lost), 1); } if (lost !== it) g.bag.push(it); }
     if (lost === it) pop(x, 2.4, z, `Bag full: +${dustOf(it)} Wickdust`, '#c9f0ff', true); else B.bag.got(it, how, lost, set); sfx('gear'); if (it.r >= 2 || (set && set.fresh)) sfx('level');
     if (set && set.fresh && lost !== it) { const q = SETS[set.n]; sfx('kindle'); if (world.fx) { world.fx.ring(P.x, P.z, 2.4, q.hex, 0.6); world.fx.ring(P.x, P.z, 1.3, 0xffffff, 0.4); world.fx.wisp(P.x, 1, P.z, 5, q.hex); } spark(P.x, 1.2, P.z, 0, 0, 14, q.hex); pop(P.x, 2.6, P.z, set.k > 3 ? `${setName(set.n)}: all four!` : `${setName(set.n)} ${set.k} of 4`, q.css, true); } keep(); };
-  const mainGet = (f, r) => (Math.random() < 0.26 ? makeArm(f, r, hand()) : makeItem(f, r)), armGet = (f, r) => makeArm(f, r, hand());   /* always the kind this hero carries */
+  /* weapons of every kind turn up, two in five of them the kind this hero carries. The others cannot be used: they are for selling or breaking down */
+  const anyHand = () => { if (Math.random() < 0.4) return hand(); const l = Object.keys(ARMS).filter(t => t !== hand()); return l[Math.random() * l.length | 0]; }, mainGet = (f, r) => (Math.random() < 0.26 ? makeArm(f, r, anyHand()) : makeItem(f, r)), armGet = (f, r) => makeArm(f, r, anyHand());
   const drop = (it, x, z, from) => { const q = orbs.find(e => !e.on); if (!q) return give(it, x, z); const a = from ? from.angle + (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.75) : Math.random() * 6.283, d = (from ? from.far : 0.5) + Math.random() * 0.7; q.sx = x; q.sz = z; q.sy = from ? from.y : 0.8; q.wait = from ? from.wait : 0; q.hold = from ? 1.5 : 0.85; q.spin = 5 + Math.random() * 4; let nx = x + Math.sin(a) * d, nz = z + Math.cos(a) * d; if (world.blocked(nx, nz, 0.3)) { nx = x; nz = z; } q.on = true; q.x = nx; q.z = nz; q.t = 0; q.it = it; q.ball.material.color.setHex(TIERS[it.r][2]); q.beam.material.color.setHex(TIERS[it.r][2]); q.beam.visible = it.r > 0; { const n = setOf(it); if (n >= 0) { q.beam.material.color.setHex(SETS[n].hex); q.beam.visible = true; } } B.bag.label(q); };   /* it flies out in an arc and lands: see B.pose */
   const mat = (k, n, x, z) => { S().mats[k] += n; pop(x, 2.8, z, `+${n} ${{ dust: 'Wickdust', shuffle: n === 1 ? 'Shuffle Stone' : 'Shuffle Stones', kindle: n === 1 ? 'Kindle Stone' : 'Kindle Stones' }[k]}`, '#c9f0ff', true); };
   /* a monster was beaten */
@@ -213,7 +218,7 @@ export function makeBuild(o) {
   B.pose = t => { gems.pose(t); if (shrine.visible && shrine.gem.visible) { shrine.gem.position.y = 1.4 + Math.sin(t * 2) * 0.1; shrine.gem.rotation.y = t * 1.5; } for (const m of mobs) if (m.rare && m.alive && m.root) { const sc = m.root.scale; if (m.rareK !== sc.x) { sc.multiplyScalar(1.28); m.rareK = sc.x; } }   /* each kind keeps its own size, times 1.28, and a size that was not set afresh is not grown twice */ for (const q of orbs) { const f = q.on ? Math.min(1, (q.t - q.wait) / 0.7) : -1; q.grp.visible = f > 0; if (f > 0) { const k = 1 - f; q.grp.position.set(q.sx + (q.x - q.sx) * f, 0, q.sz + (q.z - q.sz) * f); q.ball.position.y = 0.05 + q.sy * k + 5.2 * f * k * 0.7; q.ball.rotation.set(k * q.spin, q.spin * 9 + k * 3, k * q.spin * 0.6); q.ball.scale.setScalar(0.45 + 0.7 * Math.min(1, f * 1.6)); q.beam.material.uniforms.uK.value = f < 1 ? 0 : Math.min(1, (q.t - q.wait - 0.7) * 3) * (q.it.r > 2 ? 1.15 : q.it.r > 1 ? 0.85 : 0.6); q.beam.material.uniforms.uT.value = world.fx && world.fx.calm ? 0 : t; } } B.bag.pose(orbs); };
   B.sweep = () => { gems.sweep(); for (const q of orbs) if (q.on) { q.on = false; give(q.it, P.x, P.z); } if (!(hoard && R.phase === 'fight')) payHoard(); };   /* gear left on the floor comes with you */
   B.clear = () => { gems.clear(); fight.reset(); for (const q of orbs) q.on = false; payHoard(); chests.hide(); shrine.visible = false; };
-  B.make = (f, min, bump = 1) => mainGet(f, Math.max(min, rollTier(f, bump))); B.full = () => S().gear.bag.length >= BAG && arms().bag.length >= ARMS_BAG; B.arms = arms; B.hand = hand; B.drop = drop; B.give = give; B.orbs = orbs;
+  B.make = (f, min, bump = 1) => mainGet(f, Math.max(min, rollTier(f, bump))); B.gift = (f, min) => { let it; do it = B.make(f, min); while (!fitsHand(it)); return it; };   /* what is bought or given in thanks is always something the hero can use */ B.full = () => S().gear.bag.length >= BAG && arms().bag.length >= ARMS_BAG; B.arms = arms; B.hand = hand; B.drop = drop; B.give = give; B.orbs = orbs;
 
   /* ----- screens ----- */
   const focusOn = sel => { const q = sheet.querySelector(sel); if (q) q.focus({ preventScroll: true }); };
@@ -222,7 +227,7 @@ export function makeBuild(o) {
   let undo = null;
   const done = snd => { dirty(); keep(); sfx(snd || 'pick'); P.hp = Math.min(P.hp, maxLife()); };
   Object.assign(B, { up, homeOf, slotOf, dustOf, priceOf: it => Math.round((3 + Math.min(it.l, 60) * 0.35) * [1, 2, 4, 8][it.r]),
-    wear(it) { const g = homeOf(it), i = g.bag.indexOf(it), k = slotOf(it); if (i < 0) return false; const old = g.on[k]; if (old) g.bag[i] = old; else g.bag.splice(i, 1); g.on[k] = it; delete it.n; delete it.j; done('gear'); return true; },
+    wear(it) { if (!fitsHand(it)) return false; const g = homeOf(it), i = g.bag.indexOf(it), k = slotOf(it); if (i < 0) return false; const old = g.on[k]; if (old) g.bag[i] = old; else g.bag.splice(i, 1); g.on[k] = it; delete it.n; delete it.j; done('gear'); return true; },
     takeOff(it) { const g = homeOf(it), k = slotOf(it); if (g.on[k] !== it || g.bag.length >= room(it)) return false; delete g.on[k]; g.bag.push(it); done('gear'); return true; },
     remove(list, sell) { let n = 0; for (const it of list) { const g = homeOf(it), i = g.bag.indexOf(it); if (i < 0 || it.k) continue; g.bag.splice(i, 1); n += sell ? B.priceOf(it) : dustOf(it); } if (sell) S().glints += n; else S().mats.dust += n; done(sell ? 'coin' : 'pick'); return n; },
     /* the strongest of what was found, all four places and the weapon. With the great sets the best four are not always the four best, so every mix of sets is tried */

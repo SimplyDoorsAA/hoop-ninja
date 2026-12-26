@@ -2,7 +2,7 @@
    The save is this game's own (key SAVE_KEY). It never reads or writes another game's saves. */
 import { DEATH } from './deaths.js';
 import { makeFeats, cleanFeats } from './feats.js';
-import { makeBuild, cleanBuild, BUILD_CSS } from './build.js';
+import { makeBuild, cleanBuild, stowArms, BUILD_CSS } from './build.js';
 import { makeQuests, cleanTasks, QUEST_CSS } from './quests.js';
 import { makeHud, HUD_CSS } from './hud.js';
 import { makePad, cleanPad } from './pad.js';
@@ -211,7 +211,7 @@ export function makeRun(g) {
     canSave: () => canSave, list: () => { const l = []; for (let n = 1; n <= SLOTS_MAX; n++) { const now = stored(n), raw = n === slot && save.made && !locked ? JSON.stringify(save) : held[n] ? held[n].raw : now; if (raw !== null) l.push({ n, now, ...brief(raw) }); } return l; },
     open: n => { const raw = stored(n); if (n === slot && !locked && (save.made || raw === seenRaw)) return true; if ((raw === null && !held[n]) || !take(n, raw)) return false; point(); return true; },
     draft: n => { take(n, null); },
-    commit: () => { save.made = true; keep(); point(); },
+    commit: () => { save.made = true; stowArms(save); build.dirty(); keep(); point(); },
     /* the hero deleted last is kept aside until the next one is deleted */
     remove: (n, now) => { const raw = stored(n); if (n !== slot && raw !== now) return true;   /* another tab has put something else there: the list is shown afresh, and nothing is deleted */ try { if (raw !== null) { localStorage.setItem(GONE_KEY, JSON.stringify({ n, raw })); localStorage.removeItem(slotKey(SAVE_KEY, n)); } } catch (e) { return false; } delete held[n]; if (n === slot) { const next = [...Array(SLOTS_MAX)].map((_, i) => i + 1).find(k => { const q = stored(k); return q !== null && !read(q).bad; }), dev = locked ? null : save; locked = 'gone'; const now = next || n; take(now, next ? stored(next) : null); if (dev) { for (const k of DEVICE) save[k] = dev[k]; if (g.setMuted) g.setMuted(save.mute); if (g.setMusic) g.setMusic(save.music); calmFx(); pad.apply(); cam.reload(); } if (next) point(); look(); } return true; },
     gone: () => { try { const o = JSON.parse(localStorage.getItem(GONE_KEY) || 'null'); return o && typeof o.raw === 'string' ? brief(o.raw) : null; } catch (e) { return null; } },
