@@ -2,8 +2,15 @@
    A guardian calls halves({...}) once when it is built, asks turning(dt, w) first thing in step(), and says in its own file what the second half is like. */
 import * as T from './three.module.min.js';
 import { Mob } from './monsters2.js';
+import { place, strip } from './bodies.js';
 let waveGeo = null;
 export class Guardian extends Mob {
+  /* a robed guardian takes on its sculpted body: every joint moves to its new place, keep() says which of the old shapes stay. The foot of the robe has a joint of its own, that follows the three numbers the older robe was bent by (sideways, back, billowing) */
+  robed(H, keep) {
+    strip(this, keep); place(this.skirt, H, 'skirt'); place(this.trunk, H, 'trunk'); place(this.head, H, 'head', 'trunk'); ['L', 'R'].forEach((e, i) => { place(this.arms[i], H, 'arm' + e, 'trunk'); place(this.arms[i].low, H, 'fore' + e, 'arm' + e); });
+    const M = [0, 0, 0], h = this.hem = place(new T.Group(), H, 'hem', 'skirt'), up = h.updateMatrix; this.skin = { morphTargetInfluences: M }; this.skirt.add(h); h.updateMatrix = () => { h.rotation.set(0.24 * M[1], 0, 0.22 * M[0]); h.scale.set(1 + 0.07 * M[2], 1, 1 + 0.07 * M[2]); up.call(h); };
+    return { skirt: this.skirt, hem: h, trunk: this.trunk, head: this.head, armL: this.arms[0], armR: this.arms[1], foreL: this.arms[0].low, foreR: this.arms[1].low };
+  }
   /* at: which part of its life is left when it breaks; long: how many seconds that takes; burst: the moment in it when it bursts; title: its name from then on;
      says: what is told when it starts and when it is over; brood: what it calls up; veins: the light under its skin */
   halves(H) { this.H = Object.assign({ at: 0.5, long: 2.6, burst: 1.3, near: 2.4 }, H); this.plain = this.name; this.half = 1; this.torn = 0; this.did = 0; this.veins = new T.Color(H.veins || 0xffffff); this.shedding = []; this.near = this.disc(this.veins.getHex(), 0xffffff); }
