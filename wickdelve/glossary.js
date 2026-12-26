@@ -44,7 +44,10 @@ export function makeGlossary(o) {
   /* ----- pictures: taken once from the real monsters, one at a time, so opening a page never stutters ----- */
   const shots = new Map(), queue = []; let busy = false;
   const next = () => { const q = queue.shift(); if (!q) { busy = false; return; } if (q.c.isConnected) { try { q.ok = G.portrait(q.kind, q.c, q.elite, q.dark); } catch (_) { q.ok = false; } if (q.ok) q.c.classList.add('done'); else shots.delete(q.key); } else shots.delete(q.key); requestAnimationFrame(() => requestAnimationFrame(next)); };
-  const shot = (kind, elite, dark) => { const key = kind + (elite || '') + (dark ? '?' : ''); let c = shots.get(key); if (!c) { c = el('canvas', { width: 240, height: 240 }); shots.set(key, c); queue.push({ kind, elite: elite ? TYPES[elite].hex : 0, dark, c, key }); if (!busy) { busy = true; requestAnimationFrame(() => requestAnimationFrame(next)); } } return c; };
+  const line = q => { queue.push(q); if (!busy) { busy = true; requestAnimationFrame(() => requestAnimationFrame(next)); } };
+  const shot = (kind, elite, dark) => { const key = kind + (elite || '') + (dark ? '?' : ''); let c = shots.get(key); if (!c) { c = el('canvas', { width: 240, height: 240 }); shots.set(key, c); c.order = { kind, elite: elite ? TYPES[elite].hex : 0, dark, c, key }; line(c.order); } return c; };
+  /* a kind has a new body: its pictures are taken again */
+  G.again = kind => { for (const c of [...shots.values()]) if (c.order.kind === kind) line(c.order); };
   const picOf = (e, seen) => { let p = typeof e.pic === 'function' ? e.pic() : e.pic; if (typeof p === 'string') p = G.portrait ? shot(p, e.elite, !seen) : glyph('all'); else if (p && p.icon) p = glyph(p.icon); else if (p && p.it) p = build.bag.pic(p.it); else if (e.svg && BUILD.statIcon) p = BUILD.statIcon(e.svg); else if (e.swatch) { p = el('i', { className: 'gsw' }); const h = n => '#' + (n || 0).toString(16).padStart(6, '0'); p.style.background = `linear-gradient(${h((e.swatch.sky || [])[1])},${h(e.swatch.fog)} 45%,${h(e.swatch.woods)} 46%,${h(e.swatch.grass)} 70%)`; } else if (!(p instanceof Element)) return null; return el('div', { className: 'gp' + (seen ? '' : ' dark') + (p.tagName === 'CANVAS' || e.wide ? ' big' : '') }, [p]); };
 
   /* ----- the screen ----- */

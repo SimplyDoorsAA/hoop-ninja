@@ -70,6 +70,7 @@ import { makeWarm } from './warm.js';
 import { soon, work } from './soon.js';
 import { simplerBody } from './coarse.js';
 import { whenReady } from './bodies.js';
+import { SKINS } from './skins.js';
 import { makeFx } from './fx.js';
 import { makeScuff } from './scuff.js';
 import { makeGemFx } from './fx.js';
@@ -719,7 +720,7 @@ function frame(now) {
 /* one more of a kind, made in the middle of play when every other one lies about in sight */
 function another(kind) { if (!KINDS[kind] || !FALL[kind]) return null; const m = body(kind); mobs.push(m); world.EL.join(m); m.lod = simplerBody(m.root); return m; }
 mobs.forEach((s, i) => soon(() => { const m = mobs[i] = body(s.kind); world.EL.join(m); m.lod = simplerBody(m.root); }));   /* the monsters' bodies are shaped one by one while the title shows (soon.js). Until then an empty place is kept for each */
-whenReady(R => mobs.forEach(m => { if (m.wants === R && !m.skinned) soon(() => { if (!m.on && m.reskin()) world.EL.elites.again(m); }); }));   /* monsters made before their sculpted body arrived put it on while out of sight */
+whenReady(R => { for (const m of mobs) if (m.wants === R && !m.skinned) soon(() => { if (!m.on && m.reskin()) world.EL.elites.again(m); }); soon(() => { for (const k in SKINS) if (SKINS[k] === R) delve.glossary.again(k); }); });   /* monsters made before their sculpted body arrived put it on while out of sight */
 world.EL = makeElements({ T, scene, P, mobs, world, pop, spark, sfx, say, calm, puffTex });   /* damage types, status effects and elites: elements.js, elites.js */
    /* so even a monster's first arrival can flash */
 startGamepad();
@@ -743,7 +744,7 @@ function takePicture(obj, angle, tall, mid, out = shotC) {
 }
 const inkShape = c => { const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, r = d[0], n = d[1], b = d[2]; for (let i = 0; i < d.length; i += 4) { const k = Math.min(1, (Math.abs(d[i] - r) + Math.abs(d[i + 1] - n) + Math.abs(d[i + 2] - b)) / 90); d[i] = 74 - 66 * k; d[i + 1] = 62 - 55 * k; d[i + 2] = 50 - 44 * k; } g.putImageData(im, 0, 0); };   /* a thing not met yet: only its dark shape */
 delve.build.bag.portrait = angle => { const v = hero.visible; hero.visible = true; try { return takePicture(hero, angle, 2.35, 1.02); } finally { hero.visible = v; post.render(scene, cam); } };
-delve.glossary.portrait = (kind, out, vein, dark) => { const m = world.spare(kind, true); if (!m) return false; const w = m.w, box = new T.Box3(), b1 = new T.Box3(), pool = m.root.parent;   /* one that is not in the fight steps up, stands still for the picture and goes back */
+delve.glossary.portrait = (kind, out, vein, dark) => { const m = world.spare(kind, true); if (!m) return false; if (m.wants && !m.skinned && !m.on && m.reskin()) world.EL.elites.again(m); const w = m.w, box = new T.Box3(), b1 = new T.Box3(), pool = m.root.parent;   /* one that is not in the fight steps up, stands still for the picture and goes back */
   try { m.w = null; m.spawn(300, 300, 0, 0); m.state = 'walk'; m.st = 1; for (let i = 0; i < 40; i++) m.pose(1 / 40, cam); if (vein) { m.E.U.uElC.value.set(vein); m.E.U.uElV.value = 1.3; } m.root.updateMatrixWorld(true);
     m.root.traverseVisible(q => { if (q.isMesh && (q.castShadow || q.userData.threw) && !q.userData.only && q.geometry.attributes.position && !(q.material && q.material.opacity < 0.5)) { if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); b1.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld); box.union(b1); } }); const low = Math.max(-0.1, box.min.y), top = Math.min(9, box.max.y), wide = Math.max(box.max.x - box.min.x, box.max.z - box.min.z), tall = Math.max(top - low, wide * 0.8) * 1.12;
     m.root.rotation.y = 0; if (dark) shotB.set(0xffffff); takePicture(m.root, 0.45, tall, (low + top) / 2, out); if (dark) inkShape(out); } finally { shotB.set(0x14100e); m.gone(); m.E.U.uElV.value = 0; m.w = w; post.render(scene, cam); } return true; };
