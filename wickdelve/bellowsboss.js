@@ -8,6 +8,8 @@ import { bellowsShapes, EYES, LIFT } from './bellows.js';
 import { SKIN } from './bellows-skin.js';
 import { picture } from './sculpt.js';
 import { Guardian } from './guardian.js';
+import { SKINS, wear } from './skins.js';
+import { place, strip, piece, ember, breaks, bare } from './bodies.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 export const BELLOWS = { r: 0.95, hp: 2300, walk: 1.0, drawFor: 2.2, drawR: 5, pull: 3.2, slamR: 1.9, slamHit: 14, blastWarn: 0.9, blastWide: 2.6, blastLong: 8.5, blastHit: 13, cinders: 4, cinderR: 1.1, cinderWarn: 1.1, cinderHit: 10,
@@ -34,6 +36,15 @@ export class GreatBellows extends Guardian {
     this.halves({ title: 'The Great Bellows, Burst', veins: 0xff5a14, says: ['The seams of the Great Bellows are giving!', 'It has burst! It fills up and lets go, right across the ring. Hit it while it lies flat.'] });
     this.lost = this.loose(this.noz.geometry, this.m, 1.4, { x: 0.3, y: 0.32, z: 1.3, turn: 0.7 }); this.shock = this.wave(0xffa040);
     { const g = new T.CylinderGeometry(BELLOWS.burnW * 1.05, 0.3, BELLOWS.burnLong, 20, 10, true); g.translate(0, BELLOWS.burnLong / 2, 0); g.rotateX(PI / 2); this.jetM = new T.ShaderMaterial({ uniforms: { t: { value: 0 }, F: { value: 0 } }, vertexShader: 'varying vec2 p; varying float rim; uniform float t; void main(){p=uv;vec4 m0=modelViewMatrix*vec4(position,1.);rim=abs(dot(normalize(normalMatrix*normal),normalize(m0.xyz)));vec3 q=position;float s=uv.y;q.xy*=1.+.12*sin(t*23.+s*9.);q.x+=sin(t*7.+s*5.)*.14*s;q.y+=cos(t*9.+s*6.)*.1*s;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}', fragmentShader: FLAME, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false }); this.jet = [1, 0.55].map(s => { const o = new T.Mesh(g, this.jetM); o.scale.set(s, s, (0.6 + 0.4 * s) * 0.87); o.frustumCulled = false; o.renderOrder = 5; o.visible = false; scene.add(o); return o; }); }
+    this.wants = SKINS.bellows; this.reskin();
+  }
+  /* its sculpted body: one great bag with a face. The bag behind the brass collar has a joint of its own that swells and falls in by the numbers the older bag was bent by; the jaw is lifted, the spout breaks off */
+  fit(H, B) {
+    strip(this); const joint = n => { const g = place(new T.Group(), H, n); g.rotation.order = 'YXZ'; this.bod.add(g); return g; }, M = [0, 0, 0], sack = joint('sack'), up = sack.updateMatrix;
+    sack.updateMatrix = () => { const f = M[0] - M[1]; sack.scale.set(1 + (f > 0 ? 0.1 : 0.06) * f, 1 + (f > 0 ? 0.1 : 0.2) * f, 1 + (f > 0 ? 0.16 : 0.3) * f); up.call(sack); };
+    this.bag = this.gullet = { morphTargetInfluences: M }; this.jaw = joint('jaw'); this.noz = breaks(joint('noz')); this.nozAt = this.noz.position.clone(); this.legs = ['L', 'R'].map(e => joint('leg' + e)); this.hips = this.legs.map(o => o.position.clone());
+    const a = ember(0, 1.1, 0.5, 1, 0.85), b = ember(0, -0.03, 0.38, 0.42, 0.42); this.fire = a.material; this.muzzle = b.material; this.spit = new T.Group(); this.spit.add(b); this.bod.add(a, this.spit);
+    wear(this, B, { body: this.bod, sack, jaw: this.jaw, noz: this.noz, legL: this.legs[0], legR: this.legs[1] }, this.eyeM.color); this.lost.o.geometry = piece(B, 'noz'); this.lost.o.material = bare(this, B);
   }
   bursts(w) { const fx = Math.sin(this.face), fz = Math.cos(this.face); this.shed(this.lost, this.x + fx * 1.2, 0.9, this.z + fz * 1.2, fx * 2.6 + fz * 1.4, 4.2, fz * 2.6 - fx * 1.4); if (w.fx) { w.fx.flash(this.x, 1.8, this.z, 0xff8a3a, 5, 0.35); w.fx.ring(this.x, this.z, 3, 0xff8a3a, 0.4); } }
   quiet() { if (this.shock) { this.shock.on = false; this.shock.q.visible = false; for (const o of this.jet) o.visible = false; } this.ring.visible = this.path.visible = false; this.dropT = 0; for (const c of this.drops) c.d.visible = false; }

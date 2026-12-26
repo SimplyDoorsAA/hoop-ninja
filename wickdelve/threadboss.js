@@ -5,6 +5,8 @@ import * as T from './three.module.min.js';
 import { grim } from './gore.js';
 import { picture } from './sculpt.js';
 import { Guardian } from './guardian.js';
+import { SKINS, wear } from './skins.js';
+import { place, strip } from './bodies.js';
 import { wrightShapes, EYES } from './threadwright.js';
 import { SKIN } from './threadwright-skin.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -26,6 +28,14 @@ export class Threadwright extends Guardian {
     this.web = this.disc(0xd8d0e8, 0xd8d0e8); this.webs = [0, 1].map(() => ({ d: this.disc(0xe6e0f0, 0xa89ac8), t: 0, x: 0, z: 0 }));
     this.halves({ title: 'The Threadwright, Unwound', veins: 0xff2348, brood: 'dig', says: ['Something tears inside the cocoon!', 'It hunts on all four claws now. When it pounces, move, and then get away from its front.'] });
     this.spot = this.disc(0xff6a80, 0xffd0d8); this.slice = this.wedge(WRIGHT.arc, 0xff6a80, 0xffd0d8); this.rays = Array.from({ length: 8 }, () => this.lane(0xe0a8ff)); this.walkP = 0;
+    this.wants = SKINS.wright; this.reskin();
+  }
+  /* its sculpted body: the same eight joints in the four arms, made a third longer so that the claws carry it. What pushes against the silk from inside are four joints that move out of the cocoon and back */
+  fit(H, B) {
+    strip(this); place(this.trunk, H, 'trunk'); place(this.head, H, 'head', 'trunk'); place(this.jaw, H, 'jaw', 'head'); const on = { trunk: this.trunk, head: this.head, jaw: this.jaw }, M = [0, 0, 0, 0]; this.caught = { morphTargetInfluences: M };
+    ['UL', 'UR', 'LL', 'LR'].forEach((e, i) => { const o = this.arms[i], n = k => k + e; on[n('arm')] = place(o, H, n('arm'), 'trunk'); on[n('fore')] = place(o.low, H, n('fore'), n('arm')); on[n('claw')] = place(o.claw, H, n('claw'), n('fore')); o.scale.setScalar(1.35); });
+    M.forEach((_, i) => { const g = on['push' + i] = place(new T.Group(), H, 'push' + i, 'trunk'), up = g.updateMatrix, z0 = g.position.z; this.trunk.add(g); g.updateMatrix = () => { g.position.z = z0 + 0.09 * M[i]; g.scale.setScalar(1 + 0.05 * M[i]); up.call(g); }; });
+    wear(this, B, on, this.eyeM.color);
   }
   bursts(w) { if (w.fx) { w.fx.flash(this.x, 2, this.z, 0xff5a78, 4, 0.3); w.fx.ring(this.x, this.z, 3, 0xff5a78, 0.4); } if (w.gore) w.gore.pool(this.x, this.z, this.kind, 2.6); }
   quiet() { if (this.spot) { this.spot.visible = this.slice.visible = false; this.starT = 0; this.hopY = 0; for (const o of this.rays) o.visible = false; } for (const R of this.rows) { R.t = 0; for (const L of R.L) L.visible = false; } this.web.visible = false; this.webT = 0; for (const b of this.webs) { b.t = 0; b.d.visible = false; } }

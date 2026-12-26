@@ -8,7 +8,7 @@ import { Guardian } from './guardian.js';
 import { wardenShapes, FLAME, GRIP, EYES } from './warden.js';
 import { SKIN } from './warden-skin.js';
 import { SKINS, wear } from './skins.js';
-import { place, piece } from './bodies.js';
+import { place, piece, breaks, bare } from './bodies.js';
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 export const WARDEN = { r: 0.95, hp: 1250, walk: 1.7, spokeWarn: 1, spokeFor: 4.6, spokeLen: 8.5, spokeTurn: 0.72, spokeHit: 10, safe: 1.5, ringGo: 4.4, ringHit: 10, wind: 0.85, charge: 11, chargeFor: 0.75, chargeHit: 16, rest: 1.5,
@@ -60,8 +60,8 @@ export class WickWarden extends Guardian {
   fit(H, B) {
     const own = new Set([this.core, this.staff, this.tip, this.mane, ...this.brand]), J = this.robed(H, o => own.has(o)), f = H.piv.foreR; place(this.skull, H, 'skull', 'head'); place(this.jaw, H, 'jaw', 'skull'); this.staff.position.set(-0.43 * 1.25 - f[0], 0.79 * 1.25 - f[1], 0.03 * 1.25 - f[2]);
     ['L', 'R'].forEach((e, i) => { place(this.arms[i].cap, H, 'paul' + e, 'trunk'); J['paul' + e] = this.arms[i].cap; }); ['stole', 'chain', 'lockL', 'lockR'].forEach((n, i) => { J[n] = place(this.hang[i].g, H, n, 'trunk'); });
-    const c = this.cage = place(new T.Group(), H, 'cage', 'head'), up = c.updateMatrix; this.head.add(c); c.updateMatrix = () => { c.scale.setScalar(c.visible ? 1 : 0.001); up.call(c); };
-    wear(this, B, { ...J, cage: c, skull: this.skull, jaw: this.jaw }, this.eyeM.color); this.lost.o.geometry = piece(B, 'cage'); this.lost.o.material = new T.MeshStandardMaterial({ map: B.map, normalMap: B.normalMap, roughnessMap: B.rough, metalnessMap: B.rough, roughness: 1, metalness: 0.3, color: this.m.color.clone(), side: T.DoubleSide });
+    const c = this.cage = breaks(place(new T.Group(), H, 'cage', 'head')); this.head.add(c);
+    wear(this, B, { ...J, cage: c, skull: this.skull, jaw: this.jaw }, this.eyeM.color); this.lost.o.geometry = piece(B, 'cage'); this.lost.o.material = bare(this, B);
   }
   bursts(w) { const o = this.head.getWorldPosition(new T.Vector3()); this.shed(this.lost, o.x, o.y, o.z, -Math.sin(this.face) * 1.9 + Math.cos(this.face) * 1.5, 4.6, -Math.cos(this.face) * 1.9 - Math.sin(this.face) * 1.5); if (w.fx) { w.fx.flash(this.x, 2.6, this.z, 0xff8a3a, 5, 0.35); w.fx.ring(this.x, this.z, 3, 0xff8a3a, 0.4); } }
   hit(...a) { if (this.dug) return { dmg: 0, front: false, dead: false }; return super.hit(...a); }   /* nobody can strike what has gone into the ground */

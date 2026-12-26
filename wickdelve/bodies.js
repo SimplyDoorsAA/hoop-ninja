@@ -59,5 +59,21 @@ export function patch(m, B, n, on, mt) {
 export function change(m) { const B = m.wants && m.wants.body; if (m.skinned || !B) return false; const had = m.E && m.E.grown; whole(m); if (had) { for (const g of had) g.removeFromParent(); m.E.grown = null; } m.lump = null; m.form = 'new'; m.fit(B.H, B); return !!had; }
 /* before a monster changes over: its old shapes come off */
 export function strip(m, keep = () => false) { const drop = []; m.root.traverse(o => { if (o.isMesh && !keep(o)) drop.push(o); }); for (const o of drop) o.removeFromParent(); }
+/* a soft red glow, w wide and h high, for a mouth that has fire in it. Teeth and lips before it hide it. Its colour is o.material.color */
+let glowMap = null;
+export function ember(x, y, z, w, h) {
+  if (!glowMap) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [s, a] of [[0, 1], [0.35, 0.55], [0.7, 0.12], [1, 0]]) r.addColorStop(s, `rgba(255,${90 * a | 0},${20 * a | 0},${a})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); glowMap = new T.CanvasTexture(c); }
+  const o = new T.Sprite(new T.SpriteMaterial({ map: glowMap, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); o.position.set(x, y, z); o.scale.set(w, h, 1); o.renderOrder = 4; return o;
+}
+/* a joint that closes to nothing while its part is hidden (a part that has broken off) */
+export function breaks(g) { const up = g.updateMatrix; g.updateMatrix = () => { g.scale.setScalar(g.visible ? 1 : 0.001); up.call(g); }; return g; }
+/* where glowing cracks may show on a body: at the points that belong almost wholly to these joints, and where here(x, y, z) says yes */
+export function cracks(B, H, joints, here = () => true) {
+  const A = B.g.attributes; if (A.aCrack) return; const P = A.position, S = H.scale, on = new Uint8Array(P.count), ks = joints.map(n => H.names.indexOf(n));
+  for (let i = 0; i < P.count; i++) { let w = 0; for (let n = 0; n < 4; n++) if (ks.includes(A.skinIndex.getComponent(i, n))) w += A.skinWeight.getComponent(i, n); on[i] = w > 0.9 && here(P.getX(i) * S, P.getY(i) * S, P.getZ(i) * S) ? 255 : 0; }
+  B.g.setAttribute('aCrack', new T.BufferAttribute(on, 1, true));
+}
+/* the painted skin as it is, for a part that has come off and lies about */
+export const bare = (m, B, metal = 0.3) => new T.MeshStandardMaterial({ map: B.map, normalMap: B.normalMap, roughnessMap: B.rough, metalnessMap: B.rough, roughness: 1, metalness: metal, color: m.m.color.clone(), side: T.DoubleSide });
 /* moves a joint to its place in the new body. up: the name of the joint it hangs on */
 export function place(o, H, n, up) { const p = H.piv[n], q = up ? H.piv[up] : [0, 0, 0]; o.home = new T.Vector3(p[0] - q[0], p[1] - q[1], p[2] - q[2]); o.position.copy(o.home); o.base = p; return o; }
