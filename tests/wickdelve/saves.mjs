@@ -44,7 +44,7 @@ function eras(L) {
     cam: { at: {}, atP: {}, v2: { at: { dist: 6, pitch: 20, left: true, hold: false }, atP: { dist: 7 } } },
     gems: { v: 1, own, core: { sword: 'answer', axes: 'red', bow: 'siege', rod: 'wraith' }, sup: ['heavy', 'quake', 'echo', 'thirst'], pick: { sword: true, axes: true, bow: true, rod: true }, gift: true },
     arsenal: { on: { sword: makeArm(best, 3, 'sword'), axes: makeArm(best, 3, 'axes'), bow: makeArm(best, 2, 'bow'), rod: makeArm(best, 3, 'rod') }, bag: abag }, elites: { mud: 31, moth: 12, frog: 9, shell: 22, twin: 4 },
-    land: { old: 20, at: [12, 3], lit: full(30), seen: full(1073741823), given: full(4095), bless: { coals: 3, tallow: 3, wax: 2, swift: 2, coin: 1 }, gifts: 4, loot: { 58: 1798000000000, 61: 1798000001000 }, finds: full(1023), walked: bands, wide: 1, marks: full(3) },
+    land: { old: 20, at: [12, 3], lit: full(30), seen: full(1073741823), given: full(4095), bless: { coals: 3, tallow: 3, wax: 2, swift: 2, coin: 1 }, gifts: 4, gates: { 0: 3, 5: 1, 12: 7 }, loot: { 58: 1798000000000, 61: 1798000001000 }, finds: full(1023), walked: bands, wide: 1, marks: full(3) },
     tasks: { on: { v4: { b: 5, n: 0 }, m1: { b: 6, n: 5 } }, done: TASKS.map(t => t.id).filter(id => id !== 'v4' && id !== 'm1'), track: 'm1' },
     brands: { on: makeBrand(best, 3, 'fire'), bag: Array.from({ length: 12 }, (_, i) => makeBrand(best - i, i % 4)), seen: true, met: true },
     hoard: [it(3), makeArm(best, 2)], loose: [['siege', 2], ['thirst', 0]] };
