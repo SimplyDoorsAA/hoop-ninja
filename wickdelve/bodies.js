@@ -44,13 +44,16 @@ export function wear(m, body, real, eyeC) {
   for (const k in hulls) { const up = at[k]; if (!up) continue; const h = new T.Mesh(hulls[k], mt); h.layers.disableAll(); h.userData.threw = true; h.name = 'hull'; up.add(h); up.children.unshift(up.children.pop()); }
 }
 /* the painted skin of one joint once more, as a shape of its own that lies exactly on it: for light that shines through the cracks */
-export function patch(m, B, n, on, mt) {
+export function piece(B, n) {
   const { H, g } = B, P = B.patches || (B.patches = {}); if (!P[n]) {
     const at = new Map(), pos = [], nor = [], uv = [], ix = [], A = g.attributes, J = A.skinIndex, W = A.skinWeight, k = H.names.indexOf(n), b = H.piv[n], all = v => { let w = 0; for (let i = 0; i < 4; i++) if (J.getComponent(v, i) === k) w += W.getComponent(v, i); return w > 0.98; };
     for (let i = 0; i < H.near; i += 3) { const t = [0, 1, 2].map(c => g.index.getX(i + c)); if (!t.every(all)) continue; for (const v of t) { let j = at.get(v); if (j === undefined) { at.set(v, j = pos.length / 3); pos.push(A.position.getX(v) * H.scale - b[0], A.position.getY(v) * H.scale - b[1], A.position.getZ(v) * H.scale - b[2]); nor.push(A.normal.getX(v), A.normal.getY(v), A.normal.getZ(v)); uv.push(A.uv.getX(v), A.uv.getY(v)); } ix.push(j); } }
     const q = P[n] = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); q.setIndex(ix);
   }
-  mt.uniforms.map.value = B.map; const o = new T.Mesh(P[n], mt); o.name = 'patch'; on.add(o); return o;
+  return P[n];
+}
+export function patch(m, B, n, on, mt) {
+  mt.uniforms.map.value = B.map; const o = new T.Mesh(piece(B, n), mt); o.name = 'patch'; on.add(o); return o;
 }
 /* a monster (only while nobody can see it) puts its new body on, if that has arrived. True when ice or other growths have to be grown again */
 export function change(m) { const B = m.wants && m.wants.body; if (m.skinned || !B) return false; const had = m.E && m.E.grown; whole(m); if (had) { for (const g of had) g.removeFromParent(); m.E.grown = null; } m.lump = null; m.form = 'new'; m.fit(B.H, B); return !!had; }

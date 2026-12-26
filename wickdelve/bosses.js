@@ -10,6 +10,8 @@ import { picture } from './sculpt.js';
 import { drowned, OUT } from './drowned.js';
 import { Shape, C, lerp, turnTo } from './monster.js';
 import { Mob, Mudling, MUD } from './monsters2.js';
+import { SKINS } from './skins.js';
+import { place } from './bodies.js';
 let ringGeo = null;
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
@@ -28,20 +30,23 @@ export class MotherMire extends Mudling {   /* shaped in mire.js */
     this.blobs = [0, 1, 2].map(() => { const o = new T.Mesh(this.kit.eye, mud); o.scale.setScalar(0.3); o.visible = false; scene.add(o); return { o, d: this.disc(0xd9c24a, 0xe8d870), t: 0 }; });
     const K = drowned(), limb = (i, up) => { const o = new T.Mesh(i ? K.b : K.a, K.m); o.castShadow = o.receiveShadow = true; o.userData.slack = true; o.visible = false; up.add(o); return o; };
     this.out = OUT.map((q, i) => { const o = limb(q[6], this.trunk); o.position.set(q[0], q[1], q[2]); o.rotation.set(q[3], 0, q[4]); o.q = q; o.ph = i * 1.7; return o; });
-    this.hands = [0, 1, 2].map(k => { const g = new T.Group(); g.visible = false; scene.add(g); for (let i = 0; i < 4; i++) { const o = limb((i + k) % 2, g), a = i * 1.57 + k; o.visible = true; o.castShadow = false; o.position.set(Math.sin(a) * 0.62, 0, Math.cos(a) * 0.62); o.rotation.set(0, a + PI, 0); } return { g, d: this.disc(0x8fd070, 0xc8f0a0), t: 0, x: 0, z: 0 }; });
-    this.lane2 = this.lane(0xd8e070);
+    this.grabs = [0, 1, 2].map(k => { const g = new T.Group(); g.visible = false; scene.add(g); for (let i = 0; i < 4; i++) { const o = limb((i + k) % 2, g), a = i * 1.57 + k; o.visible = true; o.castShadow = false; o.position.set(Math.sin(a) * 0.62, 0, Math.cos(a) * 0.62); o.rotation.set(0, a + PI, 0); } return { g, d: this.disc(0x8fd070, 0xc8f0a0), t: 0, x: 0, z: 0 }; });
+    this.lane2 = this.lane(0xd8e070); this.wants = SKINS.mire; this.reskin();
   }
-  fell() { for (const b of this.blobs) b.t = 0; for (const h of this.hands) if (h.t > 0) h.t = 0; this.lane2.visible = false; }
+  /* her sculpted body: the drowned that break out of her stay, and her belly has a joint of its own, for the ones that push at it */
+  more(H) { this.gut = place(new T.Group(), H, 'gut', 'trunk'); this.trunk.add(this.gut); this.own = { gut: this.gut }; }
+  fit(H, B) { for (const o of this.out) o.removeFromParent(); this.skin = { morphTargetInfluences: [0, 0] }; super.fit(H, B); for (const o of this.out) this.trunk.add(o); }
+  fell() { for (const b of this.blobs) b.t = 0; for (const h of this.grabs) if (h.t > 0) h.t = 0; this.lane2.visible = false; }
   end(dt, cam) { super.end(dt, cam); this.near = this.near || this.disc(0xd9c24a, 0xffffff); this.showDisc(this.near, this.on && this.state === 'split' && !this.did, this.x, this.z, 2.6, (this.st0 - this.st) / 1.35); }   /* how far the tearing reaches, as with every other guardian */
-  gone() { super.gone(); if (this.near) this.near.visible = false; for (const b of this.blobs) { b.t = 0; b.o.visible = b.d.visible = false; } for (const h of this.hands) { h.t = 0; h.g.visible = h.d.visible = false; } this.lane2.visible = false; }
-  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.split = 0; this.turn = 0; this.torn = 0; this.half = 1; this.name = 'Mother Mire'; if (this.E) this.E.U.uElV.value = 0; for (const o of this.out) o.visible = false; for (const b of this.blobs) b.t = 0; for (const h of this.hands) h.t = 0; }
+  gone() { super.gone(); if (this.near) this.near.visible = false; for (const b of this.blobs) { b.t = 0; b.o.visible = b.d.visible = false; } for (const h of this.grabs) { h.t = 0; h.g.visible = h.d.visible = false; } this.lane2.visible = false; }
+  spawn(x, z, face, wait) { super.spawn(x, z, face, wait); this.split = 0; this.turn = 0; this.torn = 0; this.half = 1; this.name = 'Mother Mire'; if (this.E) this.E.U.uElV.value = 0; for (const o of this.out) o.visible = false; for (const b of this.blobs) b.t = 0; for (const h of this.grabs) h.t = 0; }
   /* the last blow of the first half cannot also be the last of the fight, and while she tears open she hardly feels anything */
   hit(dmg, hx, hz, kb) { const edge = this.top * MIRE.turnAt; if (this.half === 1 && this.alive && this.hp - dmg <= edge) { if (this.hp < edge + 1) this.hp = edge + 1; dmg = Math.max(1, Math.round(this.hp - edge)); const r = super.hit(dmg, hx, hz, 0); this.tear(); return r; } if (this.state === 'split') dmg = Math.max(1, Math.min(Math.round(dmg * 0.2), Math.floor(this.hp) - 1)); return super.hit(dmg, hx, hz, kb); }
   tear() { this.half = 2; this.set('split', MIRE.burst); this.did = 0; this.v = 0; for (const b of this.blobs) b.t = 0; if (this.w && this.w.tell) this.w.tell('Something inside Mother Mire is tearing its way out!'); }
   step(dt, w) {
     if (!this.on) return; const { P, d, off } = this.tick(dt, w), s = this.state, two = this.half === 2, fx = Math.sin(this.face), fz = Math.cos(this.face); let go = 0; if (!two && this.alive && s !== 'rise' && this.hp < this.top * MIRE.turnAt) this.tear();   /* fire and poison can bring her there too */
     for (const b of this.blobs) if (b.t > 0 && (b.t -= dt) <= 0) { w.slam(b.x, b.z); w.cloud(b.x, b.z, MIRE.lobR, 0xc9c060); if (Math.hypot(P.x - b.x, P.z - b.z) < MIRE.lobR) w.hurt(MIRE.lob, b.x, b.z, 5); }
-    for (const h of this.hands) if (h.t > 0) { const was = h.t; h.t -= dt; if (was > 1.1 && h.t <= 1.1) { w.puff(h.x, h.z, 0, 0, 6); if (w.snd) w.snd('slump', 1, h); if (this.alive && Math.hypot(P.x - h.x, P.z - h.z) < MIRE.grabR) w.hurt(MIRE.grab, h.x, h.z, 1); } }
+    for (const h of this.grabs) if (h.t > 0) { const was = h.t; h.t -= dt; if (was > 1.1 && h.t <= 1.1) { w.puff(h.x, h.z, 0, 0, 6); if (w.snd) w.snd('slump', 1, h); if (this.alive && Math.hypot(P.x - h.x, P.z - h.z) < MIRE.grabR) w.hurt(MIRE.grab, h.x, h.z, 1); } }
     if (s === 'die') { if (this.st <= 0) this.gone(); }
     else if (s === 'rise') { if (this.st <= 0) this.set('walk', 0); }
     else if (s === 'split') { const u = this.st0 - this.st; if (!this.did && u > 1.35) { this.did = 1; this.torn = 0.001; if (w.thud) w.thud(this.x, this.z); w.puff(this.x - fx * 0.8, this.z - fz * 0.8, 0, 0, 9); if (w.gore) w.gore.pool(this.x - fx, this.z - fz, this.kind, 3); if (w.growl) w.growl(this); this.name = 'Mother Mire, Torn Open'; if (d < 2.6) w.hurt(4, this.x, this.z, 11); }
@@ -63,7 +68,7 @@ export class MotherMire extends Mudling {   /* shaped in mire.js */
         } else {   /* charge, hands, slam (or hands again from afar): always in that order, so it can be learned */
           const k = this.turn % 3; if (k === 0 && Math.abs(off) < 0.6 && w.inView(this)) { this.set('ready', MIRE.warn); this.long = this.far(w); this.turn++; }
           else if (k === 2 && d < MIRE.near + 0.3) { this.set('lift', MIRE.lift); this.turn++; }
-          else if (k && w.inView(this)) { this.set('cast', 1.3); this.turn++; const a = Math.atan2(P.vx || 0, P.vz || 0), sp = Math.min(1.7, Math.hypot(P.vx || 0, P.vz || 0) * 0.45); this.hands.forEach((h, i) => { const q = i ? 1.9 : 0, b = a + (i === 1 ? 1.9 : -1.9); h.x = clamp(P.x + Math.sin(a) * sp * (i ? 0.4 : 1) + Math.sin(b) * q, -9.5, 9.5); h.z = clamp(P.z + Math.cos(a) * sp * (i ? 0.4 : 1) + Math.cos(b) * q, -6.5, 6.5); h.t = h.t0 = 1.1 + MIRE.grabT + i * 0.3; }); }
+          else if (k && w.inView(this)) { this.set('cast', 1.3); this.turn++; const a = Math.atan2(P.vx || 0, P.vz || 0), sp = Math.min(1.7, Math.hypot(P.vx || 0, P.vz || 0) * 0.45); this.grabs.forEach((h, i) => { const q = i ? 1.9 : 0, b = a + (i === 1 ? 1.9 : -1.9); h.x = clamp(P.x + Math.sin(a) * sp * (i ? 0.4 : 1) + Math.sin(b) * q, -9.5, 9.5); h.z = clamp(P.z + Math.cos(a) * sp * (i ? 0.4 : 1) + Math.cos(b) * q, -6.5, 6.5); h.t = h.t0 = 1.1 + MIRE.grabT + i * 0.3; }); }
         }
       }
     }
@@ -71,7 +76,7 @@ export class MotherMire extends Mudling {   /* shaped in mire.js */
   }
   far(w) { const sx = Math.sin(this.face), sz = Math.cos(this.face), max = MIRE.run * MIRE.runFor; for (let d = 0.4; d < max; d += 0.2) if (w.blocked(this.x + sx * d, this.z + sz * d, 0.7)) return d; return max; }
   pose(dt, cam) {
-    if (!this.on) return; super.pose(dt, cam); const s = this.state, t = this.age, q = this.q(), die = s === 'die', two = this.half === 2, live = this.calm ? 0.3 : 1; { const M = this.skin.morphTargetInfluences, wild = die ? Math.max(0, 1 - (this.st0 - this.st)) : s === 'split' ? 2.2 * Math.min(1, q * 3) : this.calm ? 0.3 : two ? 1.5 : 1, r = s === 'split' ? 4 : 1, beat = (p, k) => Math.max(0, Math.sin(t * k * r + p)) ** 3 + 0.25 * Math.sin(t * k * 3.7 + p); M[0] = wild * beat(0, 1.7); M[1] = wild * beat(2.4, 1.35); }   /* the drowned push at her skin, harder when they are about to come out */ const k = (MIRE.reach + 0.1) / (MUD.reach + 0.1); this.ring.scale.setScalar(k);
+    if (!this.on) return; super.pose(dt, cam); const s = this.state, t = this.age, q = this.q(), die = s === 'die', two = this.half === 2, live = this.calm ? 0.3 : 1; { const M = this.skin.morphTargetInfluences, wild = die ? Math.max(0, 1 - (this.st0 - this.st)) : s === 'split' ? 2.2 * Math.min(1, q * 3) : this.calm ? 0.3 : two ? 1.5 : 1, r = s === 'split' ? 4 : 1, beat = (p, k) => Math.max(0, Math.sin(t * k * r + p)) ** 3 + 0.25 * Math.sin(t * k * 3.7 + p); M[0] = wild * beat(0, 1.7); M[1] = wild * beat(2.4, 1.35); if (this.gut) this.gut.scale.set(1 + 0.03 * M[0], 1 + 0.02 * (M[0] + M[1]), 1 + 0.045 * M[1]); }   /* the drowned push at her skin, harder when they are about to come out */ const k = (MIRE.reach + 0.1) / (MUD.reach + 0.1); this.ring.scale.setScalar(k);
     this.root.scale.multiplyScalar(MIRE.size); this.bar.visible = false; const e = (n, to, r) => this.e(n, to, r, dt);
     if (s === 'lob') { const a = Math.sin(q * PI); this.trunk.rotation.x -= 0.2 * a; this.jaw.rotation.x += 0.3 * a; this.arms.forEach((o, i) => { o.rotation.z = (i ? -1 : 1) * mix(o.rotation.z * (i ? -1 : 1), 2.2, a); }); }
     /* on all fours: down to charge, galloping, then flat out and winded */
@@ -85,7 +90,7 @@ export class MotherMire extends Mudling {   /* shaped in mire.js */
     if (this.E) { const U = this.E.U; U.uElC.value.copy(PALE); U.uElV.value = two && !die ? this.torn * (s === 'ready' || s === 'cast' ? 1 : 0.55) : Math.max(0, U.uElV.value - dt * 0.4); }
     if (two && this.torn > 0.2) { const c = this.eyeM.color, b = Math.max(c.r, c.g, c.b); c.setRGB(b * 0.55, b, b * 0.42); }
     this.showLane(this.lane2, s === 'ready', 2.3, this.long || 1, soft(q));
-    for (const h of this.hands) { const on = h.t > 0, wait = on && h.t > 1.1, u = on ? 1.1 - h.t : 0; this.showDisc(h.d, wait, h.x, h.z, MIRE.grabR, wait ? 1 - (h.t - 1.1) / (h.t0 - 1.1) : 1); h.g.visible = on && h.t < 1.35; if (h.g.visible) { const up = wait ? 0.12 : Math.min(1, u / 0.12) * (1 - soft((u - 0.6) / 0.5)); h.g.position.set(h.x, -1.25 + 1.2 * up, h.z); h.g.children.forEach((o, i) => { const c = wait ? 0 : soft((u - 0.05) / 0.2); o.rotation.x = 0.1 + 0.5 * c + 0.12 * Math.sin(t * 11 + i * 2) * live; o.scale.setScalar(1.15); }); } }
+    for (const h of this.grabs) { const on = h.t > 0, wait = on && h.t > 1.1, u = on ? 1.1 - h.t : 0; this.showDisc(h.d, wait, h.x, h.z, MIRE.grabR, wait ? 1 - (h.t - 1.1) / (h.t0 - 1.1) : 1); h.g.visible = on && h.t < 1.35; if (h.g.visible) { const up = wait ? 0.12 : Math.min(1, u / 0.12) * (1 - soft((u - 0.6) / 0.5)); h.g.position.set(h.x, -1.25 + 1.2 * up, h.z); h.g.children.forEach((o, i) => { const c = wait ? 0 : soft((u - 0.05) / 0.2); o.rotation.x = 0.1 + 0.5 * c + 0.12 * Math.sin(t * 11 + i * 2) * live; o.scale.setScalar(1.15); }); } }
     for (const b of this.blobs) { const on = b.t > 0, q = on ? 1 - b.t / b.t0 : 0; b.o.visible = on; this.showDisc(b.d, on, b.x, b.z, MIRE.lobR, q); if (on) b.o.position.set(mix(b.x0, b.x, q), 2.6 + Math.sin(q * PI) * 4 - 2.4 * q, mix(b.z0, b.z, q)); }
   }
 }

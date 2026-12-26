@@ -1,4 +1,4 @@
-/* The sculpted bodies of the ordinary monsters (bodies.js wears them). Until one is there, or if it never comes, the monster's older shaped body is used */
+/* The sculpted bodies of the monsters and guardians (bodies.js wears them). Until one is there, or if it never comes, the monster's older shaped body is used */
 import { sculpted, wear } from './bodies.js';
 const twoLegs = { pelvis: 'bod', neck: 'trunk', clavL: 'trunk', clavR: 'trunk', handL: 'foreL', handR: 'foreR', footL: 'shinL', footR: 'shinR' }, give = { pelvis: ['bod', 'trunk', 0.4], neck: ['trunk', 'head', 0.5], clavL: ['trunk', 'armL', 0.3], clavR: ['trunk', 'armR', 0.3] };
 export const SKINS = {
@@ -12,6 +12,11 @@ export const SKINS = {
   moth: sculpted({ dir: 'grave-moth', name: 'Grave Moth', tint: [0.86, 0.8, 0.7], turn: { jaw: -0.46 }, glow: [3.4, 0.22, 0.08], seek: [0.03, 0.14] }),
   soot: sculpted({ dir: 'ashwing', name: 'Ashwing', tint: [1, 0.95, 0.93], glow: [2.4, 0.6, 0.12], seek: [0.02, 0.12], turn: { jaw: -0.44 } }),
   tick: sculpted({ dir: 'blast-tick', name: 'Blast Tick', tint: [0.68, 0.62, 0.6], glow: [6, 0.4, 0.1], seek: [0.01, 0.06] }),
+  /* the guardians */
+  mire: sculpted({ dir: 'mother-mire', name: 'Mother Mire', tint: [0.8, 0.86, 0.7], turn: { jaw: -0.3 }, metal: 0.05, home: twoLegs, soft: give }),
+  warden: sculpted({ dir: 'warden', name: 'Wick Warden', tint: [1.5, 1.45, 1.4], metal: 0.3, glow: [1.6, 0.8, 0.2], seek: [-0.05, 0.05] }),
+  dim: sculpted({ dir: 'dimkeeper', name: 'Dimkeeper', tint: [1.3, 1.25, 1.3], metal: 0.05, glow: [4, 0.35, 0.1], seek: [0.02, 0.1] }),
+  bell: sculpted({ dir: 'bellwright', name: 'Bellwright', tint: [1.25, 1.3, 1.25], metal: 0.3, glow: [4, 0.6, 0.15], seek: [0.02, 0.12] }),
 };
 export const rotGhoul = () => SKINS.mud.body;
 /* the names of a two-legged monster's joints */
