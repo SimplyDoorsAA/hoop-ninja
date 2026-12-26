@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.38.2', HASH = '572c84f31f';
+const RELEASE = '1.39.0', HASH = '9b54e19e71';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -74,7 +74,7 @@ const FILES = {
  "wickdelve/eel.js": "97a13532da8c",
  "wickdelve/eelboss.js": "1aa596452835",
  "wickdelve/elements.js": "90558cbb8e80",
- "wickdelve/elites.js": "d3e09413e8d1",
+ "wickdelve/elites.js": "e774aa543c9f",
  "wickdelve/feats.js": "ea43c3a9897c",
  "wickdelve/finds.js": "4bee9254b47b",
  "wickdelve/flora.js": "d324703c8e4f",
@@ -99,7 +99,7 @@ const FILES = {
  "wickdelve/hud.js": "fb595d0547a3",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "faf1d6b32eb1",
+ "wickdelve/index.html": "b82591572bfa",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "140a67626461",
  "wickdelve/landmarks.js": "91f25dc882c6",
@@ -109,7 +109,7 @@ const FILES = {
  "wickdelve/mire-skin.js": "448ae3c5385b",
  "wickdelve/mire.js": "ea09b9cb673a",
  "wickdelve/monster.js": "19e3c86a680d",
- "wickdelve/monsters2.js": "1f25e5548efc",
+ "wickdelve/monsters2.js": "8a79e99d72c8",
  "wickdelve/moth-skin.js": "bfb5ac5c6c48",
  "wickdelve/moth.js": "5b419fcee42a",
  "wickdelve/moves.js": "8bf88d65e3c2",
@@ -133,7 +133,13 @@ const FILES = {
  "wickdelve/relics.js": "4e284bf97ade",
  "wickdelve/relief.js": "bce024f1ace7",
  "wickdelve/roads.js": "ee410312a473",
- "wickdelve/run.js": "34508157730e",
+ "wickdelve/rot-ghoul/CREDITS.txt": "0777c6303f57",
+ "wickdelve/rot-ghoul/body.bin": "f92bdc4c2096",
+ "wickdelve/rot-ghoul/colour.webp": "0964070d9acf",
+ "wickdelve/rot-ghoul/normal.webp": "1a073d1b08a3",
+ "wickdelve/rot-ghoul/rough.webp": "085903a8d3b3",
+ "wickdelve/rotghoul.js": "8dda710b8396",
+ "wickdelve/run.js": "7898e1510add",
  "wickdelve/scuff.js": "9501fdbc6d42",
  "wickdelve/sculpt.js": "bb200ea88a01",
  "wickdelve/setfight.js": "839a710fe435",
@@ -153,7 +159,7 @@ const FILES = {
  "wickdelve/stories.js": "e9fe57e517a3",
  "wickdelve/surfaces.js": "eedea21e8c80",
  "wickdelve/tails.js": "57fc26b48c4e",
- "wickdelve/testmode.js": "3c3a516f3945",
+ "wickdelve/testmode.js": "4cb6497e440c",
  "wickdelve/threadboss.js": "99909b5f1473",
  "wickdelve/threadwright-skin.js": "1801cf5d5eef",
  "wickdelve/threadwright.js": "9d78495355c4",

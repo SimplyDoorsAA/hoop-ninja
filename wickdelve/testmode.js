@@ -44,7 +44,11 @@ export function makeTest(g) {
   const start = () => {
     enter(); const s = g.save(), f = S.mile; s.best = Math.max(s.best, LAST); s.gate = Math.max(s.gate, LAST - 4); if (S.power === 'fit') fit(s);
     s.hero = S.hero; s.cls = S.cls; s.diff = S.diff; s.rods = Object.fromEntries(Object.keys(RODS).map(k => [k, true])); if (S.el || S.power === 'fit') s.brands = { on: S.el ? makeBrand(f, 2, S.el) : null, bag: [], seen: true, met: true };
-    g.dirty(); R.test = { safe: S.safe, still: S.still, only: '' }; begin(f); g.land.packs.off = false; if (LORDS[S.meet]) { world.put(0, 6, 0, 0); g.guardian(); } if (S.cls === 'mage') g.rod(S.rod); document.getElementById('test').hidden = false;
+    g.dirty(); R.test = { safe: S.safe, still: S.still, only: '' }; begin(f, () => { if (R.test) arrive(f); });
+  };
+  /* the rest waits until the hero stands there: another land is loaded behind a short fade, which would wipe away whatever was set up before it */
+  const arrive = f => {
+    g.land.packs.off = false; if (LORDS[S.meet]) { world.put(0, 6, 0, 0); g.guardian(); } if (S.cls === 'mage') g.rod(S.rod); document.getElementById('test').hidden = false;
     if (S.meet === 'none' || FOES[S.meet]) { R.test.only = S.meet; g.land.packs.off = true; g.land.packs.drop(); const M = world.maps, q = f % 5 ? M.rooms.find(o => o.type === 'fight' && o.mile === f) : M.rooms[M.plan.ring]; if (q) { const [x, z] = M.freeNear(q.x, q.z); world.put(x, z, x, z - 5); } R.phase = 'fight'; R.test.t = 0.8; say(S.meet === 'none' ? 'Test mode: nobody is here.' : `Test mode: ${FOES[S.meet]}.`); }
     P.hp = maxLife();
   };
