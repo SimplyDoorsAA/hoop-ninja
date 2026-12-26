@@ -38,7 +38,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/, today = () => { const d = new Date(), p = n =
 export const DAILY_FLOORS = 3, FEAT_PAY = 20;
 export const DIFF = { gentle: { hp: 0.8, dmg: 0.6, label: 'Gentle' }, normal: { hp: 1, dmg: 1, guardDmg: 1.3, label: 'Normal' }, hard: { hp: 1.4, dmg: 1.5, guardHp: 1.15, guardDmg: 1.2, label: 'Hard' } };
 /* What a hero really has by then (gear, web, training, gems) was measured by letting a robot play the whole road. The first miles are for learning; from there blows weigh more and bodies last longer */
-const toll = f => 1.15 * (1.1 + 0.8 * Math.min(1, (f - 1) / 8)), thick = f => 1 + 0.3 * Math.min(1, (f - 1) / 9);
+const toll = f => 1.15 * (1.1 + 0.8 * Math.min(1, (f - 1) / 19)), thick = f => 1 + 0.3 * Math.min(1, (f - 1) / 9);
 export const MAX_LEVEL = 40;
 export const BLESSINGS = [
   { id: 'coals', name: 'Hot Coals', text: '+15% damage' },
@@ -293,7 +293,7 @@ export function makeRun(g) {
   R.wake = (x, z) => { const f = R.floor, p = pool(f).filter(k => !/puff|tick|twin|moth|soot/.test(k)), k = p.length ? p[Math.random() * p.length | 0] : 'mud', m = world.spare(k) || world.spare('mud', true); if (!m) return false;
     m.spawn(x, z, Math.atan2(P.x - x, P.z - z), 0.2); m.hp = m.top = Math.round(m.spec.hp * run.hpMul() * 1.25); build.rare(m); const name = BEASTS[(f * 7 + 3) % BEASTS.length]; m.E.title = name; pop(x, 3.2, z, name, '#ff8a5a', true); say(`${name} was sleeping on that chest. Beat it to open the lid.`); sfx('boss'); R.phase = 'fight'; R.beast = m; R.beastT = 0; return true; };
   const settle = dt => { const m = R.beast; if (!m) return; if (!m.alive || !m.on || R.phase !== 'fight') { R.beast = null; return; } if (Math.hypot(m.x - P.x, m.z - P.z) < 15) R.beastT = 0; else if ((R.beastT += dt) > 2.5) { R.beast = null; m.gone(); if (R.chest) { R.chest.guard = true; R.chest.shut = R.chest.kept = false; } R.phase = 'in'; R.t = 0.6; R.told = false; say('The beast gave up the chase and went back to its chest.'); } };   /* run far enough and it lets you go, so the road is never barred */
-  const GUARD = [1.9, 4.6, 7.5, 6.2, 3.4, 7.5, 6.8, 7.8, 8.3, 8.8];   /* the farther out, the more a guardian can take: the hero has grown as well */
+  const GUARD = [1.9, 3.8, 5.2, 5.4, 3.4, 7.5, 6.8, 7.8, 8.3, 8.8];   /* the farther out, the more a guardian can take: the hero has grown as well */
   function guardian() { const f = R.floor; R.withered = false; R.exitT = 0; R.tip = BOSS_TIPS[bossFor(f)]; if (bossFor(f) === 'dim') world.unlight();
     { const k = bossFor(f), b = mobs.find(m => m.kind === k), lap = Math.floor((f - 1) / 50); b.spawn(0, -2.2, 0, 0.6); b.hp = b.top = Math.round(b.spec.hp * 1.25 * DIFF[save.diff].hp * (DIFF[save.diff].guardHp || 1) * (R.daily === 'glass' ? 0.65 : 1) * Math.pow(2, lap) * (1 + 0.06 * Math.max(0, f - 20)) * GUARD[Math.min(GUARD.length, Math.ceil(f / 5)) - 1] * (R.twist.includes('shells') ? 1.5 : 1)); R.boss = b; say(R.tip); sfx('boss'); R.phase = 'fight'; R.wave = 1; paint(); }
   }
