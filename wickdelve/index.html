@@ -69,7 +69,7 @@ import { makeArms } from './arms.js';
 import { makeWarm } from './warm.js';
 import { soon, work } from './soon.js';
 import { simplerBody } from './coarse.js';
-import { whenReady } from './rotghoul.js';
+import { whenReady } from './bodies.js';
 import { makeFx } from './fx.js';
 import { makeScuff } from './scuff.js';
 import { makeGemFx } from './fx.js';
@@ -719,7 +719,7 @@ function frame(now) {
 /* one more of a kind, made in the middle of play when every other one lies about in sight */
 function another(kind) { if (!KINDS[kind] || !FALL[kind]) return null; const m = body(kind); mobs.push(m); world.EL.join(m); m.lod = simplerBody(m.root); return m; }
 mobs.forEach((s, i) => soon(() => { const m = mobs[i] = body(s.kind); world.EL.join(m); m.lod = simplerBody(m.root); }));   /* the monsters' bodies are shaped one by one while the title shows (soon.js). Until then an empty place is kept for each */
-whenReady(() => mobs.forEach(m => { if (m.isRot && !m.skinned) soon(() => { if (!m.on && m.reskin()) world.EL.elites.again(m); }); }));   /* ghouls made before their sculpted skin arrived put it on while out of sight */
+whenReady(R => mobs.forEach(m => { if (m.wants === R && !m.skinned) soon(() => { if (!m.on && m.reskin()) world.EL.elites.again(m); }); }));   /* monsters made before their sculpted body arrived put it on while out of sight */
 world.EL = makeElements({ T, scene, P, mobs, world, pop, spark, sfx, say, calm, puffTex });   /* damage types, status effects and elites: elements.js, elites.js */
    /* so even a monster's first arrival can flash */
 startGamepad();

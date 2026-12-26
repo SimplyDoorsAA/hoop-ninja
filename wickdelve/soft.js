@@ -1,4 +1,4 @@
-/* Loose things on a sculpted body: rags that hang and swing, hair that gives a little. Used by rotghoul.js; any body with the same lists in its heading can use it.
+/* Loose things on a sculpted body: rags that hang and swing, hair that gives a little. Used by bodies.js; any body with the same lists in its heading can use it.
    A rag is a ring of strips. Each strip is two short sticks on a hinge at the waist: gravity pulls them, the hips drag them along, they want to keep the shape they were sculpted in,
    they stay outside the legs and above the ground, and neighbours hold hands so the cloth does not tear. Everything is in the world's own directions, so a body that lies dead has its rag lying too. */
 import * as T from './three.module.min.js';
@@ -18,7 +18,7 @@ export function makeSoft(H, joints, m) {
     for (const s of strips) for (const [p, o, t] of [[s.p1, s.o1, s.t1], [s.p2, s.o2, s.t2]]) { if (fresh) { p.copy(t); o.copy(t); continue; } a.copy(p).sub(o).multiplyScalar(drag).clampLength(0, 0.12 * S); o.copy(p); p.add(a); p.y += g; p.addScaledVector(b.copy(t).sub(p), k * (p === s.p1 ? 0.30 : 0.14)); }
     for (let r = 0; r < 3; r++) {
       strips.forEach((s, i) => { hold(s.p1, s.W, s.l1); out(s.p1, 0, i); hold(s.p2, s.p1, s.l2); out(s.p2, 1, i); });
-      for (let i = 0; i < N; i++) { const s = strips[i], t = strips[(i + 1) % N]; for (let j = 0; j < 2; j++) { const p = j ? s.p2 : s.p1, u = j ? t.p2 : t.p1; a.copy(u).sub(p); const d = a.length() || 1, G = gap[i][j] * S, w = d > G * 1.12 ? G * 1.12 : d < G * 0.7 ? G * 0.7 : 0; if (w) { a.multiplyScalar((d - w) / d * 0.4); p.add(a); u.sub(a); } } }
+      if (!R.apart) for (let i = 0; i < N; i++) { const s = strips[i], t = strips[(i + 1) % N]; for (let j = 0; j < 2; j++) { const p = j ? s.p2 : s.p1, u = j ? t.p2 : t.p1; a.copy(u).sub(p); const d = a.length() || 1, G = gap[i][j] * S, w = d > G * 1.12 ? G * 1.12 : d < G * 0.7 ? G * 0.7 : 0; if (w) { a.multiplyScalar((d - w) / d * 0.4); p.add(a); u.sub(a); } } }
     }
     for (const s of strips) { hold(s.p1, s.W, s.l1); hold(s.p2, s.p1, s.l2); }
   }

@@ -1,0 +1,46 @@
+/* Sculpted bodies: one skin over the joints that a monster already moves, so its walk, blows, fall and rules stay as they are.
+   They are fetched quietly while the title shows, one after another. Until one is there, or if it never comes, the monster's own shaped body is used. A body changes over only while nobody can see it.
+   FOLDER/body.bin: 4 bytes (length of the heading), a heading in JSON, then points, normals, places in the picture, joints, weights and three lists of triangles (near, shadow, far). */
+import * as T from './three.module.min.js';
+import { makeSoft } from './soft.js';
+const get = async (at, name, how) => { const a = await fetch(new URL(name, at)); if (!a.ok) throw new Error(name + ' ' + a.status); return a[how](); };
+const picture = async (at, name, colour) => { const url = URL.createObjectURL(await get(at, name, 'blob')), i = new Image(); i.src = url; try { await i.decode(); } finally { URL.revokeObjectURL(url); } const t = new T.Texture(i); t.flipY = false; if (colour) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
+/* the parts of the skin that belong to each joint, as plain shapes nobody sees: ragdoll.js feels the ground with them, deaths.js looks for the lowest point, elites.js grows ice on them. home: joints that only the skin has -> the real joint that carries them */
+function hulls(H, g, home) {
+  const by = {}, P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, ix = g.index, base = k => (k === 'bod' ? [0, 0, 0] : H.piv[k]);
+  for (let i = H.near; i < H.near + H.low; i += 3) { const n = H.names[J.getX(ix.getX(i))]; if (/^(rag|hair)/.test(n)) continue; const k = home[n] || n, q = by[k] || (by[k] = { at: new Map(), pos: [], nor: [], ix: [] }), b = base(k); for (let c = 0; c < 3; c++) { const v = ix.getX(i + c); let j = q.at.get(v); if (j === undefined) { q.at.set(v, j = q.pos.length / 3); q.pos.push(P.getX(v) * H.scale - b[0], P.getY(v) * H.scale - b[1], P.getZ(v) * H.scale - b[2]); q.nor.push(N.getX(v), N.getY(v), N.getZ(v)); } q.ix.push(j); } }
+  const out = {}; for (const k in by) { const q = by[k], h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(q.pos, 3)); h.setAttribute('normal', new T.Float32BufferAttribute(q.nor, 3)); h.setIndex(q.ix); h.userData.low = true; out[k] = h; } return out;
+}
+async function load(R) {
+  const at = new URL(`./${R.dir}/`, import.meta.url), [bin, map, normalMap, rough] = await Promise.all([get(at, 'body.bin', 'arrayBuffer'), picture(at, 'colour.webp', true), picture(at, 'normal.webp'), picture(at, 'rough.webp')]), n = new DataView(bin).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))), arr = (k, A) => new A(bin, 4 + n + H.at[k][0], H.at[k][1] / A.BYTES_PER_ELEMENT);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr('pos', Int16Array), 4, true)); g.setAttribute('normal', new T.BufferAttribute(arr('nor', Int8Array), 4, true)); g.setAttribute('uv', new T.BufferAttribute(arr('uv', Uint16Array), 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(arr('ji', Uint8Array), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(arr('jw', Uint8Array), 4, true)); g.setIndex(new T.BufferAttribute(arr('idx', Uint16Array), 1)); g.setDrawRange(0, H.near); g.userData.low = true; g.boundingSphere = new T.Sphere(new T.Vector3(...(H.mid || [0, 0.95, 0])).divideScalar(H.scale), (H.wide || 1.5) / H.scale); g.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1, 1));
+  R.body = { H, g, map, normalMap, rough, hulls: hulls(H, g, R.home || {}), spec: R };
+}
+const waiting = []; let line = Promise.resolve();
+/* f is called each time another body has arrived */
+export const whenReady = f => { waiting.push(f); };
+/* spec: { dir, name, home, soft, turn, tint, eyes... }. Returns the place where the body will be */
+export function sculpted(spec) {
+  const R = { body: null, failed: false, ...spec }; if (typeof document !== 'undefined') line = line.then(() => load(R)).then(() => { for (const f of waiting) f(R); }, e => { R.failed = true; console.warn(`The new ${R.name} did not load, so the old one is used:`, e.message); }); return R;
+}
+/* seek: how red the painted iris has to be before it burns */
+const EYES = (far, glow, [lo, hi]) => `{ float e = min(distance(vGp, uEyeA), distance(vGp, uEyeB)), k = smoothstep(${far.toFixed(4)}, ${(far * 0.353).toFixed(4)}, e) * smoothstep(${lo.toFixed(3)}, ${hi.toFixed(3)}, texture2D(map, vMapUv).r - 1.3 * texture2D(map, vMapUv).g); totalEmissiveRadiance += uEyeC * vec3(${glow.map(v => v.toFixed(3)).join()}) * k; }\n`;
+/* m: a monster whose joints (real: name -> joint) stand at the places in H.piv. Puts the skin on them. eyeC: the colour that makes its eyes burn */
+export function wear(m, body, real, eyeC) {
+  const { H, g, map, normalMap, rough, hulls, spec } = body, mt = m.m, V = (k, o = new T.Vector3()) => o.fromArray(H.piv[k]);
+  Object.assign(mt, { vertexColors: false, map, bumpMap: null, normalMap, roughnessMap: rough, metalnessMap: rough, roughness: 1, metalness: spec.metal ?? 0.25 }); mt.color.setRGB(...(spec.tint || [1, 1, 1])); mt.normalScale.setScalar(spec.relief || 1.25);
+  const eyes = H.eyes && eyeC, U = eyes ? { uEyeA: { value: new T.Vector3(...H.eyes[0]) }, uEyeB: { value: new T.Vector3(...H.eyes[1]) }, uEyeC: { value: eyeC } } : {}, was = mt.onBeforeCompile, key = mt.customProgramCacheKey;
+  mt.customProgramCacheKey = () => key.call(mt) + '|' + spec.dir; mt.onBeforeCompile = (sh, r) => { was.call(mt, sh, r); Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('vGp = position;', `vGp = position * ${H.scale.toFixed(5)};`); if (eyes) sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uEyeA, uEyeB, uEyeC;\nvoid main() {').replace('#include <lights_physical_fragment>', EYES(H.eyeR || 0.034, spec.glow || [1.5, 1.5, 1.5], spec.seek || [0.1, 0.32]) + '#include <lights_physical_fragment>'); }; mt.needsUpdate = true;
+  /* joints of its own, worked out from the real ones each time it is drawn: hips and shoulders give a little, so the skin does not fold sharply. soft: name -> [on which joint, whose turn it shares, how much] */
+  const at = { bod: m.bod, ...real }, soft = spec.soft || {}, turn = spec.turn || {}, one = new T.Vector3(1, 1, 1), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3();
+  const bones = H.names.map(n => real[n] || { matrixWorld: new T.Matrix4() }), loose = H.rag || H.hair ? makeSoft(H, Object.fromEntries(H.names.map((n, i) => [n, bones[i]])), m) : null, inv = H.names.map(n => { const p = V(n), o = new T.Matrix4().makeTranslation(-p.x, -p.y, -p.z); if (turn[n]) o.premultiply(M.makeRotationX(turn[n])); return o.scale(new T.Vector3(H.scale, H.scale, H.scale)); });   /* the points are kept as whole numbers from -1 to 1 */
+  const extra = H.names.map((n, i) => !real[n] && soft[n] && [bones[i], at[soft[n][0]], at[soft[n][1]], soft[n][2], soft[n][0] === 'bod' ? V(n) : V(n).sub(V(soft[n][0]))]).filter(Boolean), sk = new T.Skeleton(bones, inv), up = sk.update;
+  sk.update = function () { for (const [b, on, by, k, p] of extra) { Q.identity().slerp(by.quaternion, k); b.matrixWorld.multiplyMatrices(on.matrixWorld, M.compose(P.copy(p), Q, one)); } if (loose) loose(); up.call(this); };
+  const o = m.skinned = new T.SkinnedMesh(g, mt), mid = new T.Vector3(...(H.mid || [0, 0.95, 0])); o.name = spec.dir; o.castShadow = o.receiveShadow = true; o.userData.only = true; o.boundingSphere = new T.Sphere(mid, (H.wide || 1.5) + 0.1); o.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1).multiplyScalar(H.wide || 1), new T.Vector3(1, 2, 1).multiplyScalar(H.wide || 1)); m.bod.add(o); o.bind(sk, new T.Matrix4());
+  const far = H.near + H.low, full = () => g.setDrawRange(0, H.near); o.onBeforeRender = () => { if (m.lod && m.lod.far) g.setDrawRange(far, H.far); }; o.onAfterRender = full; o.onBeforeShadow = () => g.setDrawRange(H.near, H.low); o.onAfterShadow = full;
+  for (const k in hulls) { const up = at[k]; if (!up) continue; const h = new T.Mesh(hulls[k], mt); h.layers.disableAll(); h.userData.threw = true; h.name = 'hull'; up.add(h); up.children.unshift(up.children.pop()); }
+}
+/* before a monster changes over: its old shapes come off */
+export function strip(m, keep = () => false) { const drop = []; m.root.traverse(o => { if (o.isMesh && !keep(o)) drop.push(o); }); for (const o of drop) o.removeFromParent(); }
+/* moves a joint to its place in the new body. up: the name of the joint it hangs on */
+export function place(o, H, n, up) { const p = H.piv[n], q = up ? H.piv[up] : [0, 0, 0]; o.home = new T.Vector3(p[0] - q[0], p[1] - q[1], p[2] - q[2]); o.position.copy(o.home); o.base = p; return o; }
