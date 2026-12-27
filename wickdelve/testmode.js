@@ -44,7 +44,7 @@ export function makeTest(g) {
   /* pressed before everything is readied, it waits like Play does */
   X.go = () => { if (g.ready) g.ready(start); else start(); };
   const start = () => {
-    enter(); const s = g.save(), f = S.mile; s.best = Math.max(s.best, LAST); s.gate = Math.max(s.gate, LAST - 4); if (S.power === 'fit') fit(s);
+    enter(); const s = g.save(), f = S.mile; g.land.extra = FOES[S.meet] ? [S.meet] : [];   /* a foe from another land is sent for as well */ s.best = Math.max(s.best, LAST); s.gate = Math.max(s.gate, LAST - 4); if (S.power === 'fit') fit(s);
     s.hero = S.hero; s.cls = S.cls; s.diff = S.diff; s.rods = Object.fromEntries(Object.keys(RODS).map(k => [k, true])); if (S.el || S.power === 'fit') s.brands = { on: S.el ? makeBrand(f, 2, S.el) : null, bag: [], seen: true, met: true };
     g.dirty(); R.test = { safe: S.safe, still: S.still, only: '' }; begin(f, () => { if (R.test) arrive(f); });
   };

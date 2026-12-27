@@ -6,6 +6,7 @@ import * as T from './three.module.min.js';
 import { sculpted } from './bodies.js';
 import { faceShader, faceValues, makeFace } from './face.js';
 export const HEROES3D = [sculpted({ dir: 'wren3d', name: 'Wren', plain: true, metal: 0.55, tint: 0.8 }), sculpted({ dir: 'sorrel3d', name: 'Sorrel', plain: true, metal: 0.55, tint: 0.7 })];
+if (typeof document !== 'undefined') HEROES3D[0].fetch().then(() => HEROES3D[1].fetch());   /* both heroes stay */
 const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* which part of the outfit an outfit's colour dyes: his trousers, her red vest */
 const DYE = ['smoothstep(.5, .56, vHp.y) * smoothstep(1.06, 1.0, vHp.y) * smoothstep(.26, .22, abs(vHp.x)) * smoothstep(1.9, 1.5, q.r / (q.b + .004)) * 0.75', 'smoothstep(1.5, 1.44, vHp.y) * smoothstep(.84, .88, vHp.y) * smoothstep(2.1, 3.0, q.r / (q.g + .004)) * smoothstep(2.6, 1.9, q.g / (q.b + .004))'];
