@@ -625,7 +625,7 @@ function pose(dt) {
   const lowLife = !P.down && !delve.paused && P.hp > 0 && P.hp < delve.maxLife() * 0.3 ? (fx.calm ? 0.6 : 0.62 + 0.24 * Math.sin(performance.now() / 190)).toFixed(2) : '0', glow = (P.ouch / 0.36 * 0.6).toFixed(2); if (lowLife !== lowWas) $('low').style.opacity = lowWas = lowLife;   /* the edge of the screen pulses red when life is low */ if (glow !== glowWas) $('hurt').style.opacity = glowWas = glow;
   const fl = calm ? 1 : 1 + Math.sin(P.t * 11) * 0.03 + Math.sin(P.t * 17.3) * 0.025;
   K.arms.step(P.t, lagX, lagZ); K.flame.scale.set(1, fl * fl, 1); lamp.intensity = 21 * fl + Math.min(14, fx.glow * 0.4); lamp.position.set(P.x + Math.sin(P.face + 0.75) * 1.15, 3, P.z + Math.cos(P.face + 0.75) * 1.15);
-  heroes.hurt(P.down ? 0 : P.ouch / 0.36); hero.visible = !(P.safe > 0 && !P.ouch && !P.down && !calm && P.hp < 100 && Math.sin(P.t * 40) > 0.55);
+  heroes.hurt(P.down ? 0 : P.ouch / 0.36); heroes.mood.hurt = P.ouch; heroes.mood.down = P.down; heroes.mood.low = P.hp > 0 && P.hp < delve.maxLife() * 0.3; hero.visible = !(P.safe > 0 && !P.ouch && !P.down && !calm && P.hp < 100 && Math.sin(P.t * 40) > 0.55);
   hero.updateMatrixWorld(true); heroes.step(Math.min(dt, 1 / 30), P.t);
   lamp.intensity *= 1 - 0.6 * ease('dim', P.down ? 1 : 0, 3, dt);
   let lights = 0; for (const b of braziers) { lights += b.t; b.f.visible = b.lit && maps.sealed(); if (b.lit) b.f.scale.setScalar(b.t * fl); } if (maps.on) lights = 1.5; maps.tick(P.t, P.x, P.z, -1, calm || fx.calm);
