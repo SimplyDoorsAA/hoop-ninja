@@ -2,6 +2,7 @@
    it blows a blast of embers out of the nozzle under its chin where you stood, and spits cinders that fall in warned rings.
    At half its life its seams give: the nozzle flies off, and it fills itself up and lets go, shooting across the ring like a burst bladder; it breathes a long flame that follows you, and its slam sends out a ring.
    Rules are in step(), movement of the parts is in pose(). Its shape is in bellows.js. */
+import { SIGNS } from './monster.js';
 import * as T from './three.module.min.js';
 import { grim } from './gore.js';
 import { bellowsShapes, EYES, LIFT } from './bellows.js';
@@ -110,7 +111,7 @@ export class GreatBellows extends Guardian {
     if (this.torn > 0) this.noz.visible = this.spit.visible = false; this.glows(dt, s === 'swell' || s === 'split' ? 0.95 : s === 'flat' ? 0.25 : 0.6); this.sheds(dt, this.w); this.showWave(this.shock);
     { const on = s === 'burn'; for (const o of this.jet) { o.visible = on; if (on) { o.position.set(this.x + Math.sin(this.face) * 1.05, 1.15, this.z + Math.cos(this.face) * 1.05); o.rotation.set(0.085, this.face, 0, 'YXZ'); } } if (on) { this.jetM.uniforms.t.value = calm ? t * 0.4 : t; this.jetM.uniforms.F.value = Math.min(1, q * 6) * Math.min(1, this.st / 0.3); } }
     this.showDisc(this.ring, s === 'draw', this.x, this.z, BELLOWS.drawR, BELLOWS.slamR / BELLOWS.drawR * q);
-    if (s === 'swell') this.showLane(this.path, true, BELLOWS.flyW * 2, (this.long || 1) + 1.4, q); else if (s === 'gulp' || s === 'burn') this.showLane(this.path, true, BELLOWS.burnW * 2, BELLOWS.burnLong, s === 'burn' ? 1 : q); else this.showLane(this.path, s === 'blast', BELLOWS.blastWide, BELLOWS.blastLong, q);
+    if (s === 'swell') this.showLane(this.path, SIGNS.strips, BELLOWS.flyW * 2, (this.long || 1) + 1.4, q); else if (s === 'gulp' || s === 'burn') this.showLane(this.path, SIGNS.strips || s === 'burn', BELLOWS.burnW * 2, BELLOWS.burnLong, s === 'burn' ? 1 : q); else this.showLane(this.path, SIGNS.strips && s === 'blast', BELLOWS.blastWide, BELLOWS.blastLong, q);
     for (const c of this.drops) this.showDisc(c.d, this.dropT > 0, c.x, c.z, BELLOWS.cinderR, 1 - this.dropT / BELLOWS.cinderWarn);
     this.end(dt, cam); this.m.userData.wound.value = Math.min(0.42, this.m.userData.wound.value); this.bar.visible = false; this.root.scale.multiplyScalar(1.4);
   }

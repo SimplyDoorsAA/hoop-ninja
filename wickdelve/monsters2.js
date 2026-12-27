@@ -27,18 +27,18 @@ import { SKIN as SPORESKIN } from './sporemaw-skin.js';
 import { tickShapes, FUSE, U as TU, MID as TMID, GROUND as TGR } from './blasttick.js';
 import { SKIN as TICKSKIN } from './blasttick-skin.js';
 import { grim, horror } from './gore.js';
-import { Shape, C, hash, lerp, turnTo, getKit } from './monster.js';
+import { Shape, C, hash, lerp, turnTo, getKit, SIGNS } from './monster.js';
 
 const _m4 = new T.Matrix4(), _box = new T.Box3(), PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-export const MUD = { r: 0.55, hp: 60, walk: 1.9, near: 1.5, reach: 1.85, lift: 0.55, hit: 12 };
-export const MOTH = { r: 0.38, hp: 20, fly: 3.4, ring: 3.3, ready: 0.6, dive: 9.5, diveFor: 0.55, hit: 7, high: 1.2 };
+export const MUD = { r: 0.55, hp: 60, walk: 2.3, near: 1.5, reach: 1.85, lift: 0.55, hit: 12 };
+export const MOTH = { r: 0.38, hp: 20, fly: 3.4, ring: 3.3, ready: 0.6, dive: 10.8, diveFor: 0.5, hit: 7, high: 1.2 };
 export const FROG = { r: 0.42, hp: 32, walk: 2.1, keep: [4.2, 7.5], aim: 0.95, lock: 0.25, arrow: 13, hit: 9, far: 16, hop: 0.45, hopNear: 2.3 };
 
 /* ---------- what all three share ---------- */
 let discGeo = null;
 const POPCOL = { mud: 0x8a6b3c, moth: 0xd8b25a, frog: 0x5f9a4a, puff: 0xc46a9c, tick: 0xd8632a, chant: 0x7a5ab0, soot: 0x4a4a58, dig: 0x8a7a6a, twin: 0xe0b040, mire: 0x6a7a3a, warden: 0xd89a3a, bell: 0xb08a4a, eel: 0x4a7a8a, dim: 0x5a5a80, bellows: 0xb0562a, wright: 0x9a8ab0, astro: 0x5a6aa0, pilgrim: 0x8ad0d0, tide: 0x2a5a80 };
 const _v = new T.Vector3();
-const WINDS = { wind: 1, lift: 1, aim: 1, fuse: 1, ready: 1, warn: 1, draw: 1, charge: 1, cast: 1, toll: 1, up: 1, hop: 1 };
+const WINDS = { wind: 1, lift: 1, aim: 1, fuse: 1, ready: 1, warn: 1, draw: 1, charge: 1, cast: 1, toll: 1, up: 1, hop: 1, drown: 1, feed: 1, march: 1 };
 const TOPPLE = {};   /* kinds that fall over backwards when beaten, and how high their middle rests (in body sizes) once they lie */
 /* the warning mark: a hot rim, a faint cracked glow inside, so the ground and the monster still show through */
 let warnT = null; const warnTex = () => { if (warnT) return warnT; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), q = g.createRadialGradient(128, 128, 20, 128, 128, 127); q.addColorStop(0, 'rgba(255,255,255,.07)'); q.addColorStop(0.7, 'rgba(255,255,255,.13)'); q.addColorStop(0.9, 'rgba(255,255,255,.36)'); q.addColorStop(0.945, 'rgba(255,255,255,1)'); q.addColorStop(0.985, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(255,255,255,.4)'; for (let k = 0; k < 22; k++) { let a = k * 0.2856 + hash(k, 2) * 0.2, r = 118; g.lineWidth = 1 + hash(k, 5) * 1.6; g.beginPath(); g.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); for (let i = 0; i < 4; i++) { a += (hash(k, i) - 0.5) * 0.35; r -= 8 + hash(i, k) * 16; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.stroke(); } return (warnT = new T.CanvasTexture(c)); };
@@ -101,7 +101,7 @@ export class Mob {
     this.m.userData.wound.value = die ? Math.min(this.m.userData.wound.value, this.boss ? 0.45 : 0.3) : 0.12 + 0.88 * (1 - clamp(this.hp / (this.top || this.spec.hp), 0, 1) * (this.boss ? 1 : 0.6) - (this.boss ? 0 : 0.4));   /* a beaten body keeps its own skin: it is bloodied, not painted red */ { const E = this.eyeM; if (E) { const k = Math.max(E.color.r, E.color.g, E.color.b); E.color.setRGB(k, k * 0.1, k * 0.04); if (die && this.boss) E.color.multiplyScalar(Math.max(0, 1 - (this.st0 - this.st) / 0.8)); } }   /* wounds show, and every eye burns red */
     if (WINDS[s] && !WINDS[this.was] && this.w && this.w.growl) this.w.growl(this);
     this.was = s; this.root.scale.setScalar(1);   /* the other deaths are in deaths.js */
-    const B = this.bar; B.visible = this.seen && this.state !== 'die'; if (B.visible) { B.position.set(this.x, this.barY, this.z); B.quaternion.copy(cam.quaternion); const f = clamp(this.e('bar', this.hp / (this.top || this.spec.hp), 14, dt), 0.001, 1); this.bars[1].scale.x = 0.88 * f; this.bars[1].position.x = -0.44 * (1 - f); }
+    const B = this.bar; B.visible = SIGNS.bars && this.seen && this.state !== 'die'; if (B.visible) { B.position.set(this.x, this.barY, this.z); B.quaternion.copy(cam.quaternion); const f = clamp(this.e('bar', this.hp / (this.top || this.spec.hp), 14, dt), 0.001, 1); this.bars[1].scale.x = 0.88 * f; this.bars[1].position.x = -0.44 * (1 - f); }
   }
 }
 
@@ -202,7 +202,7 @@ export class Moth extends Mob {
     this.root.visible = true; this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.face; this.bod.position.y = e('y', y, s === 'rise' ? 60 : rate); this.bod.rotation.set(e('pitch', pitch, rate), 0, e('roll', roll, rate));
     { const dive = s === 'dive', ready = s === 'ready', dead = s === 'die', w = calm ? 0 : 1; this.jaw.rotation.x = e('jaw', dive ? 0.42 : ready ? 0.3 : this.reel > 0 ? 0.35 : dead ? 0.3 : 0.05 + 0.05 * Math.sin(t * 2.3) * w, 16); this.head.rotation.set(e('nod', ready ? 0.3 : dive ? -0.35 : dead ? 0.35 : 0.08, 14), Math.sin(t * 1.3) * 0.12 * w * (s === 'fly' ? 1 : 0), 0); this.tail.rotation.set(e('tail', dive ? 0.25 : ready ? 0.5 : dead ? 0.2 : 0.1 + Math.sin(t * 2.6) * 0.08 * w, 8), Math.sin(t * 1.9) * 0.1 * w * (dead ? 0 : 1), 0); this.legs.rotation.x = e('legs', dive ? -0.5 : ready ? -0.25 : dead ? 0.7 : 0.2 + Math.sin(t * 3.4) * 0.07 * w, 10); }
     const flap = calm ? 0.2 : 0.12 + Math.sin(t * beat) * 0.7 * e('wide', wide, 14); this.wings.forEach((o, i) => { o.rotation.z = (i ? -1 : 1) * flap; });
-    this.showLane(this.L, s === 'ready', 1.3, MOTH.dive * MOTH.diveFor, soft(q)); this.end(dt, cam);
+    this.showLane(this.L, SIGNS.strips && s === 'ready', 1.3, MOTH.dive * MOTH.diveFor, soft(q)); this.end(dt, cam);
   }
 }
 
@@ -292,7 +292,7 @@ export class FrogArcher extends Mob {
     STR.set(-0.012, 0, back).applyQuaternion(this.bow.quaternion).add(this.bow.position); HT.set(-0.34, 0.68 - drop * 0.35, 0.28 - sw).lerp(STR, AI * (1 - soft(this.loosed > 0 ? 0.25 : 0))); if (QV > 0.001) HT.lerp(_v.set(-0.16, 1.62 - drop, -0.12), QV); if (SL > 0) HT.lerp(_v.set(-0.55, 0.8, -0.05), SL); reach(this.arms[1], HT.applyMatrix4(inv), POLE_R);
     this.eyeB.color.setScalar(e('eye', eye, 12));
     for (const o of this.shots) { o.g.visible = o.on; if (o.on) { o.g.position.set(o.x, 1.1, o.z); o.g.rotation.y = Math.atan2(o.dx, o.dz); } }
-    this.showLane(this.L, s === 'aim', 0.5, this.long || 1, soft(q)); this.end(dt, cam);
+    this.showLane(this.L, SIGNS.strips && s === 'aim', 0.5, this.long || 1, soft(q)); this.end(dt, cam);
   }
 }
 
@@ -345,7 +345,7 @@ export class Puffcap extends Mob {
 }
 
 /* ---------- the Fuse Tick: small and quick. Close to you it stops, lights its fuse and bursts. Beat it first, or step away ---------- */
-export const TICK = { r: 0.3, hp: 14, run: 3.7, near: 1.2, reach: 1.6, fuse: 0.8, hit: 15 };
+export const TICK = { r: 0.3, hp: 14, run: 4.2, near: 1.2, reach: 1.6, fuse: 0.8, hit: 15 };
 let tickKit = null;
 function makeTick() { return { shape: tickShapes(), map: picture(TICKSKIN), fuse: FUSE.map(([px, py, x]) => new T.Vector3((x - FUSE[0][2]) * TU, (476 - py) * TU, (775 - px) * TU)) }; }   /* the Blast Tick, shaped in blasttick.js */
 /* light inside the sac: only the orange cracks of the painted skin shine, and the whole sac flushes as it is about to go */
@@ -443,7 +443,7 @@ export class Chanter extends Mudling {
   }
 }
 /* Ashdigger: walks at you for a moment, then digs under the floor. A circle shows where it will burst out: step off it, then hit it while it is dazed */
-export const DIG = { r: 0.55, hp: 46, walk: 1.9, above: 2.6, under: 1.7, lock: 0.75, reach: 1.5, hit: 16, daze: 1.9 };
+export const DIG = { r: 0.55, hp: 46, walk: 2.25, above: 2.6, under: 1.7, lock: 0.75, reach: 1.5, hit: 16, daze: 1.9 };
 const ashA = C(0x9a6a3c), ashB = C(0x5a3a20), ashC = C(0xe8dcc0);
 let burrowKit = null;
 export class Ashdigger extends Mob {
