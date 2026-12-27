@@ -2,6 +2,7 @@
    a chain shoots out of his mouth along a warned line and drags you in, and then he slams the floor around himself.
    At half his life his jaw and chains burst off and the bell is split open: he leaps, tips over and rolls along a marked lane, and his cracked tolls each leave a gap.
    Rules are in step(), movement of the parts is in pose(). His shape is in bellwright.js. */
+import { SIGNS } from './monster.js';
 import * as T from './three.module.min.js';
 import { grim } from './gore.js';
 import { bellShapes, throwChain, EYES } from './bellwright.js';
@@ -122,7 +123,7 @@ export class Bellwright extends Guardian {
     for (const o of this.rings) { o.q.visible = o.on; if (o.on) { o.q.position.set(o.x, 0.05, o.z); o.q.rotation.set(-PI / 2, 0, o.broken ? o.gap : 0); o.q.scale.setScalar(o.r); o.q.material.opacity = clamp((14 - o.r) / 3, 0, 0.85); } }
     this.showLane(this.path, s === 'aim', 1.2, BELL.chainLen, q);
     const ch = s === 'chain'; this.chain.visible = ch; if (ch) { const P = this.lastP, D = this.chain.userData, len = this.caught && P ? Math.max(0.5, Math.hypot(P.x - this.x, P.z - this.z)) : BELL.chainLen * (1 - q); this.chain.geometry.setDrawRange(0, clamp(Math.ceil(len / D.pitch), 1, D.n) * D.each); this.chain.rotation.set(0.02, this.face, Math.sin(t * 40) * 0.3, 'YXZ'); this.chain.position.set(this.x, 1.32, this.z); }
-    this.showDisc(this.spot, s === 'leap', this.tx, this.tz, BELL.landR, q); this.showLane(this.lane2, s === 'tip', BELL.rollW * 2, (this.long || 1) + 1.4, soft(q));
+    this.showDisc(this.spot, s === 'leap', this.tx, this.tz, BELL.landR, q); this.showLane(this.lane2, SIGNS.strips && s === 'tip', BELL.rollW * 2, (this.long || 1) + 1.4, soft(q));
     this.showDisc(this.ring, s === 'lift', this.x, this.z, BELL.reach, q);
     this.end(dt, cam); this.m.userData.wound.value = Math.min(0.34, this.m.userData.wound.value);   /* bronze does not bleed: a few splashes, and the cracks tell how hurt he is */ this.bar.visible = false; this.root.scale.multiplyScalar(1.25);
   }

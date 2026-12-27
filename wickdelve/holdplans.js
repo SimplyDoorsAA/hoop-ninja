@@ -1,6 +1,6 @@
 /* The strongholds that stand between each land and its guardian's ring, drawn as maps of letters. One letter is a square two metres wide; north, and the ring, is at the top.
    0-9 floor at that height (one step is a metre and a half; ring says which number is level with the guardian's ring, and 0 is the ground outside the south gate)
-   /   stairs: they climb evenly between the floors they join        #   wall        T   tower        .   not part of it, wild ground
+   /   stairs, always a whole rectangle with walls along both sides      #   wall        T   tower        .   not part of it, wild ground
    a   an open archway      D E F   a gate that opens from one side only, and then stays open for good      v   a broken edge: one can drop down it, and never climb back
    o   a pillar    L   a brazier    B   the bonfire    C   a plain chest    R   a chained chest    P   a pack of monsters    G   the keeper, who guards the way
    This file is only numbers, so the maps can draw a stronghold nobody stands in. holds.js builds it. */
@@ -10,9 +10,9 @@ const MAPS = [
   { ring: 5, gates: { D: ['n', 'the great doors'], E: ['e', 'the postern'] }, map: `
 .........#############55#############.........
 ##########55555o555555555555555o55555#########
-#444444//a5555555555555555555555555a///33R33#.
+#444444//a55555555555555555555555555a///33R33#
 #4P4444//a55L555555555G5555555555L55a///33333#
-#444444###555555555555555555555555####3333333#
+#444444###555555555555555555555555######33333#
 #444444###55555o55555555555555o555####3P33333#
 #vv##//##############5555#############3333333#
 #22##//#############T////T############3333333#

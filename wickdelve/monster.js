@@ -12,7 +12,10 @@ import { change, place, strip, wear } from './bodies.js';
 
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export const turnTo = (to, from) => { let d = (to - from) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; return d; };
-export const SHELL = { r: 0.62, hp: 52, walk: 2, trot: 1.9, charge: 8.7, chargeFor: 0.8, chargeHit: 14, butt: 8, wind: 0.9 /* the game plays at 1.2 speed, so this is still a 0.75 second warning */, front: 0.95 };
+/* what may be drawn round a monster. Adem, Dec 27, 2026: the yellow and red lines go away. strips: the marked lanes before a charge, a dive or a shot; bars: the life bar over a head.
+   The body still warns: it stops, glows and growls. Circles, and strips that burn themselves, stay */
+export const SIGNS = { strips: false, bars: false };
+export const SHELL = { r: 0.62, hp: 52, walk: 2.35, trot: 1.9, charge: 9.9, chargeFor: 0.73, chargeHit: 14, butt: 8, wind: 0.9 /* the game plays at 1.2 speed, so this is still a 0.75 second warning */, front: 0.95 };
 
 /* ---------- shapes ---------- */
 export const C = (hex, k = 1) => new T.Color(hex).multiplyScalar(k);
@@ -135,7 +138,7 @@ export class Shellback {
     }
     this.flash = Math.max(0, this.flash - dt * 7); this.m.emissive.setRGB(1, 0.86, 0.66).multiplyScalar(this.flash * 0.16); this.bm.emissive.copy(this.m.emissive); this.eyeM.color.setRGB(1, 0.1, 0.04).multiplyScalar(e('eye', eye, 14) * 0.9); this.m.userData.wound.value = s === 'die' ? Math.min(this.m.userData.wound.value, 0.3) : 0.12 + 0.53 * (1 - clamp(this.hp / (this.top || SHELL.hp), 0, 1));
     const st = this.stars; st.visible = s === 'stun' && this.slam; if (st.visible) { st.position.set(0, 1.55, 0.8); st.rotation.y = t * 4; for (const c of st.children) c.rotation.y = t * 3; }
-    const L0 = this.lane; L0.visible = s === 'wind'; if (L0.visible) { L0.position.set(this.x, 0, this.z); L0.rotation.y = this.face; const long = this.long + this.r, f = soft(q); this.laneT.forEach((o, i) => { const l = Math.max(0.05, long * (i ? f : 1)); o.scale.set(this.r * 2, l, 1); o.position.z = l / 2; o.scale.y = -l; o.material.map.repeat.y = l / 1.1; }); }
-    const B = this.bar; B.visible = this.seen && s !== 'die'; if (B.visible) { B.position.set(this.x, 1.85, this.z); B.quaternion.copy(cam.quaternion); const f = clamp(e('bar', this.hp / (this.top || SHELL.hp), 14), 0.001, 1); this.bars[1].scale.x = 1.08 * f; this.bars[1].position.x = -0.54 * (1 - f); }
+    const L0 = this.lane; L0.visible = SIGNS.strips && s === 'wind'; if (L0.visible) { L0.position.set(this.x, 0, this.z); L0.rotation.y = this.face; const long = this.long + this.r, f = soft(q); this.laneT.forEach((o, i) => { const l = Math.max(0.05, long * (i ? f : 1)); o.scale.set(this.r * 2, l, 1); o.position.z = l / 2; o.scale.y = -l; o.material.map.repeat.y = l / 1.1; }); }
+    const B = this.bar; B.visible = SIGNS.bars && this.seen && s !== 'die'; if (B.visible) { B.position.set(this.x, 1.85, this.z); B.quaternion.copy(cam.quaternion); const f = clamp(e('bar', this.hp / (this.top || SHELL.hp), 14), 0.001, 1); this.bars[1].scale.x = 1.08 * f; this.bars[1].position.x = -0.54 * (1 - f); }
   }
 }

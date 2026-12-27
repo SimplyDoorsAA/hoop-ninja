@@ -1,6 +1,7 @@
 /* The Wick Warden: a keeper whose head is a burning cage, shaped in warden.js. Spinning fire spokes (right next to him is safe), ember rings to dash through, and a warned charge.
    At half his life the cage bursts and the fire is free: he sinks into the ground and comes up burning under your feet, charges twice and leaves the ground alight, and his wheel of fire turns back halfway.
    Rules are in step(), movement of the parts is in pose(). */
+import { SIGNS } from './monster.js';
 import * as T from './three.module.min.js';
 import { grim } from './gore.js';
 import { picture } from './sculpt.js';
@@ -138,7 +139,7 @@ export class WickWarden extends Guardian {
     this.pool.visible = F > 0.04 && s !== 'rise' && s !== 'under'; this.pool.position.set(this.x + Math.sin(this.face) * 0.5, 0.025, this.z + Math.cos(this.face) * 0.5); this.pool.scale.setScalar(6.2 + 1.8 * F); this.pool.material.opacity = 0.2 * lit;
     const W = this.wheel; W.visible = s === 'warn' || s === 'spokes'; if (W.visible) { W.position.set(this.x, 0, this.z); W.rotation.y = this.sa; for (const o of this.spokes) { o.material.opacity = s === 'warn' ? 0.3 + 0.3 * q : 0.8; o.material.color.setHex(s === 'warn' ? 0xffd9a0 : 0xff7a2a); o.scale.x = s === 'warn' ? 0.6 : 0.6 + (calm ? 0 : Math.sin(t * 30) * 0.06); } }
     for (const o of this.rings) { o.q.visible = o.on; if (o.on) { o.q.position.set(o.x, 0.05, o.z); o.q.scale.setScalar(o.r); o.q.material.opacity = clamp((14 - o.r) / 3, 0, 0.85); } }
-    this.showLane(this.path, s === 'wind', 2.4, WARDEN.charge * WARDEN.chargeFor + 1.2, q);
+    this.showLane(this.path, SIGNS.strips && s === 'wind', 2.4, WARDEN.charge * WARDEN.chargeFor + 1.2, q);
     this.end(dt, cam); this.bar.visible = false; this.root.scale.multiplyScalar(1.4);
   }
 }

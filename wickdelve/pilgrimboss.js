@@ -3,6 +3,7 @@
    Rules are in step(), movement of the parts is in pose(). He and his look-alikes hang on one set of bones, so each look-alike costs one draw.
    At half his life he bursts, and from then on only the fire holds his pieces together: he streams over the ground as a swarm of glass, his look-alikes throw as well, and the panes follow you.
    Beaten, he closes one last time and bows, the flame goes out, and he breaks into heavy pieces that fall, knock together and stay where they lie. */
+import { SIGNS } from './monster.js';
 import * as T from './three.module.min.js';
 import { picture, thrift } from './sculpt.js';
 import { Guardian } from './guardian.js';
@@ -222,7 +223,7 @@ export class GlassPilgrim extends Guardian {
     /* ---- warnings: size, place and time as the rules have them ---- */
     this.fanL.forEach((L, i) => { const on = s === 'fan'; L.visible = on; if (on) { L.position.set(this.x, 0, this.z); L.rotation.y = this.face + (i - 2) * PILGRIM.spread / 2; L.q.forEach((o, k) => { const l = Math.max(0.05, PILGRIM.fanLong * (k ? q : 1)); o.scale.set(PILGRIM.fanWide, l, 1); o.position.z = l / 2; }); } });
     this.showDisc(this.pane, this.paneT > 0, this.paneX || 0, this.paneZ || 0, PILGRIM.paneR, 1 - this.paneT / PILGRIM.paneWarn);
-    this.splinters(s, q, t); this.showLane(this.path, s === 'trace' || s === 'stream', PILGRIM.wide, (this.long || 1) + 0.8, s === 'stream' ? 1 : q); if (s === 'stream') this.path.position.set(this.x0, 0, this.z0);   /* the line reaches as far as he can hurt, and stays until he is through */ this.glows(dt, 0.35);
+    this.splinters(s, q, t); this.showLane(this.path, (SIGNS.strips && s === 'trace') || s === 'stream', PILGRIM.wide, (this.long || 1) + 0.8, s === 'stream' ? 1 : q); if (s === 'stream') this.path.position.set(this.x0, 0, this.z0);   /* the line reaches as far as he can hurt, and stays until he is through */ this.glows(dt, 0.35);
     for (const o of this.beams) { const on = o.t > 0 && o.t <= PILGRIM.beam; o.L.visible = on; if (on) { o.L.position.set(o.x, 0, o.z); o.L.rotation.y = o.a; const f = 1 - o.t / PILGRIM.beam; o.L.q.forEach((m, k) => { const l = Math.max(0.05, PILGRIM.beamL * (k ? f : 1)); m.scale.set(PILGRIM.beamW, l, 1); m.position.z = l / 2; }); } }
 
     if (die) {   /* he breaks in his own way, so the shared fall (going over in one piece) is left out */
