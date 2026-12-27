@@ -4,8 +4,9 @@
 import * as T from './three.module.min.js';
 import { makeSoft } from './soft.js';
 import { whole } from './deaths.js';
+import { PHONE, smaller } from './phone.js';
 const get = async (at, name, how) => { const a = await fetch(new URL(name, at)); if (!a.ok) throw new Error(name + ' ' + a.status); return a[how](); };
-const picture = async (at, name, colour) => { const url = URL.createObjectURL(await get(at, name, 'blob')), i = new Image(); i.src = url; try { await i.decode(); } finally { URL.revokeObjectURL(url); } const t = new T.Texture(i); t.flipY = false; if (colour) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
+const picture = async (at, name, colour) => { const url = URL.createObjectURL(await get(at, name, 'blob')), i = new Image(); i.src = url; try { await i.decode(); } finally { URL.revokeObjectURL(url); } const t = PHONE ? smaller(new T.Texture(), i, colour ? 1024 : 512) : new T.Texture(i); t.flipY = false; if (colour) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
 /* the parts of the skin that belong to each joint, as plain shapes nobody sees: ragdoll.js feels the ground with them, deaths.js looks for the lowest point, elites.js grows ice on them. home: joints that only the skin has -> the real joint that carries them */
 function hulls(H, g, home) {
   const by = {}, P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, ix = g.index, base = k => (k === 'bod' ? [0, 0, 0] : H.piv[k]);
