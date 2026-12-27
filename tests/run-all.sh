@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.." || exit 1; T=$(mktemp -d); bad=0
 run() { n=$1; shift; if "$@" > "$T/$n" 2>&1; then echo "PASS $n"; else echo "FAIL $n"; grep -v '^PASS' "$T/$n" | cut -c1-400; bad=1; fi; }
 run "sw.js is up to date" python3 tools/build_sw.py --check
 run "syntax: main page" sh tests/syntax.sh .
+run "syntax: controller test page" sh tests/syntax.sh controller-test
 run "syntax: Hoop Ninja" sh tests/syntax.sh hoop-ninja
 run "syntax: Lanternfall page" sh tests/syntax.sh lanternfall
 run "syntax: Lanternfall game" node --check lanternfall/lanternfall.js

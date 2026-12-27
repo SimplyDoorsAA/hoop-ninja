@@ -1,0 +1,27 @@
+// The controller test page with pretend keys, a pretend mouse and a pretend controller.  node tests/controllertest.mjs  (playwright and Chrome, as in padhome.mjs)
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
+let chromium; for (const base of ['/opt/node-tools/node_modules/', process.env.PW_DIR || import.meta.url]) { try { ({ chromium } = createRequire(base)('playwright')); break; } catch (e) { try { ({ chromium } = createRequire(base)('playwright-core')); break; } catch (e2) {} } }
+const page = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../controller-test/index.html');
+const srv = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(q.url.startsWith('/controller-test') ? fs.readFileSync(page) : 'other'); }).listen(0); await new Promise(r => srv.on('listening', r));
+const exe = ['/usr/bin/google-chrome'].find(f => fs.existsSync(f)), b = await chromium.launch(exe ? { executablePath: exe, args: ['--no-sandbox'] } : { args: ['--no-sandbox'] });
+let bad = 0; const ok = (n, v, x = '') => { console.log((v ? 'PASS ' : 'FAIL ') + n + (v ? '' : ' ' + x)); if (!v) bad = 1; };
+const open = async (w, h, pad) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+  if (pad) await p.addInitScript(() => { window.__pad = { id: 'Pretend pad', mapping: 'standard', connected: true, buttons: Array.from({ length: 17 }, () => ({ pressed: false })), axes: [0, 0, 0, 0] }; navigator.getGamepads = () => [window.__pad]; });
+  await p.goto(`http://localhost:${srv.address().port}/controller-test/`); return p; };
+const step = (p, name) => p.waitForFunction(n => document.getElementById('what').textContent === n && !document.getElementById('run').hidden, name, { timeout: 15000 });
+{ const p = await open(1180, 820); await p.keyboard.press('Enter'); ok('start screen hears a key and does not start', (await p.textContent('#heard')).includes('key Enter') && await p.isVisible('#start'));
+  await p.screenshot({ path: '/tmp/ct-start.jpg', type: 'jpeg', quality: 70 }); await p.tap('#begin'); await step(p, 'A');
+  await p.keyboard.press('Enter'); await step(p, 'B'); await p.keyboard.press('Escape'); await step(p, 'X');
+  await p.keyboard.down('Tab'); await p.waitForTimeout(1300); ok('a held key does not end the step', await p.textContent('#what') === 'X'); await p.keyboard.up('Tab'); await step(p, 'Y');
+  await p.mouse.move(300, 300); await p.mouse.move(420, 330, { steps: 10 }); await step(p, 'D-pad up');
+  await p.mouse.wheel(0, 240); await step(p, 'D-pad down'); await p.mouse.down({ button: 'right' }); await p.mouse.up({ button: 'right' }); await step(p, 'D-pad left');
+  const box = await p.locator('#again').boundingBox(); await p.mouse.click(box.x + 20, box.y + 20); ok('the pretend mouse cannot press the page button', await p.textContent('#what') === 'D-pad left'); await step(p, 'D-pad right');
+  await p.tap('#again'); ok('a finger can redo a step', await p.textContent('#what') === 'D-pad left'); await p.keyboard.press('ArrowLeft'); await step(p, 'D-pad right');
+  await p.goto(`http://localhost:${srv.address().port}/other`); await p.goBack(); await step(p, 'Left stick up'); ok('leaving the page keeps the answers', true);
+  await p.keyboard.down('w'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await p.keyboard.up('w'); await p.waitForTimeout(100); await p.screenshot({ path: '/tmp/ct-run.jpg', type: 'jpeg', quality: 70 });
+  await p.waitForSelector('#done:not([hidden])', { timeout: 260000 }); const t = await (await p.tap('#copy'), p.waitForTimeout(200), p.evaluate(() => navigator.clipboard.readText()));
+  for (const [n, re] of [['A is Enter', /^A: key Enter$/m], ['B is Escape', /^B: key Escape$/m], ['X held Tab', /^X: key Tab held 1\.\ds/m], ['Y mouse move', /^Y: mouse moved \d+,\d+ in \d+ steps$/m], ['scroll', /^D-pad up: .*scroll 0,240/m], ['right click', /^D-pad down: mouse right click$/m], ['redone step', /^D-pad left: key ArrowLeft$/m], ['left the page', /^D-pad right: left the page$/m], ['two at once', /^Left stick up: key w.* \+ key Enter \+ key Enter$/m], ['silence', /^R5: nothing$/m]]) ok(n, re.test(t), t);
+  await p.screenshot({ path: '/tmp/ct-done.jpg', type: 'jpeg', quality: 80 }); await p.setViewportSize({ width: 402, height: 874 }); await p.screenshot({ path: '/tmp/ct-done-phone.jpg', type: 'jpeg', quality: 80 }); ok('result fits across a phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); ok('no page errors', !p.errs.length, p.errs.join()); }
+{ const p = await open(874, 402, true); await p.tap('#begin'); await step(p, 'A'); await p.evaluate(() => { __pad.buttons[0].pressed = true; }); await p.waitForTimeout(100); await p.evaluate(() => { __pad.buttons[0].pressed = false; }); await step(p, 'B');
+  await p.evaluate(() => { __pad.axes[1] = -1; }); await p.waitForTimeout(300); ok('a real controller is heard', (await p.textContent('#now')).includes('pad axis 1 to -1.00')); ok('and named', await p.evaluate(() => JSON.parse(sessionStorage.getItem('controller-test')).padName.startsWith('Pretend pad'))); ok('no page errors, pad', !p.errs.length, p.errs.join()); await p.screenshot({ path: '/tmp/ct-side.jpg', type: 'jpeg', quality: 70 }); }
+await b.close(); srv.close(); process.exit(bad);
