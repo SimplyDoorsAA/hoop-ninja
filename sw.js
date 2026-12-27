@@ -1,8 +1,8 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.56.0', HASH = '73e015ab77';
+const RELEASE = '1.57.0', HASH = '0a3f681e9d';
 const FILES = {
- "apple-touch-icon.png": "f3f043dde26a",
+ "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
  "art/lanternfall.jpg": "f4de624d4e46",
  "art/wickdelve.jpg": "80cde1d58d6c",
@@ -16,9 +16,9 @@ const FILES = {
  "hoop-ninja/index.html": "49757f2901cd",
  "hoop-ninja/manifest.webmanifest": "85f75f3cd822",
  "hoop-ninja/three.module.min.js": "08fd7545d13d",
- "icon-192.png": "d43a82639c3f",
- "icon-512.png": "f4a8556d2735",
- "index.html": "32d3438ea313",
+ "icon-192.png": "3abccbfc181d",
+ "icon-512.png": "6f1675f1f45c",
+ "index.html": "8c04b4386323",
  "lanternfall/apple-touch-icon.png": "8d4a35454784",
  "lanternfall/icon-192.png": "7cf719fd6a21",
  "lanternfall/icon-512.png": "6718203b1c73",

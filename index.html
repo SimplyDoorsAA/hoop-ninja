@@ -22,8 +22,8 @@ body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:col
   padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 h1,h2,h3{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;margin:0;line-height:1.1}
 header{text-align:center;margin:auto 0 18px}
-h1{font-size:clamp(2.5rem,8vw,4.5rem);color:#FFD23F;text-shadow:0 4px 0 #160a16,0 0 34px rgba(255,120,40,.55);display:inline-flex;align-items:center;gap:.22em}
-h1 img{width:1.15em;height:1.15em;border-radius:.24em}
+h1{font:700 clamp(2.75rem,8.5vw,4.75rem)/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em;color:#fff6ea;display:inline-flex;align-items:flex-end;gap:.24em}
+h1 svg{height:.98em;width:auto;display:block;margin-bottom:.135em}
 header p{margin:6px 0 0;font-size:1.1875rem;color:#ffd9b8}
 main{width:100%;max-width:1060px;margin:0 auto auto}
 #games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px}
@@ -63,7 +63,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 </head>
 <body>
 <header>
-  <h1><img src="icon-192.png" alt="" width="80" height="80">Heat Games</h1>
+  <h1 aria-label="Heat Games"><svg viewBox="0 0 322 244" aria-hidden="true"><path fill="#FFD23F" fill-rule="evenodd" d="M0 0H30V107H70V0H148V30H100V107H140V137H100V214H148V244H70V137H30V244H0ZM164 0H322V30H306V244H276V30H260V244H230V157H194V244H164Z M194 30V127H230V30Z"/></svg><span aria-hidden="true">Games</span></h1>
   <p>Pick a game</p>
 </header>
 <main><ul id="games"></ul></main>
