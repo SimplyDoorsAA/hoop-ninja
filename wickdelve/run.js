@@ -15,6 +15,7 @@ import { makeTest, TEST_CSS } from './testmode.js';
 import { goBack } from './gamepad.js';
 import { makeSigns } from './signs.js';
 import { makeFilm, FILM_CSS } from './film.js';
+import { makeKin, KIN_CSS } from './kin.js';
 import { openGrave } from './grave.js';
 import { PELL, CAMP, NAME, tell, cleanStory, quip } from './staydown.js';
 import { makeSlots, slotKey, SLOTS_MAX, SLOT_CSS } from './slots.js';
@@ -110,7 +111,7 @@ body.calm .card,body.calm .card h2,body.calm .card button.main,.card button.main
 
 export function makeRun(g) {
   const { T, scene, P, mobs, world, say, pop, spark, SPOTS } = g, $ = id => document.getElementById(id), el = (tag, props = {}, kids = []) => { const o = Object.assign(document.createElement(tag), props); o.append(...kids); return o; };
-  document.head.append(el('style', { textContent: CSS + BUILD_CSS + CAMP_CSS + COUNTRY_CSS + CAM_CSS + TEST_CSS + GLOSSARY_CSS + QUEST_CSS + HUD_CSS + SLOT_CSS + FILM_CSS }));
+  document.head.append(el('style', { textContent: CSS + BUILD_CSS + CAMP_CSS + COUNTRY_CSS + CAM_CSS + TEST_CSS + GLOSSARY_CSS + QUEST_CSS + HUD_CSS + SLOT_CSS + FILM_CSS + KIN_CSS }));
   /* ----- the save ----- */
   /* Epic items: every beaten guardian drops one at random. You own all you find, but wear only one charm, one ring and one relic. */
   const EPICS = {
@@ -202,7 +203,7 @@ export function makeRun(g) {
   build.lore = { EPICS, ESLOTS: SLOTS, FINDS, TREE, TIPS, BOSS_TIPS, NAMES, XP, BLESSINGS, ARTS, CLASSES, RODS, kinds: g.kinds, artsOpen: id => artsOpen().includes(id), met: k => own(k) || !!R.met[k] };   /* what the bag and the glossary read, so their words are always the game's own */
   const glossary = makeGlossary({ el, btn, show, sheet, S: () => save, R, world, build, lore: build.lore, sfx }); run.glossary = glossary; build.words = (back, word) => glossary.open(back, word);
   const signs = run.signs = makeSigns({ scene, P, R, world, save: () => save }), film = run.film = makeFilm({ R, world, el, cam: g.cam });
-  const camp = makeCamp({ T, scene, cam: g.cam, P, R, world, mobs, say, pop, sfx, show, hide, btn, el, keep, sheet, build, kinds: g.kinds, save: () => save, maxLife: () => run.maxLife(), travel: (b, k) => land.travel(b, k), begin: at => begin(at), rods: () => run.rods, land: () => land, bless: back => bless(back), blessings: () => blessList(), title: () => { menu('play'); refocus('[data-map]'); }, gems: () => run.gems, quests: () => run.quests, signs: () => signs, opening: () => opening(true), page: (...a) => page(...a) }); run.camp = camp;
+  const camp = makeCamp({ T, scene, cam: g.cam, P, R, world, mobs, say, pop, sfx, show, hide, btn, el, keep, sheet, build, kinds: g.kinds, save: () => save, maxLife: () => run.maxLife(), travel: (b, k) => land.travel(b, k), begin: at => begin(at), rods: () => run.rods, land: () => land, bless: back => bless(back), blessings: () => blessList(), title: () => { menu('play'); refocus('[data-map]'); }, gems: () => run.gems, quests: () => run.quests, signs: () => signs, opening: () => opening(true), page: (...a) => page(...a), kin: () => run.kin }); run.camp = camp;
   const land = makeCountry({ bossFor, herd: g.herd, settled: g.settled, lay: m => g.lay(m), P, R, mobs, world, el, say, pop, sfx, build, run, pool, save: () => save, keep: () => keep(), maxLife: () => run.maxLife(), sweep: () => { if (world.fx) world.fx.clear(); for (const e of embers) e.on = false; build.sweep(); build.clear(); }, camp: () => camp.floor(false), paint: () => paint(), cleared: (q, gift) => cleared(q, gift), guardian: () => guardian(), rest: () => rest(), woke: list => { const k = list.find(q => !R.met[q] && !(save.beaten[q] > 4)); if (k && TIPS[k]) { R.met[k] = true; say(TIPS[k]); } } }); run.land = land; world.nap = (m, dt) => land.packs.nap(m, dt);
   glossary.add('Places', () => land.great.pages()); glossary.add('Words', SKILL_PAGES.map(([name, text]) => ({ name, text })));
   land.roads.bind({ scene, show, hide, btn, folk: () => camp.folk });
@@ -212,7 +213,7 @@ export function makeRun(g) {
   sheet.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const b = [...sheet.querySelectorAll('button:not(:disabled)')]; if (!b.length) return; const i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); });
   function paint() {
     const at = world.maps.rooms && world.maps.rooms[R.place]; hud.textContent = `${at && at.name ? at.name + ' \u00b7 ' : ''}Mile ${R.floor} \u00b7 Level ${save.level}${save.level >= MAX_LEVEL ? ' (top)' : ''}`; xpbar.firstChild.style.transform = `scaleX(${save.level >= MAX_LEVEL ? 1 : save.xp / xpNeed(save.level)})`;
-    const b = R.boss && R.boss.alive ? R.boss : null; bossbar.hidden = !b; if (b) { bossbar.firstChild.textContent = b.name; bossbar.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, b.hp / b.top)})`; bossbar.setAttribute('aria-label', `${b.name}: ${Math.max(0, Math.round(b.hp / b.top * 100))}% life`); }
+    const b = R.boss && R.boss.alive ? R.boss : run.kin.foe(); bossbar.hidden = !b; if (b) { bossbar.firstChild.textContent = b.name; bossbar.lastChild.firstChild.style.transform = `scaleX(${Math.max(0, b.hp / b.top)})`; bossbar.setAttribute('aria-label', `${b.name}: ${Math.max(0, Math.round(b.hp / b.top * 100))}% life`); }
   }
   /* ----- screens ----- */
   let tab = 'play';
@@ -300,6 +301,9 @@ export function makeRun(g) {
     const start = () => { if (land.band !== 0) land.load(0, 0); land.packs.drop(); for (const m of mobs) m.gone(); land.hush(); openGrave({ film, signs, pell: land.roads.all().figs.digger, P, world, sfx, hero: h, puff: world.puff || (() => {}) }, () => { if (film.skipped) home(); else page(PELL.title, words(PELL.lines), [[btn(PELL.go, '', () => { hide(); home(); }, 'main')]]); }); };
     if (land.band === 0) start(); else land.fade(start, '', 0, 0); }
   run.opening = opening;
+  /* the brother or sister, met on the road (kin.js). life: how much a fight between the two takes, as a share of what a guardian of about 330 would take there */
+  const kin = run.kin = makeKin({ armed: g.armed, scene, P, R, mobs, world, say, pop, sfx, hide, page, btn, el, film, tales: TALES, paint: () => paint(), rest: () => rest(), keep: () => keep(), save: () => save, land: () => land, maxLife: () => run.maxLife(), life: k => Math.round(330 * lifeOf(land.band * 5 + 5) * k) });
+  { const load = land.load; land.load = (...a) => { load(...a); kin.landed(); }; }
   const offer = () => page('There is a story now', [`Forty nights ago ${NAME[1 - save.hero]} put out the sun, and there is a grave at Nettlewick with ${NAME[save.hero]} on the stone. Odda can tell you the rest at any fire where she sits.`, 'Nothing you have won has changed.'], [[btn('See how it begins', 'about a minute, and then back to your fire', () => opening(true), 'main'), btn('Keep playing', '', () => { save.story.new = false; keep(); hide(); })]]);
   const nearMile = f => { const M = world.maps, q = M.rooms.find(o => o.mile === f && o.type === (f % 5 ? 'fight' : 'ring')); if (!q) return; if (f % 5 === 0) world.put(0, 13.5, 0, 0); else { const n = M.rooms[M.plan.places[q.k].links[0]], d = Math.hypot(n.x - q.x, n.z - q.z) || 1, [x, z] = M.freeNear(q.x + (n.x - q.x) / d * (q.rad + 5), q.z + (n.z - q.z) / d * (q.rad + 5)); world.put(x, z, q.x, q.z); } land.tick(0); };
   function startFloor(f) { land.load(Math.floor((f - 1) / 5), 0); if ((f - 1) % 5) nearMile(f); paint(); }   /* straight to a mile: used by the tests */
@@ -310,8 +314,9 @@ export function makeRun(g) {
     m.spawn(x, z, Math.atan2(P.x - x, P.z - z), 0.2); m.hp = m.top = Math.round(m.spec.hp * run.hpMul() * 1.25); build.rare(m); const name = BEASTS[(f * 7 + 3) % BEASTS.length]; m.E.title = name; pop(x, 3.2, z, name, '#ff8a5a', true); say(`${name} was sleeping on that chest. Beat it to open the lid.`); sfx('boss'); R.phase = 'fight'; R.beast = m; R.beastT = 0; return true; };
   const settle = dt => { const m = R.beast; if (!m) return; if (!m.alive || !m.on || R.phase !== 'fight') { R.beast = null; return; } if (Math.hypot(m.x - P.x, m.z - P.z) < 15) R.beastT = 0; else if ((R.beastT += dt) > 2.5) { R.beast = null; m.gone(); if (R.chest) { R.chest.guard = true; R.chest.shut = R.chest.kept = false; } R.phase = 'in'; R.t = 0.6; R.told = false; say('The beast gave up the chase and went back to its chest.'); } };   /* run far enough and it lets you go, so the road is never barred */
   const GUARD = [1.9, 3.8, 5.2, 5.4, 3.4, 7.5, 6.8, 7.8, 8.3, 8.8];   /* the farther out, the more a guardian can take: the hero has grown as well */
+  const lifeOf = f => 1.25 * DIFF[save.diff].hp * (DIFF[save.diff].guardHp || 1) * Math.pow(2, Math.floor((f - 1) / 50)) * (1 + 0.06 * Math.max(0, f - 20)) * GUARD[Math.min(GUARD.length, Math.ceil(f / 5)) - 1];
   function guardian() { const f = R.floor; R.withered = false; R.exitT = 0; R.tip = BOSS_TIPS[bossFor(f)]; if (bossFor(f) === 'dim') world.unlight();
-    if (g.herd) g.herd.now([bossFor(f)]); { const k = bossFor(f), b = mobs.find(m => m.kind === k), lap = Math.floor((f - 1) / 50); b.spawn(0, -2.2, 0, 0.6); b.hp = b.top = Math.round(b.spec.hp * 1.25 * DIFF[save.diff].hp * (DIFF[save.diff].guardHp || 1) * (R.daily === 'glass' ? 0.65 : 1) * Math.pow(2, lap) * (1 + 0.06 * Math.max(0, f - 20)) * GUARD[Math.min(GUARD.length, Math.ceil(f / 5)) - 1] * (R.twist.includes('shells') ? 1.5 : 1)); R.boss = b; say(R.tip); sfx('boss'); R.phase = 'fight'; R.wave = 1; paint(); }
+    if (g.herd) g.herd.now([bossFor(f)]); { const k = bossFor(f), b = mobs.find(m => m.kind === k); b.spawn(0, -2.2, 0, 0.6); b.hp = b.top = Math.round(b.spec.hp * lifeOf(f) * (R.daily === 'glass' ? 0.65 : 1) * (R.twist.includes('shells') ? 1.5 : 1)); R.boss = b; say(R.tip); sfx('boss'); R.phase = 'fight'; R.wave = 1; paint(); }
   }
   /* a place is cleared, or (with no place given) a guardian has fallen */
   function cleared(q, gift) {
@@ -366,7 +371,7 @@ export function makeRun(g) {
     land.tick(dt); if (land.fading) return; if (R.card && !P.down && R.phase !== 'fight') { const f = R.card; R.card = null; f(); return; } if (!save.ended && save.gate > 50 && !R.guest && !R.test && !P.down && R.phase !== 'fight' && !mobs.some(m => m.on && m.alive && !m.nap && Math.hypot(m.x - P.x, m.z - P.z) < 14) && (R.finale = (R.finale || 0) + dt) > 5) { save.ended = true; keep(); finale(); return; }   /* kept in the save, so it is never missed and never shown twice */
     if (R.phase === 'fight') { settle(dt); if (test.tick(dt)) { /* the test decides who comes next */ } else if (R.boss) { if (!R.boss.alive) { if (world.fx && !world.fx.calm) world.fx.slow = Math.max(world.fx.slow, 0.45); if (!R.withered && R.exitT > 0.9) { R.withered = true; g.wither(R.boss); } if ((R.exitT = (R.exitT || 0) + dt) > (DEATH[R.boss.kind] ? DEATH[R.boss.kind].fall - 0.6 : 1.4)) { R.exitT = 0; cleared(); } } else { R.exitT = 0; paint(); } } }   /* the stones wait a moment before they sink, so the fall is seen */
     if ((has('mend') || own('dim')) && !P.down && P.hp < run.maxLife() && (R.mendT += dt * (has('mend') + own('dim'))) >= 1) { R.mendT = 0; P.hp++; }
-    feats.tick(); quests.tick(dt); camp.tick(dt); build.tick(dt); if (R.phase === 'in' || R.phase === 'fight' || R.phase === 'clear') build.surprises(dt);
+    feats.tick(); quests.tick(dt); camp.tick(dt); kin.tick(dt); build.tick(dt); if (R.phase === 'in' || R.phase === 'fight' || R.phase === 'clear') build.surprises(dt);
     for (const e of embers) if (e.on) { e.t += dt; if (!P.down && Math.hypot(P.x - e.x, P.z - e.z) < 0.9) { e.on = false; const h = Math.min(run.maxLife() - P.hp, Math.round(20 * (1 + build.sum().ember / 100))); P.hp += h; sfx('heal'); pop(P.x, 2, P.z, '+' + h + ' Life', '#8ee59a', true); spark(e.x, 0.7, e.z, 0, 0, 10, 0x8ee59a); } else if (e.t > 25) e.on = false; }
   };
   run.pose = t => { for (const e of embers) { e.o.visible = e.on; if (e.on) e.o.position.set(e.x, 0.55 + Math.sin(e.t * 3) * 0.12, e.z); } build.pose(t); camp.pose(t); quests.pose(t); hud2.tick(); };

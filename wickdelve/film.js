@@ -1,21 +1,21 @@
 /* Short scenes in the game's own world. A film is a list of shots; each one borrows the camera, says a line, and may move whoever is in it. The game stands still meanwhile.
    A tap, a key or a button goes on to the next shot, and Skip (or B, or Escape) ends the film. before() gives the camera back exactly as the game left it, after() lays the film's own view over it.
-   A shot: { words, len (seconds; without it, long enough to read), black, eye: [x, y, z] or k => [x, y, z], at: the same, fov, start(), move(t, dt), end() }. k runs from 0 to 1 over the shot. */
+   A shot: { words, len (seconds; without it, long enough to read), black, eye: [x, y, z] or k => [x, y, z], at: the same, fov, alone (the hero, who stands where the eye is, is not in the picture), start(), move(t, dt), end() }. k runs from 0 to 1 over the shot. */
 import * as T from './three.module.min.js';
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const ease = t => { t = cl(t); return t * t * (3 - 2 * t); };
 export const reading = t => 1.9 + (t ? t.length * 0.062 : 0);
 
 export function makeFilm({ R, world, el, cam }) {
-  const F = { sunk: 0 }, box = el('div', { id: 'film', hidden: true }), words = el('p'), skip = el('button', { type: 'button', textContent: 'Skip' }), base = { p: new T.Vector3(), q: new T.Quaternion(), f: 50, on: false }, eye = new T.Vector3(), at = new T.Vector3(), M = new T.Matrix4(), up = new T.Vector3(0, 1, 0);
+  const F = { sunk: 0, dim: 1 }, box = el('div', { id: 'film', hidden: true }), words = el('p'), skip = el('button', { type: 'button', textContent: 'Skip' }), base = { p: new T.Vector3(), q: new T.Quaternion(), f: 50, on: false }, eye = new T.Vector3(), at = new T.Vector3(), M = new T.Matrix4(), up = new T.Vector3(0, 1, 0);
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'A scene of the story'); words.setAttribute('aria-live', 'assertive'); box.append(words, skip); document.body.append(box);
   let list = null, i = 0, t = 0, long = 1, done = null, born = 0, pads = true;
   F.on = () => !!list; F.at = () => (list ? i : -1); F.time = () => t;
   const still = () => !!(world.fx && world.fx.calm), of = (v, k) => (typeof v === 'function' ? v(k) : v);
-  const open = n => { i = n; t = 0; born = performance.now(); const s = list[i]; long = s.len || reading(s.words); box.classList.toggle('black', !!s.black); words.classList.remove('on'); words.textContent = s.words || ''; void words.offsetWidth; words.classList.add('on'); if (s.start) s.start(); };
+  const open = n => { i = n; t = 0; born = performance.now(); const s = list[i]; F.alone = !!s.alone; long = s.len || reading(s.words); box.classList.toggle('black', !!s.black); words.classList.remove('on'); words.textContent = s.words || ''; void words.offsetWidth; words.classList.add('on'); if (s.start) s.start(); };
   const leave = () => { const s = list[i]; if (s && s.end) s.end(); };
   F.next = () => { if (!list) return; leave(); if (i + 1 < list.length) open(i + 1); else over(); };
-  const over = () => { const f = done; list = null; done = null; F.sunk = 0; box.hidden = true; document.body.classList.remove('filmed'); R.paused = false; if (f) f(); };
+  const over = () => { const f = done; list = null; done = null; F.sunk = 0; F.dim = 1; F.alone = false; box.hidden = true; document.body.classList.remove('filmed'); R.paused = false; if (f) f(); };
   F.end = () => { if (!list) return; F.skipped = true; for (;;) { leave(); if (++i >= list.length) break; if (list[i].start) list[i].start(); } over(); };   /* whatever a later shot would have set right is still set right */
   F.play = (shots, after) => { if (list) return false; list = shots; done = after; F.skipped = false; pads = true; R.paused = true; box.hidden = false; document.body.classList.add('filmed'); open(0); return true; };
   box.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (e.target === skip) F.end(); else if (performance.now() - born > 350) F.next(); });
