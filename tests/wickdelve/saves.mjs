@@ -47,7 +47,8 @@ function eras(L) {
     land: { old: 20, at: [12, 3], lit: full(30), seen: full(1073741823), given: full(4095), bless: { coals: 3, tallow: 3, wax: 2, swift: 2, coin: 1 }, gifts: 4, gates: { 0: 3, 5: 1, 12: 7 }, fell: { b: 12, x: -20.5, z: 88, bless: { coals: 2, swift: 1 }, gifts: 1, given: { 12: 9 } }, loot: { 58: 1798000000000, 61: 1798000001000 }, finds: full(1023), walked: bands, wide: 1, marks: full(3) },
     tasks: { on: { v4: { b: 5, n: 0 }, m1: { b: 6, n: 5 } }, done: TASKS.map(t => t.id).filter(id => id !== 'v4' && id !== 'm1'), track: 'm1' },
     brands: { on: makeBrand(best, 3, 'fire'), bag: Array.from({ length: 12 }, (_, i) => makeBrand(best - i, i % 4)), seen: true, met: true },
-    hoard: [it(3), makeArm(best, 2)], loose: [['siege', 2], ['thirst', 0]] };
+    hoard: [it(3), makeArm(best, 2)], loose: [['siege', 2], ['thirst', 0]],
+    story: { open: true, new: false, falls: 41, read: ['keep', 'mire', 'cart', 'ferry', 'warden', 'bell'] } };
   rich.sets = [0, 0, 0, 0, 0];
   return { e1, e2, e3, e4, rich };
 }
@@ -62,6 +63,9 @@ for (const [n, s] of Object.entries(E)) { const r = L.load(J(s)), d = lost(s, r.
 { const s = L.load(J(E.e3)).save; ok('save from before gems: Motes become support gems in the same sockets', J(s.gems.sup) === J(['arc', 'sip', null, null]) && ['kindle', 'arc', 'heavy', 'sip'].every(k => s.gems.own[k]) && J(s.sock.attack) === J(['kindle', null, null]), [s.gems, s.sock]); }
 { const s = L.load(J(E.rich)).save; ok('rich save: 40 pieces in the bag, 20 weapons, 12 brands, 51 lights, all gems, 22 errands done', s.gear.bag.length === 40 && s.arsenal.bag.length === 20 && s.brands.bag.length === 12 && Object.keys(s.web).length === 51 && Object.keys(s.gems.own).length === Object.keys(L.gems.CORES).length + Object.keys(L.gems.SUPPORTS).length && s.tasks.done.length === 22 && s.level === 40 && s.glints === 254321); }
 for (const f of [null, 'x', [], { b: 1 }, { b: 99, x: 1, z: 1, gifts: 1 }, { b: 1, x: null, z: 2, gifts: 1 }, { b: 1, x: 3, z: 2, bless: { nope: 4, constructor: 2 }, gifts: 0 }]) ok('a mark that makes no sense is dropped, the rest stays: ' + J(f), (r => !r.land.fell && r.land.gifts === 4 && r.glints === E.rich.glints)(L.load(J({ ...E.rich, land: { ...E.rich.land, fell: f } })).save));
+// the story: older heroes are not sent back to the grave, what lies behind them can be read, and nonsense is dropped
+{ const f = L.load(J({ v: 1, made: true })).save.story, o = L.load(J(E.e3)).save.story, r = L.load(J(E.rich)).save.story; ok('story: a new hero has not seen the opening, an older one is offered it once', !f.open && !f.new && !f.read.length && o.open && o.new && o.read.includes('mire') && o.read.includes('eel') && !o.read.includes('dim'), [f, o]); ok('story: pages, falls and the opening are kept', r.open && !r.new && r.falls === 41 && r.read.length === 6, r);
+  for (const x of ['x', [], 7, { read: 'mire', falls: -3 }, { read: ['nope', 'mire', 'mire', 5], falls: 1e99, open: 'yes' }]) { const q = L.load(J({ ...E.rich, story: x })).save; ok('story: nonsense is dropped, the rest stays: ' + J(x), Array.isArray(q.story.read) && q.story.read.every(i => typeof i === 'string' && i !== 'nope') && new Set(q.story.read).size === q.story.read.length && q.story.falls >= 0 && q.glints === E.rich.glints, q.story); } }
 // 2 sockets open at the stated levels
 for (const [lv, want] of [[2, 0], [3, 1], [8, 1], [9, 2], [14, 2], [15, 3], [21, 3], [22, 4]]) { const s = L.load(J({ ...E.rich, level: lv, web: {} })).save; ok(`level ${lv}: ${want} support sockets hold their gem`, s.gems.sup.filter(Boolean).length === want, s.gems.sup); }
 // 3 a find from any mile of the farthest land reached keeps its level and numbers
