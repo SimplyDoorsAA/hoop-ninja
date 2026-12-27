@@ -10,6 +10,7 @@ const CHEST_WAIT = 30 * 60e3, DAYLIGHT = 1e13;
 export const COUNTRY_CSS = `
 #veil{position:fixed;inset:0;z-index:15;background:#050406;opacity:0;pointer-events:none;transition:opacity .36s;display:grid;place-items:center;color:#e8c98a;font:700 34px/1.2 Georgia,"Palatino Linotype",Palatino,serif;letter-spacing:.08em;font-variant:small-caps;text-align:center}
 #veil.on{opacity:1;pointer-events:auto}
+#veil small{display:block;margin-top:10px;font:500 16px/1.3 Georgia,serif;letter-spacing:.05em;color:#a89874;font-variant:normal}#veil i{display:block;width:min(300px,60vw);height:4px;margin:18px auto 0;border-radius:2px;background:#2c241a;overflow:hidden}#veil i::before{content:"";display:block;height:100%;background:#e0a050;transform:scaleX(var(--k,0));transform-origin:left;transition:transform .2s}
 #place{position:fixed;left:0;right:0;top:calc(21% + env(safe-area-inset-top));text-align:center;pointer-events:none;z-index:4;opacity:0;transition:opacity .9s;color:#f0dcae;font:700 30px/1.15 Georgia,"Palatino Linotype",Palatino,serif;letter-spacing:.09em;font-variant:small-caps;text-shadow:0 2px 4px #000,0 0 22px rgba(0,0,0,.9)}
 #place small{display:block;margin-top:4px;font:500 15px/1.2 Georgia,serif;letter-spacing:.05em;color:#c8b68e;font-variant:normal}
 #place.on{opacity:1}body.menuing #place{opacity:0}
@@ -33,7 +34,7 @@ export function cleanLand(save, blessIds) {
 const isLit = (l, top, b, k) => (k === 0 ? b <= top : !!((l.lit[b] || 0) & (1 << k)) || k < 4 && b * 5 + k + 1 <= l.old);
 
 export function makeCountry(g) {
-  const { P, R, mobs, world, save, keep, say, pop, sfx, build, el, maxLife } = g, maps = world.maps, C = { band: -1 }, quick = typeof location !== 'undefined' && new URLSearchParams(location.search).has('still');
+  const { P, R, mobs, world, save, keep, say, pop, sfx, build, el, maxLife, herd, pool } = g, wait = ms => new Promise(r => setTimeout(r, ms)), maps = world.maps, C = { band: -1 }, quick = typeof location !== 'undefined' && new URLSearchParams(location.search).has('still');
   const packs = C.packs = makePacks(Object.assign({ beaten: p => beaten(p), woken: p => { R.wave = 1; g.woke([...new Set(p.who.filter(s => s.m).map(s => s.m.kind))]); } }, g)), top = () => Math.floor((save().gate - 1) / 5), blank = () => ({ old: 0, at: [0, 0], lit: {}, seen: {}, given: {}, bless: {}, gifts: 0, loot: {} });
   const L = C.sheet = () => (R.guest ? R.own || (R.own = blank()) : save().land);
   C.lit = (b, k) => isLit(L(), R.guest ? Math.max(b === R.home ? b : 0, top()) : top(), b, k); C.litList = b => [0, 1, 2, 3, 4, 5].filter(k => C.lit(b, k)); C.top = top;
@@ -42,7 +43,16 @@ export function makeCountry(g) {
 
   /* ----- the dark that covers a journey, and the soft name of a place ----- */
   const veil = el('div', { id: 'veil' }), title = el('div', { id: 'place' }); title.setAttribute('aria-live', 'polite'); document.body.append(veil, title); let titleT = 0; C.fading = false;
-  C.fade = (go, words = '', hold = 0) => { if (quick) { go(); return; } if (C.fading) return; C.fading = true; R.paused = true; veil.textContent = words; veil.classList.add('on'); setTimeout(() => { try { go(); } finally { requestAnimationFrame(() => requestAnimationFrame(() => { veil.classList.remove('on'); C.fading = false; if (document.body.classList.contains('menuing')) return; R.paused = false; })); } }, 400 + hold); };
+  /* in the dark nothing answers: a button or key under it would start a second journey, and the first would still end */
+  for (const n of ['click', 'keydown']) addEventListener(n, e => { if (C.fading) { e.stopImmediatePropagation(); if (n === 'click') e.preventDefault(); } }, true);
+  const lift = () => requestAnimationFrame(() => requestAnimationFrame(() => { veil.classList.remove('on'); C.fading = false; if (document.body.classList.contains('menuing')) return; R.paused = false; }));
+  /* the kinds a land needs: whoever may walk in its last mile, its guardian, and whoever the test mode asks for */
+  C.extra = []; C.kinds = band => [...new Set([...pool(band * 5 + 5), g.bossFor(band * 5 + 5), ...C.extra])]; C.ready = band => !herd || herd.has(C.kinds(band));
+  /* band: the journey ends in that land. Its name stands in the dark while its monsters are fetched, made and drawn once; those of the land left behind go first */
+  C.fade = (go, words = '', hold = 0, band = -1) => { if (quick) { go(); return; } if (C.fading) return; C.fading = true; R.paused = true; const far = band >= 0 && (band !== C.band || !C.ready(band)), t0 = performance.now(); veil.replaceChildren(words || (far ? maps.lands[band % maps.lands.length].name : '')); veil.classList.add('on');
+    if (!far) { setTimeout(() => { try { go(); } finally { lift(); } }, 400 + hold); return; }
+    const line = el('i'), small = el('small', { textContent: 'Loading' }), bar = k => { k = Math.max(line.k || 0, Math.min(1, k)); line.k = k; line.style.setProperty('--k', k); line.setAttribute('aria-valuenow', Math.round(k * 100)); }, box = el('div', {}, [...veil.childNodes, small, line]); line.setAttribute('role', 'progressbar'); line.setAttribute('aria-label', 'Loading'); veil.replaceChildren(box); bar(0);
+    setTimeout(async () => { try { if (herd) { for (const m of mobs) m.gone(); packs.drop(); R.boss = R.beast = null; herd.want(C.kinds(band)); while (herd.busy()) { bar(0.6 * herd.share()); await wait(50); } } go(); if (g.settled) await g.settled(k => bar(0.6 + 0.4 * k)); bar(1); await wait(Math.max(150, 1200 + hold - (performance.now() - t0))); } finally { lift(); } }, 400 + hold); };
   const name = (t, small) => { title.replaceChildren(t, el('small', { textContent: small || '' })); title.classList.add('on'); clearTimeout(titleT); titleT = setTimeout(() => title.classList.remove('on'), 2600); };
   C.hush = () => { clearTimeout(titleT); title.classList.remove('on'); };
 
@@ -55,13 +65,13 @@ export function makeCountry(g) {
   C.hopStep = dt => { if (!hop) return false; hop.t += dt / hop.long; const k = Math.min(1, hop.t), e = k * k * (3 - 2 * k); P.x = hop.x0 + (hop.x1 - hop.x0) * e; P.z = hop.z0 + (hop.z1 - hop.z0) * e; P.vx = P.vz = 0; if (k >= 1) { hop = null; if (world.puff) world.puff(P.x, P.z, 0, 0, 8); sfx('thud'); } return true; };
   const roads = C.roads = makeRoads(Object.assign({}, g, { packs, land: C }));   /* life between the places: roads.js */
   C.load = (band, at = 0) => {   /* at: a fire's number, 'south', 'north' or 'ring' */
-    g.sweep(); packs.drop(); for (const m of mobs) m.gone(); R.boss = null; R.again = false; R.beast = null; R.curse = ''; R.box = {}; R.nk = {}; if (maps.band !== band) world.layout(band, C.litList(band)); else { maps.seal(false); maps.light(C.litList(band), true); }
+    g.sweep(); packs.drop(); for (const m of mobs) m.gone(); R.boss = null; R.again = false; R.beast = null; R.curse = ''; R.box = {}; R.nk = {}; if (herd) { herd.want(C.kinds(band)); if (quick) herd.now(C.kinds(band)); } if (maps.band !== band) world.layout(band, C.litList(band)); else { maps.seal(false); maps.light(C.litList(band), true); }
     hop = null; maps.hold.sync(maps.gatesOpen(band)); C.band = band; R.place = -1; R.floor = band * 5 + 1; R.wave = 0; R.phase = 'in'; R.windUsed = false; world.tint(band); g.camp(); const M = maps, f = M.fires[typeof at === 'number' ? at : 0], q = M.rooms[f.place], n = M.rooms[M.plan.places[f.place].links[0]];
     if (at === 'south') world.put(M.rooms[0].x, BACK - 4, M.rooms[0].x, 0); else if (at === 'north') world.put(0, PASS + 3.4, 0, 20); else if (at === 'ring') world.put(0, 13.5, 0, 0); else if (!at) world.put(M.start[0], M.start[1], f.x, f.z);   /* the first thing seen is the fire and the people round it */ else { const d = Math.hypot(n.x - q.x, n.z - q.z) || 1, [x, z] = M.freeNear(f.x - (n.x - q.x) / d * 1.9 + 0.6, f.z - (n.z - q.z) / d * 1.9); world.put(x, z, f.x, f.z); }
     packs.fill(); C.lay(); where(true);
     roads.load(band, maps.plan, maps);
     great.set(); finds.set(); };
-  C.goTo = (band, at) => C.fade(() => { C.load(band, at); sayLand(); });
+  C.goTo = (band, at) => C.fade(() => { C.load(band, at); sayLand(); }, '', 0, band);
   const sayLand = () => { const s = save(); if (C.band === 0 && s.best < 1 && !R.guest) say('Talk to the people at the fire, then follow any trail. Drink from your flask when you are hurt.'); };
 
   /* ----- which place is this? It sets the danger of everything around ----- */
@@ -104,7 +114,7 @@ export function makeCountry(g) {
   C.rest = f => { L().at = [C.band, f.k]; g.rest(); g.sweep(); packs.fill(); R.beast = null; R.wave = 0; R.windUsed = false; R.box = {}; keep(); };
   C.gifts = () => L().gifts; C.bless = id => { const l = L(); if (l.gifts > 0) l.gifts--; l.bless = Object.assign({}, R.bless); keep(); };
   C.lose = () => { hop = null; const l = L(); l.bless = { ...R.bless }; const left = mark2.leave(l, C.band); if (left) { l.gifts = 0; l.given = {}; } else delete l.fell; l.bless = afterFall(l.bless); R.bless = { ...l.bless }; R.box = {}; R.dared = {}; return left; };
-  C.travel = (b, k) => { if (!C.lit(b, k)) return; C.fade(() => { L().at = [b, k]; C.load(b, k); g.rest(); keep(); }); };
+  C.travel = (b, k) => { if (!C.lit(b, k)) return; C.fade(() => { L().at = [b, k]; C.load(b, k); g.rest(); keep(); }, '', 0, b); };
 
   const great = C.great = makeGreat({ ...g, sheet: L, packs, land: C }), finds = C.finds = makeFinds({ ...g, sheet: L, packs, land: C }), mark2 = C.fell = makeMark({ ...g, sheet: L, land: C });
   C.tick = dt => {

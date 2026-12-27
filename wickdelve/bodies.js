@@ -1,5 +1,5 @@
 /* Sculpted bodies: one skin over the joints that a monster already moves, so its walk, blows, fall and rules stay as they are.
-   They are fetched quietly while the title shows, one after another. Until one is there, or if it never comes, the monster's own shaped body is used. A body changes over only while nobody can see it.
+   Each is fetched when it is needed and let go afterwards (herd.js). Until one is there, or if it never comes, the monster's own shaped body is used. A body changes over only while nobody can see it.
    FOLDER/body.bin: 4 bytes (length of the heading), a heading in JSON, then points, normals, places in the picture, joints, weights and three lists of triangles (near, shadow, far). */
 import * as T from './three.module.min.js';
 import { makeSoft } from './soft.js';
@@ -16,14 +16,18 @@ function hulls(H, g, home) {
 async function load(R) {
   const at = new URL(`./${R.dir}/`, import.meta.url), [bin, map, normalMap, rough] = await Promise.all([get(at, 'body.bin', 'arrayBuffer'), picture(at, 'colour.webp', true), picture(at, 'normal.webp'), picture(at, 'rough.webp')]), n = new DataView(bin).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(bin, 4, n))), arr = (k, A) => new A(bin, 4 + n + H.at[k][0], H.at[k][1] / A.BYTES_PER_ELEMENT);
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(arr('pos', Int16Array), 4, true)); g.setAttribute('normal', new T.BufferAttribute(arr('nor', Int8Array), 4, true)); g.setAttribute('uv', new T.BufferAttribute(arr('uv', Uint16Array), 2, true)); g.setAttribute('skinIndex', new T.BufferAttribute(arr('ji', Uint8Array), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(arr('jw', Uint8Array), 4, true)); g.setIndex(new T.BufferAttribute(arr('idx', Uint16Array), 1)); g.setDrawRange(0, H.near); g.userData.low = true; g.boundingSphere = new T.Sphere(new T.Vector3(...(H.mid || [0, 0.95, 0])).divideScalar(H.scale), (H.wide || 1.5) / H.scale); g.boundingBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1, 1));
-  R.body = { H, g, map, normalMap, rough, hulls: R.plain ? {} : hulls(H, g, R.home || {}), spec: R }; if (H.at.tuk) R.body.tuk = arr('tuk', Int16Array);   /* tuk: the skin drawn in under armour (hero3d.js) */
+  const B = { H, g, map, normalMap, rough, hulls: R.plain ? {} : hulls(H, g, R.home || {}), spec: R }; if (H.at.tuk) B.tuk = arr('tuk', Int16Array);   /* tuk: the skin drawn in under armour (hero3d.js) */ return B;
 }
-const waiting = []; let line = Promise.resolve();
+const waiting = [];
 /* f is called each time another body has arrived */
 export const whenReady = f => { waiting.push(f); };
-/* spec: { dir, name, home, soft, turn, tint, paint, eyes... }. Returns the place where the body will be */
+/* shapes and pictures leave the graphics chip, with everything that was made from them */
+const letGo = (v, deep = 0) => { if (!v || typeof v !== 'object') return; if (v.isTexture || v.isBufferGeometry) v.dispose(); else if (deep < 2 && !v.isObject3D && !ArrayBuffer.isView(v)) for (const k in v) if (k !== 'H' && k !== 'spec') letGo(v[k], deep + 1); };
+/* spec: { dir, name, home, soft, turn, tint, paint, eyes... }. Returns the place where the body will be. fetch() brings it, drop() lets it go; one that arrives after it was let go is thrown away */
 export function sculpted(spec) {
-  const R = { body: null, failed: false, ...spec }; if (typeof document !== 'undefined') line = line.then(() => load(R)).then(() => { for (const f of waiting) f(R); }, e => { R.failed = true; console.warn(`The new ${R.name} did not load, so the old one is used:`, e.message); }); return R;
+  const R = { body: null, failed: false, ...spec }; let on = null;
+  R.fetch = () => { if (on) return on; const me = on = load(R).then(B => { if (on !== me) { letGo(B); return; } R.body = B; for (const f of waiting) f(R); }, e => { if (on !== me) return; R.failed = true; console.warn(`The new ${R.name} did not load, so the old one is used:`, e.message); }); return me; };
+  R.drop = () => { on = null; R.failed = false; const B = R.body; R.body = null; letGo(B); }; return R;
 }
 /* the eyes burn where the painted iris is red enough (seek: from, to), or blue enough (hue). mirror: a second pair, on the other side */
 const EYES = (far, { glow = [1.5, 1.5, 1.5], seek: [lo, hi] = [0.1, 0.32], hue = 'red', mirror }) => `{ vec3 eP = ${mirror ? 'vec3(abs(vGp.x), vGp.yz)' : 'vGp'}, eT = texture2D(map, vMapUv).rgb; float e = min(distance(eP, uEyeA), distance(eP, uEyeB)), k = smoothstep(${far.toFixed(4)}, ${(far * 0.353).toFixed(4)}, e) * smoothstep(${lo.toFixed(3)}, ${hi.toFixed(3)}, ${hue === 'blue' ? 'eT.b - 1.12 * eT.r' : 'eT.r - 1.3 * eT.g'}); totalEmissiveRadiance += uEyeC * vec3(${glow.map(v => v.toFixed(3)).join()}) * k; }\n`;

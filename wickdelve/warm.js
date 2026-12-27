@@ -4,7 +4,9 @@
 import * as T from './three.module.min.js';
 import { work, waiting, share } from './soon.js';
 const LAYER = 9;
-export function makeWarm(renderer, scene, cam, post) {
+/* herd: monsters still on their way (herd.js) count as work to do */
+export function makeWarm(renderer, scene, cam, post, herd) {
+  const more = () => waiting() > 0 || herd.busy();
   const X = { left: 0, all: 0, done: false }, seen = new WeakMap(), eye = new T.PerspectiveCamera(60, 1, 0.1, 400); eye.layers.set(LAYER); let queue = [], stage = [], idle = 0;
   const fresh = o => { const m = o.material, g = o.geometry; let s = seen.get(m); if (!s) seen.set(m, s = new WeakSet()); if (s.has(g)) return false; s.add(g); return true; };
   /* what is there that was never drawn? Lights must be seen by the hidden eye too, so that everything is readied under the same light as in play */
@@ -25,12 +27,14 @@ export function makeWarm(renderer, scene, cam, post) {
     let tries = queue.length; while (!stage.length && tries > 0 && performance.now() - t0 < ms) { const list = []; while (queue.length && list.length < 6 && tries-- > 0) { const o = queue.shift(); let top = o; while (top.parent) top = top.parent; if (top !== scene) { seen.get(o.material)?.delete(o.geometry); continue; } if (ready(o)) list.push(o); else queue.push(o); } if (list.length) draw(list); else break; }
     X.left = queue.length + stage.length; X.done = !X.left; return true; };
   /* a small line at the foot of the title while there is still something to ready; whoever presses Play before it is done waits the last moment there, not in a fight */
-  let bars = null, want = null, wantAt = 0; const pc = () => Math.min(99, Math.round(100 * (0.75 * share() + 0.25 * (waiting() ? 0 : 1 - X.left / Math.max(1, X.all)))));
-  function bar() { const over = !waiting() && X.done; if (want && (over || performance.now() - wantAt > 12000 && !waiting())) { const f = want; want = null; if (bars) bars.className = ''; f(); } if (!bars) return; if (over) { bars.remove(); bars = null; return; } const n = Math.max(bars.at || 0, pc()); bars.at = n; if (bars.n !== n) { bars.n = n; bars.firstChild.style.transform = `scaleX(${n / 100})`; bars.lastChild.textContent = `${want ? 'Nearly there' : 'Waking the land'}: ${n}%`; bars.setAttribute('aria-valuenow', n); } }
+  let bars = null, want = null, wantAt = 0; const pc = () => Math.min(99, Math.round(100 * (0.3 * share() + 0.45 * herd.share() + 0.25 * (more() ? 0 : 1 - X.left / Math.max(1, X.all)))));
+  function bar() { const over = !more() && X.done; if (want && (over || performance.now() - wantAt > 12000 && !more())) { const f = want; want = null; if (bars) bars.className = ''; f(); } if (!bars) return; if (over) { bars.remove(); bars = null; return; } const n = Math.max(bars.at || 0, pc()); bars.at = n; if (bars.n !== n) { bars.n = n; bars.firstChild.style.transform = `scaleX(${n / 100})`; bars.lastChild.textContent = `${want ? 'Nearly there' : 'Waking the land'}: ${n}%`; bars.setAttribute('aria-valuenow', n); } }
   X.wanted = () => !!want;
-  X.show = () => { if (!waiting() && X.done) return; bars = document.createElement('div'); bars.id = 'ready'; bars.setAttribute('role', 'progressbar'); bars.setAttribute('aria-label', 'Getting the game ready'); bars.append(document.createElement('i'), document.createElement('span')); document.body.append(bars); bar(); };
+  X.show = () => { if (!more() && X.done) return; bars = document.createElement('div'); bars.id = 'ready'; bars.setAttribute('role', 'progressbar'); bars.setAttribute('aria-label', 'Getting the game ready'); bars.append(document.createElement('i'), document.createElement('span')); document.body.append(bars); bar(); };
   X.ready = fn => { if (!bars) work(); if (!waiting() && (X.done || !bars)) return fn(); want = fn; wantAt = performance.now(); if (bars) { bars.className = 'now'; bars.n = -1; } };
   X.cancel = () => { if (!want) return; want = null; if (bars) { bars.className = ''; bars.n = -1; } };
+  /* behind the loading screen: until everything in the new land was drawn once, or eight seconds have gone by. tell: how far it is, 0 to 1 */
+  X.settled = async tell => { X.scan(); const t0 = performance.now(), all = Math.max(1, X.left); while ((waiting() || !X.done) && performance.now() - t0 < 8000) { tell(waiting() ? 0 : Math.max(0, 1 - X.left / all)); await new Promise(r => setTimeout(r, 50)); } };
   X.finish = () => { if (waiting()) { work(); X.start(); } let n = 0; while (!X.done && n++ < 4000) X.tick(1000); };
   return X;
 }
