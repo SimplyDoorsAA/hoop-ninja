@@ -70,6 +70,7 @@ import { makeWarm } from './warm.js';
 import { soon, work } from './soon.js';
 import { simplerBody } from './coarse.js';
 import { whenReady } from './bodies.js';
+import { PHONE, spare } from './phone.js';
 import { SKINS } from './skins.js';
 import { makeFx } from './fx.js';
 import { makeScuff } from './scuff.js';
@@ -98,9 +99,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 let renderer;
-try { renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+try { renderer = new T.WebGLRenderer({ antialias: !PHONE, powerPreference: 'high-performance' }); }
 catch (e) { $('msg').textContent = 'This browser can’t show 3D, so the test can’t run here.'; throw e; }
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+spare(renderer); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
 const post = makePost(renderer); { const c = renderer.compile; renderer.compile = (...a) => { const was = renderer.getRenderTarget(); if (!was) renderer.setRenderTarget(post.target()); try { return c.apply(renderer, a); } finally { renderer.setRenderTarget(was); } }; }   /* things are always readied for the hidden picture they will be drawn into, or it would all have to be done twice */
 renderer.debug.checkShaderErrors = location.search.includes('still'); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.38;
 $('stage').appendChild(renderer.domElement);
