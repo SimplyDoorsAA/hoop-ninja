@@ -45,3 +45,11 @@ Original shapes, made with AssetFurnace (Apache License 2.0) and Pixal3D (MIT). 
 | `glb/threadwright.glb` | Threadwright | Four insect arms: the upper pair from the shoulders, bent forward at the elbow with a long claw; the lower pair from the waist at about y 0.09. All four stand clear of the body. No legs: the body is one wrapped cocoon that hangs or floats, so sway it along its length. The skull turns on the neck; mouth shut. The chest and hips were flattened on purpose into a plain cocoon: please keep them so. |
 | `glb/eel.glb` | Eel | Only the neck and head: the neck is cut off flat and open at the bottom (y -0.427), so keep that under the water or floor. Bend it with three or four joints along the S of the neck plus one for the head. The mouth is a real opening with teeth on both jaws, so the lower jaw can have a joint of its own at about the back corner of the mouth. The skin is glossy on purpose; raise the roughness if it glares in your light. The broken spears and hooks ride on the neck. |
 | `glb/tide.glb` | Tide | The biggest one. Crowned head and beard on the head joint; the beard lies on the breastplate, so turn the head only a little. Arms and big hands stand well clear. The rack of bones and hanging chains on the back goes with the chest. No legs: from the hips down it is torn cloth running into a base of dark water with drowned people, which should stay still on the floor while he leans from the hips. The ribs glow in the paint, a light behind them is yours to add. The thin edge of the water is flat: sink it slightly into the ground. |
+
+## Camp people and weapons
+
+People are about 30,000 triangles, weapons about 6,000. All stand upright with y up and look along +z; sizes are the sculptor's, not metres.
+
+| File | Who or what | Notes for fitting |
+|---|---|---|
+| `glb/brannoch.glb` | Brannoch | Smith. Arms hang a little away from the body, hands open. The braid hangs free in front of the apron: give it to the head or its own joint. The apron is a thin sheet in front of the legs. The sides of the beard were painted by hand. |
