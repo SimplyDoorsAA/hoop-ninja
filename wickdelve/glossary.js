@@ -43,7 +43,8 @@ export function makeGlossary(o) {
 
   /* ----- pictures: taken once from the real monsters, one at a time, so opening a page never stutters ----- */
   const shots = new Map(), queue = []; let busy = false;
-  const next = () => { const q = queue.shift(); if (!q) { busy = false; return; } if (q.c.isConnected) { try { q.ok = G.portrait(q.kind, q.c, q.elite, q.dark); } catch (_) { q.ok = false; } if (q.ok) q.c.classList.add('done'); else shots.delete(q.key); } else shots.delete(q.key); requestAnimationFrame(() => requestAnimationFrame(next)); };
+  /* a monster of another land is sent for, stands for its picture and is let go again (lend) */
+  const next = async () => { let q; while ((q = queue.shift()) && !q.c.isConnected) shots.delete(q.key); if (!q) { busy = false; return; } const back = G.lend ? await G.lend(q.kind) : null; if (q.c.isConnected) { try { q.ok = G.portrait(q.kind, q.c, q.elite, q.dark); } catch (_) { q.ok = false; } if (q.ok) q.c.classList.add('done'); else shots.delete(q.key); } else shots.delete(q.key); if (back) back(); requestAnimationFrame(() => requestAnimationFrame(next)); };
   const line = q => { queue.push(q); if (!busy) { busy = true; requestAnimationFrame(() => requestAnimationFrame(next)); } };
   const shot = (kind, elite, dark) => { const key = kind + (elite || '') + (dark ? '?' : ''); let c = shots.get(key); if (!c) { c = el('canvas', { width: 240, height: 240 }); shots.set(key, c); c.order = { kind, elite: elite ? TYPES[elite].hex : 0, dark, c, key }; line(c.order); } return c; };
   /* a kind has a new body: its pictures are taken again */
