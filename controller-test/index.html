@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Controller test</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #10161d; color: #eef2f5; font: 18px/1.45 system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+main { min-height: 100dvh; max-width: 900px; margin: auto; padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 16px; }
+main[hidden] { display: none; }
+h1 { font-size: 30px; line-height: 1.15; margin: 0; } p { margin: 0; } .soft { color: #a9b6c1; }
+button { font: 600 18px system-ui, -apple-system, sans-serif; min-height: 52px; padding: 10px 22px; border-radius: 10px; border: 1px solid #4b5c6b; background: #1d2832; color: inherit; touch-action: manipulation; }
+button.go { background: #7fd1b9; border-color: #7fd1b9; color: #0c1a17; }
+.live { border: 1px solid #33424f; border-radius: 10px; padding: 14px 16px; min-height: 76px; overflow-wrap: anywhere; }
+#ask { margin: auto 0; text-align: center; display: grid; gap: 18px; }
+#ask h1 { font-size: clamp(34px, 8vw, 60px); }
+#bar { height: 8px; border-radius: 4px; background: #26333e; overflow: hidden; } #bar i { display: block; height: 100%; width: 100%; background: #7fd1b9; transform-origin: left; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; } #ask .live { font-size: 22px; }
+#done { gap: 10px; }
+#list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; font-size: 13px; line-height: 1.3; }
+#list div { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid #26333e; min-width: 0; } #list b { flex: 0 0 40%; font-weight: 600; } #list span { min-width: 0; overflow-wrap: anywhere; } #list .none { color: #e0a17c; }
+#info { font-size: 13px; } #text { width: 100%; height: 110px; font: 13px ui-monospace, monospace; background: #0b1015; color: inherit; border: 1px solid #33424f; border-radius: 8px; -webkit-user-select: text; user-select: text; }
+</style>
+</head>
+<body>
+<main id="start">
+  <h1>Controller test</h1>
+  <p>First, press any button on the controller. What this device hears shows here:</p>
+  <div class="live" id="heard" role="status">Nothing heard yet</div>
+  <p class="soft">Still nothing? The controller isn't connected. Open Settings, then Bluetooth, on this device.</p>
+  <p>Then touch Start with your finger. The page names one control at a time. Use it, let go, and it moves on by itself. It takes two to four minutes.</p>
+  <div class="row"><button class="go" id="begin">Start</button></div>
+</main>
+<main id="run" hidden>
+  <div class="row" style="justify-content:space-between;align-items:center"><span class="soft" id="count"></span><button id="again">Redo the last one</button></div>
+  <div id="ask"><h1 id="what"></h1><p class="soft" id="how"></p><div class="live" id="now"></div><div id="bar"><i></i></div><p class="soft">Not there, or nothing happens? Just wait, and it moves on.</p></div>
+</main>
+<main id="done" hidden>
+  <h1>Finished</h1>
+  <p>Touch Copy result, then paste it into the chat with Claude.</p>
+  <div class="row"><button class="go" id="copy">Copy result</button><button id="restart">Start over</button></div>
+  <p id="said" role="status" class="soft"></p>
+  <textarea id="text" readonly hidden aria-label="The result as text"></textarea>
+  <p id="info" class="soft"></p>
+  <div id="list"></div>
+</main>
+<script>
+/* Shows what a controller sends to a web page: keys, mouse, scroll, or a real game controller. It stands alone: no game or saved game is touched.
+   It keeps its answers only in this tab (sessionStorage), so a button that leaves the page does not lose them. */
+const $ = id => document.getElementById(id);
+const PRESS = 'Press it once and let go', HOLD = 'Push it all the way, hold for one second, let go';
+const STEPS = [
+  ['A', PRESS], ['B', PRESS], ['X', PRESS], ['Y', PRESS],
+  ['D-pad up', PRESS], ['D-pad down', PRESS], ['D-pad left', PRESS], ['D-pad right', PRESS],
+  ['Left stick up', HOLD], ['Left stick down', HOLD], ['Left stick left', HOLD], ['Left stick right', HOLD],
+  ['Right stick up', HOLD], ['Right stick down', HOLD], ['Right stick left', HOLD], ['Right stick right', HOLD],
+  ['Left stick click', 'Press the stick straight down'], ['Right stick click', 'Press the stick straight down'],
+  ['L1', 'The upper button at the front left'], ['R1', 'The upper button at the front right'], ['L2', 'The left trigger, pulled all the way'], ['R2', 'The right trigger, pulled all the way'],
+  ['L4', 'Upper button on the back, left side'], ['L5', 'Lower button on the back, left side'], ['R4', 'Upper button on the back, right side'], ['R5', 'Lower button on the back, right side'],
+  ['Left small button', 'The small button left of the Steam button'], ['Right small button', 'The small button right of the Steam button'],
+  ['Left pad swipe', 'Slide your thumb across the left square pad'], ['Left pad click', 'Press the left square pad down'],
+  ['Right pad swipe', 'Slide your thumb across the right square pad'], ['Right pad click', 'Press the right square pad down'],
+  ['Stick and A', 'Hold the left stick up, press A twice, then let go'],
+  ['Stick and right pad', 'Hold the left stick up while you slide on the right pad'],
+];
+const WAIT = 7000, QUIET = 900, LONGEST = 7000, NOISE = 12, KEEP = 'controller-test';
+let mode = 'start', at = 0, res = [], t0 = 0, first = 0, last = 0, ev = null, padWas = [], padName = '', restAxes = null;
+const held = new Map();   /* what is down now, and since when */
+const fresh = () => ({ log: [], move: 0, dx: 0, dy: 0, moves: 0, wheelX: 0, wheelY: 0, wheels: 0, reps: 0, axes: {}, left: false });
+const touchUi = e => e.target.closest && e.target.closest('button,textarea') && e.pointerType !== 'mouse';
+const save = () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ mode, at, res, padName })); } catch (_) {} };
+
+function brief(e) {
+  const out = [...e.log.map(l => l.n + (l.ms == null ? ' (never let go)' : l.ms >= 400 ? ' held ' + (l.ms / 1000).toFixed(1) + 's' : ''))];
+  if (e.reps) out.push('key repeats x' + e.reps);
+  if (e.move >= NOISE) out.push('mouse moved ' + Math.round(e.dx) + ',' + Math.round(e.dy) + ' in ' + e.moves + ' steps');
+  if (e.wheels) out.push('scroll ' + Math.round(e.wheelX) + ',' + Math.round(e.wheelY) + ' in ' + e.wheels + ' steps');
+  for (const a in e.axes) out.push('pad axis ' + a + ' to ' + e.axes[a].toFixed(2));
+  if (e.left) out.push('left the page');
+  return out.join(' + ');
+}
+const live = () => { if (mode === 'start') $('heard').textContent = brief(ev) || 'Nothing heard yet'; else if (mode === 'run') $('now').textContent = brief(ev) || 'Waiting for the controller'; };
+function touchClock() { const n = performance.now(); if (!first) first = n; last = n; live(); }
+function down(name) { if (held.has(name)) return; const l = { n: name, ms: null, at: performance.now() }; if (mode === 'start' && ev.log.length > 5) ev.log.shift(); ev.log.push(l); held.set(name, l); touchClock(); }
+function up(name) { const l = held.get(name); if (!l) return; held.delete(name); l.ms = Math.round(performance.now() - l.at); touchClock(); }
+
+/* keys: name the character and the physical key, because a game may read either */
+const keyName = e => 'key ' + (e.key === ' ' ? 'Space' : e.key) + (e.code && e.code !== e.key && e.code !== 'Key' + e.key.toUpperCase() ? ' [' + e.code + ']' : '');
+const byCode = new Map();
+addEventListener('keydown', e => { if (mode === 'done') return; e.preventDefault(); e.stopPropagation(); if (e.repeat) { ev.reps++; touchClock(); return; } const n = keyName(e); byCode.set(e.code || e.key, n); down(n); }, { capture: true });
+addEventListener('keyup', e => { if (mode === 'done') return; e.preventDefault(); const c = e.code || e.key; up(byCode.get(c) || keyName(e)); byCode.delete(c); }, { capture: true });
+
+const BTN = ['mouse left click', 'mouse middle click', 'mouse right click', 'mouse back button', 'mouse forward button'];
+addEventListener('mousedown', e => { if (mode !== 'done') e.preventDefault(); }, { capture: true, passive: false });
+const lastButtons = { b: 0 }, BIT = [1, 4, 2, 8, 16];
+function buttons(e) { if (e.pointerType !== 'mouse') return; for (let i = 0; i < 5; i++) { const now = e.buttons & BIT[i], was = lastButtons.b & BIT[i]; if (now && !was) down(BTN[i]); if (!now && was) up(BTN[i]); } lastButtons.b = e.buttons; }
+let px = null;
+addEventListener('pointerdown', e => { if (mode === 'done' || touchUi(e)) return; if (e.pointerType === 'mouse') buttons(e); else down(e.pointerType + ' on the screen'); }, true);
+addEventListener('pointermove', e => {
+  if (mode === 'done') return; if (e.pointerType === 'mouse') buttons(e);
+  const x = e.screenX, y = e.screenY; if (px && px.t === e.pointerType) { const dx = x - px.x, dy = y - px.y; if (dx || dy) { const was = ev.move; ev.dx += dx; ev.dy += dy; ev.move += Math.hypot(dx, dy); ev.moves++; if (ev.move >= NOISE && (was < NOISE || Math.hypot(dx, dy) > 1)) touchClock(); } }
+  px = { x, y, t: e.pointerType };
+}, true);
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerType === 'mouse') { if (mode !== 'done') buttons(e); } else { px = null; up(e.pointerType + ' on the screen'); } }, true);
+addEventListener('wheel', e => { if (mode === 'done') return; e.preventDefault(); ev.wheelX += e.deltaX; ev.wheelY += e.deltaY; ev.wheels++; touchClock(); }, { passive: false, capture: true });
+addEventListener('contextmenu', e => { if (mode !== 'done') e.preventDefault(); });
+/* the controller's own mouse must not press this page's buttons while it is being tested; a finger can, and so can a mouse on the first and last screens */
+addEventListener('click', e => { if (mode === 'run' && (e.pointerType === 'mouse' || e.detail === 0)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'run') { ev.left = true; letGo(); touchClock(); } });
+function letGo() { for (const n of [...held.keys()]) up(n); byCode.clear(); lastButtons.b = 0; }
+
+function readPad() {   /* the good case: the device sees a real game controller */
+  let p = null; try { p = navigator.getGamepads && [...navigator.getGamepads()].find(g => g && g.connected); } catch (_) {}
+  if (!p) { padWas = []; restAxes = null; return; }
+  if (!padName) { padName = p.id + ' (' + (p.mapping || 'no mapping') + ')'; save(); }
+  if (!restAxes) restAxes = [...p.axes];
+  p.buttons.forEach((b, i) => { if (b.pressed && !padWas[i]) down('pad button ' + i); if (!b.pressed && padWas[i]) up('pad button ' + i); padWas[i] = b.pressed; });
+  p.axes.forEach((v, i) => { if (Math.abs(v - restAxes[i]) > 0.35) { if (Math.abs(v) > Math.abs(ev.axes[i] || 0)) ev.axes[i] = v; touchClock(); } });
+}
+
+function show(m) { mode = m; for (const id of ['start', 'run', 'done']) $(id).hidden = id !== m; scrollTo(0, 0); }
+function ask() {
+  letGo(); show('run'); ev = fresh(); t0 = performance.now(); first = last = 0;
+  $('what').textContent = STEPS[at][0]; $('how').textContent = STEPS[at][1]; $('count').textContent = (at + 1) + ' of ' + STEPS.length; $('again').hidden = at === 0; live(); save();
+}
+function finish() {
+  show('done'); save(); $('list').textContent = '';
+  STEPS.forEach((s, i) => { const d = document.createElement('div'), b = document.createElement('b'), t = document.createElement('span'); b.textContent = s[0]; t.textContent = res[i] || 'nothing'; if (!res[i]) t.className = 'none'; d.append(b, t); $('list').append(d); });
+  $('info').textContent = facts(); $('text').value = report(); $('text').hidden = true; $('said').textContent = '';
+}
+const facts = () => 'Seen as a game controller: ' + (padName || 'no') + ' · Mouse can be captured: ' + ('requestPointerLock' in document.documentElement ? 'yes' : 'no') + ' · Screen ' + innerWidth + ' x ' + innerHeight + ', touch points ' + navigator.maxTouchPoints + ' · ' + navigator.userAgent;
+const report = () => ['CONTROLLER TEST', facts(), ...STEPS.map((s, i) => s[0] + ': ' + (res[i] || 'nothing'))].join('\n');
+
+function tick() {
+  requestAnimationFrame(tick); readPad(); if (mode !== 'run') return; const n = performance.now();
+  $('bar').firstElementChild.style.transform = 'scaleX(' + (first ? 1 : Math.max(0, 1 - (n - t0) / WAIT)) + ')';
+  const over = first ? (!held.size && n - last > QUIET) || n - first > LONGEST : n - t0 > WAIT;
+  if (!over || document.hidden) return;
+  res[at] = brief(ev); at++; if (at >= STEPS.length) finish(); else ask();
+}
+$('begin').addEventListener('click', () => { at = 0; res = []; ask(); });
+$('restart').addEventListener('click', () => { at = 0; res = []; padName = ''; letGo(); ev = fresh(); show('start'); live(); save(); });
+$('again').addEventListener('click', () => { if (at) at--; ask(); });
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(report()); $('said').textContent = 'Copied. Now paste it into the chat.'; }
+  catch (_) { const t = $('text'); t.hidden = false; t.focus(); t.select(); $('said').textContent = 'Copying was blocked. A screenshot of this page works too.'; }
+});
+ev = fresh();
+try { const k = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (k && k.mode === 'run' && k.at < STEPS.length) { at = k.at; res = k.res; padName = k.padName; res[at] = 'left the page'; at++; if (at >= STEPS.length) finish(); else ask(); } else if (k && k.mode === 'done') { res = k.res; padName = k.padName; finish(); } } catch (_) {}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

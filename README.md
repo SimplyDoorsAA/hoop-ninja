@@ -26,6 +26,7 @@ An iPad keeps a Home Screen icon's picture and name from the day it was added. A
 All three games and the main page play with a game controller, menus included. Hoop Ninja: `tools/pad_edits.py`. Lanternfall: `menuPadTick` and `readPad` in `lanternfall.js`. Wickdelve: `gamepad.js`.
 Checked with a pretend controller in Chrome: `PW_DIR=folder/ node tests/padgames.mjs` (Hoop Ninja, Lanternfall) and `tests/padhome.mjs` (main page).
 Not possible from a controller (browser rules): typing a save code, picking a backup file, copying to the clipboard.
+`controller-test/` shows what a controller sends to a web page, for ones that act as a keyboard and mouse (the 2026 Steam Controller). No game links to it and `sw.js` leaves it out. Test: `node tests/controllertest.mjs`.
 
 ## Tests
 `sh tests/run-all.sh`. The browser tests (`tests/webkit/e2e.py`) use WebKitGTK, the same engine family as iPad Safari.
