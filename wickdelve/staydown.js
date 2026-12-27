@@ -81,7 +81,7 @@ const BY = Object.fromEntries(BEATS.map(b => [b.id, b])), GUARDS = ['mire', 'war
 /* ----- what the save keeps: which pages were read, how often the hero got up again, and whether the opening was seen ----- */
 export function cleanStory(save) {
   const src = save.story && typeof save.story === 'object' && !Array.isArray(save.story) ? save.story : null, num = v => (Number.isFinite(v) ? Math.max(0, Math.min(1e6, Math.floor(v))) : 0), top = Math.floor((save.gate - 1) / 5);
-  if (src) { save.story = { open: src.open === true, new: src.new === true, falls: num(src.falls), read: Array.isArray(src.read) ? BEATS.filter(b => src.read.includes(b.id)).map(b => b.id) : [] }; return; }
+  if (src) { save.story = { open: src.open === true, new: src.new === true, falls: num(src.falls), ...(src.iced === true ? { iced: true } : {}), read: Array.isArray(src.read) ? BEATS.filter(b => src.read.includes(b.id)).map(b => b.id) : [] }; return; }
   /* a hero from before there was a story: what lies behind them can be read at the camp, and it is offered once */
   const old = save.best > 0 || save.kills > 0 || save.level > 1;
   save.story = { open: old, new: old, falls: 0, read: old ? BEATS.filter(b => b.band < top || GUARDS.includes(b.at) && save.beaten[b.at] > 0).map(b => b.id) : [] };
