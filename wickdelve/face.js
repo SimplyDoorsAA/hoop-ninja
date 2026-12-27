@@ -1,10 +1,10 @@
 /* The two fighters' faces: they blink, wince when a blow lands, look strained when life is low, and shut their eyes when they fall.
    Nothing is loaded for it. The lids, the bared teeth and the lines are drawn over the painted skin where it already is, and brows, cheeks and lips are pushed a few millimetres.
    All places are in metres on the standing body, x to the fighter's left, as the painted face has them. */
-/* eyes: [x, y, half its width, how far it opens up, and down]; lid, lash: colours; nose: where it starts, its tip and the lip below, and how far the tip comes down; brow, cheek: y; mouth: [x, y, half its width] */
+/* eyes: [x, y, half its width, how far it opens up, and down]; fold: how far down the lid meets the lower one; lid, lash: colours; nose: where it starts, its tip and the lip below, and how far the tip comes down; brow, cheek: y; mouth: [x, y, half its width] */
 const FACES = [
-  { eyes: [[-0.0375, 1.6965, 0.0135, 0.0052, 0.0052], [0.0375, 1.6965, 0.0135, 0.0052, 0.0052]], lid: [0.054, 0.018, 0.011], lash: [0.006, 0.003, 0.002], nose: [1.702, 1.669, 1.640, 0.014], brow: 1.708, cheek: 1.672, mouth: [0.002, 1.6165, 0.024], from: 1.58 },
-  { eyes: [[-0.0325, 1.651, 0.0125, 0.0055, 0.0068], [0.0365, 1.651, 0.0125, 0.0055, 0.0068]], lid: [0.022, 0.016, 0.014], lash: [0.002, 0.002, 0.002], nose: null, brow: 1.668, cheek: 1.625, mouth: [0.003, 1.5825, 0.022], from: 1.545 },
+  { eyes: [[-0.0375, 1.6965, 0.0135, 0.0052, 0.0052], [0.0375, 1.6965, 0.0135, 0.0052, 0.0052]], fold: 0.62, lid: [0.082, 0.031, 0.019], lash: [0.006, 0.003, 0.002], nose: [1.702, 1.669, 1.640, 0.014], brow: 1.708, cheek: 1.672, mouth: [0.002, 1.6165, 0.024], from: 1.58 },
+  { eyes: [[-0.0325, 1.651, 0.0125, 0.0055, 0.0068], [0.0365, 1.651, 0.0125, 0.0055, 0.0068]], fold: 0.8, lid: [0.026, 0.019, 0.017], lash: [0.002, 0.002, 0.002], nose: null, brow: 1.668, cheek: 1.625, mouth: [0.003, 1.5825, 0.022], from: 1.545 },
 ];
 const f = v => v.toFixed(5), v3 = a => `vec3(${a.map(f).join()})`;
 export const faceValues = () => ({ uShut: { value: 0 }, uPain: { value: 0 } });
@@ -20,8 +20,8 @@ export function faceShader(s, who, u, scale) {
     o += near3(q, vec3(${f(mw)}, ${f(my)}, 0.10), 0.014) * vec3(0.0035 * e, 0.0010, 0.0);
     o.y += near3(q, vec3(0.0, ${f(my + 0.007)}, 0.114), 0.013) * 0.0025 - near3(q, vec3(0.0, ${f(my - 0.012)}, 0.112), 0.018) * 0.0055;
     transformed += o * uPain / SCALE; } }`.replace(/SCALE/g, f(scale)));
-  const eye = ([x, y, w, up, dn]) => `{ vec2 q = vHp.xy - vec2(${f(x)}, ${f(y)}); float a = q.x / ${f(w)}, b = 1.0 - a * a; if (b > 0.0) { float h = q.y, top = ${f(up)} * b, low = -${f(dn)} * b, sh = clamp(uShut, 0.0, 1.0), edge = mix(top, low * 0.8, sh), w = max(fwidth(h), 0.0003);
-      float k = smoothstep(edge - w, edge + w, h) * smoothstep(top + 0.0010, top - 0.0030, h) * smoothstep(0.0, 0.45, b) * smoothstep(0.0, 0.12, sh); float r = (h - edge) / 0.0075; vec3 c = ${v3(F.lid)} * (0.7 + 0.6 * smoothstep(0.0, 0.55, r) - 0.45 * smoothstep(0.55, 1.2, r)) * (0.55 + 0.45 * b); c = mix(${v3(F.lash)}, c, smoothstep(0.0004, 0.0017, h - edge));
+  const eye = ([x, y, w, up, dn]) => `{ vec2 q = vHp.xy - vec2(${f(x)}, ${f(y)}); float a = q.x / ${f(w)}, b = 1.0 - a * a; if (b > 0.0) { float h = q.y, top = ${f(up)} * b, low = -${f(dn)} * b, sh = clamp(uShut, 0.0, 1.0), edge = mix(top, low * ${f(F.fold)}, sh), w = max(fwidth(h), 0.0003);
+      float k = smoothstep(edge - w, edge + w, h) * smoothstep(top + 0.0008, top - 0.0042, h) * smoothstep(0.0, 0.6, b) * smoothstep(0.0, 0.12, sh); float r = (h - edge) / 0.0075; vec3 c = ${v3(F.lid)} * (0.75 + 0.6 * smoothstep(0.0, 0.5, r) - 0.65 * smoothstep(0.5, 1.15, r)) * (0.45 + 0.55 * b); c = mix(${v3(F.lash)}, c, smoothstep(0.0004, 0.0017, h - edge));
       faceC = mix(faceC, c, k); faceK = max(faceK, k); } }`;
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShut, uPain; vec3 faceC = vec3(0.0); float faceK = 0.0;').replace('#include <map_fragment>', `#include <map_fragment>
   if (vHp.y > ${f(F.from)} && vHp.z > 0.06 && uShut + uPain > 0.0) {

@@ -43,7 +43,7 @@ ${old}
 #endif`; } }
 
 export function makeFar(renderer, scene, moon, root) {
-  const X = { on: true, tris: 0, times: 0 }, to = new T.WebGLRenderTarget(SIZE, SIZE, { format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }); to.depthTexture = deep;
+  const X = { on: true, tris: 0, times: 0 }, to = new T.WebGLRenderTarget(SIZE, SIZE, { format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }); to.depthTexture = deep; renderer.initRenderTarget(to);   /* it must be on the chip before the first thing is drawn that asks for it */
   const eye = new T.OrthographicCamera(-HALF, HALF, HALF, -HALF, 1, DEEP), S = new T.Scene(), plain = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide }), sets = new Map(); S.matrixAutoUpdate = false;
   const V = new T.Vector3(), A = new T.Vector3(), B = new T.Vector3(), UP = new T.Vector3(0, 1, 0), N = new T.Matrix4(), F = new T.Matrix4(), half = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   let ax = 1e9, az = 1e9, seen = '', drawn = false;
