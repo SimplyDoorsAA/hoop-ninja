@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.51.3', HASH = 'c621de0e89';
+const RELEASE = '1.52.0', HASH = 'c946287850';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -131,6 +131,7 @@ const FILES = {
  "wickdelve/eelboss.js": "e860aad513f3",
  "wickdelve/elements.js": "ebe1af5b47a7",
  "wickdelve/elites.js": "a21e716f74a4",
+ "wickdelve/face.js": "8d0ddae1b447",
  "wickdelve/feats.js": "ea43c3a9897c",
  "wickdelve/finds.js": "4010c1f9e582",
  "wickdelve/flora.js": "d324703c8e4f",
@@ -139,7 +140,7 @@ const FILES = {
  "wickdelve/fx.js": "d84b88e4b6f4",
  "wickdelve/gamepad.js": "502b8e31c65c",
  "wickdelve/gearkit.js": "fc031a19dcb1",
- "wickdelve/gearlook.js": "eb7cd1575b4a",
+ "wickdelve/gearlook.js": "c0fb15414801",
  "wickdelve/gearsorrel.js": "22ce87cdbe11",
  "wickdelve/gearwren.js": "6be8706be58f",
  "wickdelve/gemfight.js": "427ed03f62a4",
@@ -157,14 +158,14 @@ const FILES = {
  "wickdelve/groundfx.js": "fda20a092507",
  "wickdelve/guardian.js": "7a17cd96da03",
  "wickdelve/hero.js": "314bc49ccf40",
- "wickdelve/hero3d.js": "d81394532b4d",
- "wickdelve/heroes.js": "c5256de3a620",
+ "wickdelve/hero3d.js": "8dd49f3bba87",
+ "wickdelve/heroes.js": "b6660bf8e9b1",
  "wickdelve/holdplans.js": "8b17374ac5a0",
  "wickdelve/holds.js": "3c87d65aebc3",
  "wickdelve/hud.js": "b31275ae8125",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "f41ee12086e0",
+ "wickdelve/index.html": "0f369f0c4d55",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "d7e7dd94d169",
  "wickdelve/landmarks.js": "91f25dc882c6",
