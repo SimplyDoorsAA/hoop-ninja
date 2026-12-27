@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.53.0', HASH = '1bcd8b3c98';
+const RELEASE = '1.54.0', HASH = 'e0c6a0f4be';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -132,9 +132,10 @@ const FILES = {
  "wickdelve/elements.js": "ebe1af5b47a7",
  "wickdelve/elites.js": "a21e716f74a4",
  "wickdelve/face.js": "14fe24909301",
+ "wickdelve/farshade.js": "306f7db397b1",
  "wickdelve/feats.js": "ea43c3a9897c",
  "wickdelve/finds.js": "4010c1f9e582",
- "wickdelve/flora.js": "d324703c8e4f",
+ "wickdelve/flora.js": "1e5624d2bfdd",
  "wickdelve/folk.js": "0b9cf2b6c6e2",
  "wickdelve/forge.js": "dfb4fc7dc598",
  "wickdelve/fx.js": "00a08091007f",
@@ -154,7 +155,7 @@ const FILES = {
  "wickdelve/grave-moth/colour.webp": "9365dacf9ae8",
  "wickdelve/grave-moth/normal.webp": "516440fa1095",
  "wickdelve/grave-moth/rough.webp": "490d2e059c1e",
- "wickdelve/ground.js": "6f6623a7b593",
+ "wickdelve/ground.js": "5c238fb2ebab",
  "wickdelve/groundfx.js": "fda20a092507",
  "wickdelve/guardian.js": "7a17cd96da03",
  "wickdelve/herd.js": "373eea37e089",
@@ -166,11 +167,11 @@ const FILES = {
  "wickdelve/hud.js": "b31275ae8125",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "ba5d89c5fc34",
+ "wickdelve/index.html": "3d77d2c758e6",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "d7e7dd94d169",
- "wickdelve/landmarks.js": "1a4311ea1e13",
- "wickdelve/light.js": "0e0618c150d0",
+ "wickdelve/landmarks.js": "acdd6b818952",
+ "wickdelve/light.js": "c65f27cf152e",
  "wickdelve/manifest.webmanifest": "e49792057d8a",
  "wickdelve/marks.js": "66db4d42224d",
  "wickdelve/mire-skin.js": "448ae3c5385b",
@@ -284,7 +285,7 @@ const FILES = {
  "wickdelve/wardenboss.js": "bdcc9831c3fc",
  "wickdelve/warm.js": "40a5a949db8b",
  "wickdelve/weather.js": "fd41606ce7dd",
- "wickdelve/wilds.js": "083180bf514c",
+ "wickdelve/wilds.js": "39be424b69f0",
  "wickdelve/wren-skin.js": "07886eb0e108",
  "wickdelve/wren.js": "b8c50442cd26",
  "wickdelve/wren3d/CREDITS.txt": "33de6457d0fc",

@@ -1,6 +1,7 @@
 /* The light of the open land. One low, strong light (moon, dusk or fire in the sky) comes in from the side in every land: it throws the shadows of the hero, his foes and whatever stands near him,
    and all painted shadows, the far hills and the rims of the trees reckon with the same direction. Near lamps are held back by themselves (LAMPCAP), so that the great light keeps its full contrast. */
 import * as T from './three.module.min.js';
+import { PHONE } from './phone.js';
 /* az: degrees clockwise from north; el: degrees above the ground; k: its strength; amb: what fills the shade; dark: how black painted shade gets */
 export const SUN = [
   { az: -66, el: 30, k: 2.0, amb: 0.88 },
@@ -23,6 +24,7 @@ export const fall = k => { const s = SUN[k], a = s.az * Math.PI / 180, l = Math.
 ` + mark); }
 /* one map of real shadows, laid close round the hero and moved with him in whole steps, so that its edges do not crawl */
 const V = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
-export function castMoon(moon, scene) { const S = moon.shadow; moon.castShadow = true; S.mapSize.set(1536, 1536); S.bias = -0.0012; S.normalBias = 0.035; S.radius = 2.4; const c = S.camera; c.left = -13; c.right = 13; c.top = 13; c.bottom = -13; c.near = 1; c.far = 96; c.updateProjectionMatrix(); scene.add(moon.target); }
-export function followMoon(moon, k, x, z, fx = 0, fz = 0) { toSun(k, V); X.crossVectors(UP, V).normalize(); Y.crossVectors(V, X); const s = 26 / 1536 * 4, px = x + fx * 5, pz = z + fz * 5, a = Math.round((px * X.x + pz * X.z) / s) * s, b = Math.round((px * Y.x + pz * Y.z) / s) * s, d = -(a * X.y + b * Y.y) / V.y;
+const NEAR = PHONE ? 1280 : 1536;   /* the sharp shadows close by; a phone's are a little smaller, which more than pays for the wide map in farshade.js */
+export function castMoon(moon, scene) { const S = moon.shadow; moon.castShadow = true; S.mapSize.set(NEAR, NEAR); S.bias = -0.0012; S.normalBias = 0.035; S.radius = 2.4; const c = S.camera; c.left = -13; c.right = 13; c.top = 13; c.bottom = -13; c.near = 1; c.far = 96; c.updateProjectionMatrix(); scene.add(moon.target); }
+export function followMoon(moon, k, x, z, fx = 0, fz = 0) { toSun(k, V); X.crossVectors(UP, V).normalize(); Y.crossVectors(V, X); const s = 26 / NEAR * 4, px = x + fx * 5, pz = z + fz * 5, a = Math.round((px * X.x + pz * X.z) / s) * s, b = Math.round((px * Y.x + pz * Y.z) / s) * s, d = -(a * X.y + b * Y.y) / V.y;
   const T0 = moon.target.position.copy(X).multiplyScalar(a).addScaledVector(Y, b).addScaledVector(V, d); moon.position.copy(T0).addScaledVector(V, 48); moon.target.updateMatrixWorld(); }
