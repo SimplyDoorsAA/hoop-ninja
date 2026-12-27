@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.51.2', HASH = '87e0388678';
+const RELEASE = '1.51.3', HASH = 'c621de0e89';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -188,7 +188,7 @@ const FILES = {
  "wickdelve/oddafig.js": "ed3ecd792767",
  "wickdelve/packs.js": "005549925053",
  "wickdelve/pad.js": "172e97b19222",
- "wickdelve/phone.js": "d19d15540c5c",
+ "wickdelve/phone.js": "756e2f492134",
  "wickdelve/photo.js": "92877d72dfff",
  "wickdelve/pilgrim-skin.js": "63426b2defe5",
  "wickdelve/pilgrim.js": "934d0dcbfa0a",
