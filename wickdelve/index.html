@@ -125,7 +125,7 @@ function flame(parent, s) { const g = new T.Group(); parent.add(g); for (const [
 const braziers = [[-9.3, -6.3], [9.3, -6.3], [-9.3, 6.3], [9.3, 6.3]].map(([x, z]) => { const g = new T.Group(); g.position.set(x, 2.75, z); scene.add(g); const f = flame(g, 1.7); f.visible = false; return { x, z, r: 0.6, f, lit: false, t: 0 }; });   /* a lit one burns on top of its stone while the ring is closed */
 
 castMoon(moon, scene);   /* the moon throws the shadows now, not the lamp: light.js */
-const maps = makeWilds(T, scene); maps.relief = relief; maps.lights({ scene, moon, ambient, cam, post });   /* open country instead of dungeon floors */
+const maps = makeWilds(T, scene); maps.relief = relief; maps.lights({ scene, moon, ambient, cam, post, renderer });   /* open country instead of dungeon floors */
 /* ---------- the hero (faces +z) ---------- */
 const hero = new T.Group(); hero.rotation.order = 'YXZ'; scene.add(hero);
 const K = makeHero(); hero.add(K.rig); const heroes = makeHeroes(K, hero, scene);
