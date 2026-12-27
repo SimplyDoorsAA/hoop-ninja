@@ -60,3 +60,4 @@ People are about 30,000 triangles, weapons about 6,000. All stand upright with y
 | `glb/sorrel-sword.glb` | Sorrel's sword | Point up, sharp edge towards -x, thin along z. Hold it at about y -0.31 (red grip from -0.23 to -0.38). |
 | `glb/sorrel-axe.glb` | Sorrel's axe | Head up, blade towards -x (Wren's points to +x), thin along z. The flame is a real hole in the blade. Hold it at about y -0.22 (red wrap from -0.08 to -0.36). |
 | `glb/wren-rod.glb` | Wren's rod | Lantern up. The cage is open and the amber crystal sits inside it at about y 0.32: a good place for a glow. Hold it at about y -0.12 (leather wrap from -0.01 to -0.22). |
+| `glb/sorrel-rod.glb` | Sorrel's rod | Crystal up, held in open claws at about y 0.37: a good place for a glow. Hold it at about y -0.04 (red wrap from 0.05 to -0.12). |
