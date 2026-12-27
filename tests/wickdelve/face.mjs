@@ -1,0 +1,15 @@
+// The heroes' faces: they blink now and then, wince when hurt, strain when life is low, and shut their eyes when they fall.  Plain node:  node tests/wickdelve/face.mjs
+import fs from 'fs'; import os from 'os'; import path from 'path';
+const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wd-face-')); fs.copyFileSync(path.join(REPO, 'wickdelve/face.js'), path.join(tmp, 'face.mjs'));
+const { makeFace, faceValues, faceShader } = await import(path.join(tmp, 'face.mjs')); let bad = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x))); if (!c) bad++; };
+const u = faceValues(), F = makeFace(u), run = (s, m, f) => { for (let i = 0; i < s * 60; i++) { F.step(1 / 60, m); f && f(); } };
+let n = 0, was = 0, shut = 0; run(120, {}, () => { const s = u.uShut.value; if (s > 0.8 && was <= 0.8) n++; if (s > 0.5) shut++; was = s; }); ok('blinks 10 to 40 times a minute', n >= 20 && n <= 80, n); ok('eyes are open nearly always', shut / 7200 < 0.1, shut); ok('no pain when nothing hurts', u.uPain.value === 0);
+run(0.15, { hurt: 0.3 }); ok('a blow shows at once', u.uPain.value > 0.9 && u.uShut.value > 0.8, [u.uPain.value, u.uShut.value]); run(2.5, {}); ok('and passes', u.uPain.value === 0, u.uPain.value);
+run(1, { low: true }); ok('low life strains the face, eyes still open', u.uPain.value > 0.15 && u.uPain.value < 0.3, u.uPain.value); run(3, { down: 2 }); ok('the fallen shut their eyes', u.uShut.value > 0.95 && u.uPain.value < 0.05, [u.uShut.value, u.uPain.value]);
+{ const a = u.uShut.value, back = F.rest(); ok('open eyes for a portrait', u.uShut.value === 0 && u.uPain.value === 0); back(); ok('and back again', u.uShut.value === a); } run(2, {}); let open = 1; run(1, {}, () => { open = Math.min(open, u.uShut.value); }); ok('up again, eyes open', open < 0.05, open);
+{ const a = u.uShut.value; for (let i = 0; i < 600; i++) F.step(0, {}); ok('while time stands still, so does the face', u.uShut.value === a); }
+/* the shader pieces it hooks into must still be there in three.js */
+const three = fs.readFileSync(path.join(REPO, 'wickdelve/three.module.min.js'), 'utf8') + (fs.existsSync(path.join(REPO, 'wickdelve/three.core.min.js')) ? fs.readFileSync(path.join(REPO, 'wickdelve/three.core.min.js'), 'utf8') : ''), hooks = ['common', 'begin_vertex', 'map_fragment', 'emissivemap_fragment'];
+for (const h of hooks) ok('three.js still has ' + h, three.includes(`#include <${h}>`));
+for (const who of [0, 1]) { const s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>\n#include <emissivemap_fragment>' }; faceShader(s, who, u, 1.8); ok('hero ' + who + ': every number is written whole', !/undefined|NaN|SCALE|\$\{/.test(s.vertexShader + s.fragmentShader) && s.fragmentShader.includes('faceK') && !s.fragmentShader.includes('<emissivemap_fragment>') && s.uniforms.uPain === u.uPain); }
+fs.rmSync(tmp, { recursive: true, force: true }); console.log(bad ? `${bad} failed` : 'All good'); process.exit(bad ? 1 : 0);
