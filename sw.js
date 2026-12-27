@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.58.0', HASH = 'cfbbb22539';
+const RELEASE = '1.58.0', HASH = '98ee9d8f64';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -136,7 +136,7 @@ const FILES = {
  "wickdelve/burrower/normal.webp": "e6be3ed87123",
  "wickdelve/burrower/rough.webp": "2aaa29889558",
  "wickdelve/camera.js": "f43d51323f11",
- "wickdelve/camp.js": "a8df90238c41",
+ "wickdelve/camp.js": "259a814270c4",
  "wickdelve/campfolk.js": "746203ee8c76",
  "wickdelve/campset.js": "624149726657",
  "wickdelve/chests.js": "c44f5a87e4fa",
@@ -208,7 +208,7 @@ const FILES = {
  "wickdelve/hud.js": "b31275ae8125",
  "wickdelve/icon-192.png": "885107db2811",
  "wickdelve/icon-512.png": "94a6776d3aeb",
- "wickdelve/index.html": "1fdb62fc87f7",
+ "wickdelve/index.html": "7c2b16f0b131",
  "wickdelve/items.js": "d847cb03b0cd",
  "wickdelve/land.js": "d7e7dd94d169",
  "wickdelve/landmarks.js": "acdd6b818952",
@@ -268,7 +268,7 @@ const FILES = {
  "wickdelve/rot-ghoul/colour.webp": "ba30108899ef",
  "wickdelve/rot-ghoul/normal.webp": "2179594b4cd2",
  "wickdelve/rot-ghoul/rough.webp": "c13f2b4eb7b5",
- "wickdelve/run.js": "e9b52ea982bd",
+ "wickdelve/run.js": "98cd92d6ed4d",
  "wickdelve/scuff.js": "9501fdbc6d42",
  "wickdelve/sculpt.js": "bb200ea88a01",
  "wickdelve/setfight.js": "839a710fe435",
@@ -299,7 +299,7 @@ const FILES = {
  "wickdelve/sporemaw/rough.webp": "ba497c7f6c69",
  "wickdelve/stalker-skin.js": "1bfe7bdfb062",
  "wickdelve/stalker.js": "e706df7fb992",
- "wickdelve/staydown.js": "9f6cf4f6e895",
+ "wickdelve/staydown.js": "893e857bd3b2",
  "wickdelve/stories.js": "e0f71091f1f7",
  "wickdelve/surfaces.js": "eedea21e8c80",
  "wickdelve/tails.js": "57fc26b48c4e",

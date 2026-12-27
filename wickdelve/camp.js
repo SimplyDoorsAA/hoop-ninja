@@ -84,7 +84,7 @@ export function makeCamp(g) {
   /* ----- a bonfire: light it once, then rest there whenever you like ----- */
   const atFire = () => { const l = land(), f = l.fire(); if (!f) return; if (!f.lit) l.kindle(f); P.face = Math.atan2(f.x - P.x, f.z - P.z); l.rest(f); sfx('heal'); C.tales(f, () => C.fireScreen(f)); };
   /* the pages of the story that wait at this fire, one card each, and then the fire itself */
-  C.tales = (f, then) => { const b = R.guest ? null : due(S(), land().band, f.k)[0]; if (!b) { keep(); then(); return; } show(b.title, linesOf(b, S().hero), [[btn('Go on', '', () => { read(S(), b.id); keep(); sfx('pick'); C.tales(f, then); }, 'main')]]); };
+  C.tales = (f, then) => { const b = R.guest ? null : due(S(), land().band, f.k)[0]; if (!b) { keep(); then(); return; } g.page(b.title, linesOf(b, S().hero), [[btn('Go on', '', () => { read(S(), b.id); keep(); sfx('pick'); C.tales(f, then); }, 'main')]]); };
   C.fireScreen = f => { const l = land(), n = l.gifts(), back = () => C.fireScreen(f), gems = g.gems && g.gems(), have = g.blessings(), news = R.news || []; R.news = null;
     show(f.name, [...news, 'You rest. Your wounds close, your flask is full, and the dead get up again.', ...(have ? [`Blessings: ${have}.`] : [])], [
       ...(n ? [[btn(n > 1 ? `Choose a blessing (${n})` : 'Choose a blessing', 'earned out in the country', () => g.bless(back), 'main')]] : []),
