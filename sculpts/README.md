@@ -53,3 +53,4 @@ People are about 30,000 triangles, weapons about 6,000. All stand upright with y
 | File | Who or what | Notes for fitting |
 |---|---|---|
 | `glb/brannoch.glb` | Brannoch | Smith. Arms hang a little away from the body, hands open. The braid hangs free in front of the apron: give it to the head or its own joint. The apron is a thin sheet in front of the legs. The sides of the beard were painted by hand. |
+| `glb/odda.glb` | Odda | Healer. The robe is hollow and open at the hem, with shoes and short legs inside. Long hair lies on the shoulders in front: share it between head and chest. The shawl fringe, the rope end and the charms hang free. The eyes are pale on purpose (she is blind). |
