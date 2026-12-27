@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.53.0', HASH = '7718f4fd69';
+const RELEASE = '1.53.0', HASH = '7e6e06607d';
 const FILES = {
  "apple-touch-icon.png": "f3f043dde26a",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -35,7 +35,7 @@ const FILES = {
  "wickdelve/arms/sorrel-axe/colour.webp": "c7bafdecf8a4",
  "wickdelve/arms/sorrel-axe/normal.webp": "4791a7c4ea9b",
  "wickdelve/arms/sorrel-axe/rough.webp": "932bc0e6912b",
- "wickdelve/arms/sorrel-axe/shape.bin": "a40425041505",
+ "wickdelve/arms/sorrel-axe/shape.bin": "1656978224ff",
  "wickdelve/arms/sorrel-bow/colour.webp": "be5496f02f2c",
  "wickdelve/arms/sorrel-bow/normal.webp": "9e780388f5de",
  "wickdelve/arms/sorrel-bow/rough.webp": "1a3f7738d4ad",
@@ -51,7 +51,7 @@ const FILES = {
  "wickdelve/arms/wren-axe/colour.webp": "18d453a8a112",
  "wickdelve/arms/wren-axe/normal.webp": "a7d8c00c96d0",
  "wickdelve/arms/wren-axe/rough.webp": "396495a2c429",
- "wickdelve/arms/wren-axe/shape.bin": "b3a90c604f95",
+ "wickdelve/arms/wren-axe/shape.bin": "bebac406864b",
  "wickdelve/arms/wren-bow/colour.webp": "acceacef937a",
  "wickdelve/arms/wren-bow/normal.webp": "04bc20f1af9c",
  "wickdelve/arms/wren-bow/rough.webp": "0eca81a8b81e",
