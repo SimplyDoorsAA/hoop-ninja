@@ -62,3 +62,4 @@ People are about 30,000 triangles, weapons about 6,000. All stand upright with y
 | `glb/wren-rod.glb` | Wren's rod | Lantern up. The cage is open and the amber crystal sits inside it at about y 0.32: a good place for a glow. Hold it at about y -0.12 (leather wrap from -0.01 to -0.22). |
 | `glb/sorrel-rod.glb` | Sorrel's rod | Crystal up, held in open claws at about y 0.37: a good place for a glow. Hold it at about y -0.04 (red wrap from 0.05 to -0.12). |
 | `glb/sorrel-bow.glb` | Sorrel's bow | Upright, the string side towards +x, no string on purpose. Hold it at y 0. The string can run between about (0.09, 0.40, 0) and (0.09, -0.40, 0). |
+| `glb/wren-bow.glb` | Wren's bow | Upright, the string side towards +x, no string on purpose. Hold it at y 0 (leather wrap from -0.05 to 0.05). The string can run between about (0.11, 0.38, 0) and (0.11, -0.38, 0). The hanging teeth can swing. Two small cloth sleeves were added inside to close slits. |
