@@ -48,7 +48,7 @@ export function makeFx(T, scene, tex) {
     for (const m of marks) if (m.t > 0) { m.t -= dt; m.o.material.opacity = 0.55 * Math.min(1, m.t / 2.5) * Math.min(1, (m.life - m.t) / 0.15); if (m.t <= 0) m.o.visible = false; }
     for (const w of wisps) if (w.on) { w.t += dt;
       if (w.t < w.wait) { w.vy -= 9 * dt; const k = Math.exp(-3 * dt); w.vx *= k; w.vz *= k; }
-      else { const dx = hx - w.x, dy = hy - w.y, dz = hz - w.z, d = Math.hypot(dx, dy, dz) || 1, sp = 9 + (w.t - w.wait) * 40, k = Math.min(1, 9 * dt); w.vx += (dx / d * sp - w.vx) * k; w.vy += (dy / d * sp - w.vy) * k; w.vz += (dz / d * sp - w.vz) * k; if (d < 0.45 || w.t > 2.5) { w.on = false; w.o.visible = false; fx.flash(hx, hy, hz, 0xffe9a8, 0.9, 0.14); continue; } }
+      else { const dx = hx - w.x, dy = hy - w.y, dz = hz - w.z, d = Math.hypot(dx, dy, dz) || 1, sp = 9 + (w.t - w.wait) * 40, k = Math.min(1, 9 * dt); w.vx += (dx / d * sp - w.vx) * k; w.vy += (dy / d * sp - w.vy) * k; w.vz += (dz / d * sp - w.vz) * k; if (d < 0.45 || w.t > 2.5) { w.on = false; w.o.visible = false; fx.flash(hx, hy, hz, 0xffe9a8, 0.5, 0.14); continue; } }
       w.x += w.vx * dt; w.y = Math.max(0.15, w.y + w.vy * dt); w.z += w.vz * dt; w.o.position.set(w.x, w.y, w.z); w.o.scale.setScalar(0.34 + 0.08 * Math.sin(w.t * 30)); }
     for (const b of beams) if (b.t > 0) { b.t -= dt; const q = 1 - Math.max(0, b.t) / b.life; b.o.scale.set(b.rad * (1 - 0.6 * q), 9, b.rad * (1 - 0.6 * q)); b.o.material.opacity = 0.55 * (1 - q); if (b.t <= 0) b.o.visible = false; }
     kickV *= Math.exp(-9 * dt); if (kickV < 0.05) kickV = 0; fx.glow = kickV;
