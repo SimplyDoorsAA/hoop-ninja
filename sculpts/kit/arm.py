@@ -23,8 +23,8 @@ W=dict(
  **{'wren-rod':dict(fit=bands(.987,[(.19,1.35),(-.01,1.4),(-.22,2.0),(-.39,3.7),(-.4385,1.3)],1.3),glow=lambda P,m:P[:,1]*0+.1,hang=(lambda P:(P[:,1]<.59)&(P[:,1]>.08)&(np.hypot(P[:,0],P[:,2])>np.where(P[:,1]<.37,.062,.038))&(P[:,0]>-.02),[.03,.565,.0],.4,.25),gem=lambda P,c:(np.hypot(P[:,0],P[:,2])<.052)&(P[:,1]>.262)&(P[:,1]<.375)&(c[:,0]>c[:,2]*1.25)&(c[:,0]>90))},
  **{'wren-sword':dict(s=1.2,tip=.90,glow=lambda P,m:np.where(P[:,1]>.12,1,.1),edge=lambda P:rim(P[:,0],P[:,1],True,.19,.9),hang=(lambda P:(P[:,0]>.03)&(P[:,1]<.045)&(P[:,1]>-.1),[.03,.03,.02],.85,.08)),
     'sorrel-sword':dict(s=1.17,tip=.90,glow=lambda P,m:np.where(P[:,1]>.11,1,.1),edge=lambda P:rim(-P[:,0],P[:,1],False,.16,.9,.012)),
-    'wren-axe':dict(s=.82,tip=.563,turn=True,glow=lambda P,m:np.where((P[:,1]>.2)&(m>.45),1,.1),edge=lambda P:rim(P[:,2],P[:,1],False,.2,.56,.016)*(P[:,2]>.06),hang=(lambda P:(P[:,2]<-.036)&(P[:,1]<.125)&(P[:,1]>-.05),[0,.115,-.036],.85,.09)),
-    'sorrel-axe':dict(s=.82,tip=.619,turn=-1,glow=lambda P,m:np.where((P[:,1]>.25)&(m>.45),1,.1),edge=lambda P:rim(P[:,2],P[:,1],False,.25,.62,.014)*(P[:,2]>.05))})
+    'wren-axe':dict(s=.82,tip=.563,turn=True,off=[0,.06],glow=lambda P,m:np.where((P[:,1]>.2)&(m>.45),1,.1),edge=lambda P:rim(P[:,2],P[:,1],False,.2,.56,.016)*(P[:,2]>.12),hang=(lambda P:(P[:,2]<-.047)&(P[:,1]<.085)&(P[:,1]>-.06),[0,.085,-.042],.8,.1)),
+    'sorrel-axe':dict(s=.82,tip=.619,turn=-1,off=[0,.054],glow=lambda P,m:np.where((P[:,1]>.25)&(m>.45),1,.1),edge=lambda P:rim(P[:,2],P[:,1],False,.25,.62,.014)*(P[:,2]>.104))})
 def bake(name):
     q=W[name]; J,B=load(f"glb/{name}.glb"); pr=J["meshes"][0]["primitives"][0]; A=pr["attributes"]; g=lambda n:view(J,B,A[n]).astype(np.float64); P,N,UV=g("POSITION"),g("NORMAL"),g("TEXCOORD_0"); I=view(J,B,pr["indices"]).reshape(-1,3).astype(int)
     def tex(i,s): t=J["textures"][i]; im=J["images"][t.get("source",t.get("extensions",{}).get("EXT_texture_webp",{}).get("source"))]; v=J["bufferViews"][im["bufferView"]]; o=v.get("byteOffset",0); return Image.open(io.BytesIO(bytes(B[o:o+v["byteLength"]]))).convert("RGB").resize((s,s),Image.LANCZOS)
