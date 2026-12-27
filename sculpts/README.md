@@ -57,3 +57,4 @@ People are about 30,000 triangles, weapons about 6,000. All stand upright with y
 | `glb/quill.glb` | Quill | Peddler. The long coat is a thin sheet, open in front and split at the back: its lower part needs joints of its own or some share of the legs. The scarf ends lie on the vest. Hat and ponytail go with the head. Face and hair touched up by hand; a tiny pale fleck is left behind the left ear, under the collar. |
 | `glb/wren-sword.glb` | Wren's sword | Point up, flat faces front and back (+z and -z), thin along z. Hold it at about y -0.29 (grip from -0.20 to -0.37). |
 | `glb/wren-axe.glb` | Wren's axe | Head up, blade towards +x, thin along z. The flame is a real hole in the blade. Hold it at about y -0.23 (leather wrap from -0.13 to -0.33). |
+| `glb/sorrel-sword.glb` | Sorrel's sword | Point up, sharp edge towards -x, thin along z. Hold it at about y -0.31 (red grip from -0.23 to -0.38). |
