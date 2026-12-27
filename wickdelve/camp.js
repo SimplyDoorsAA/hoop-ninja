@@ -64,7 +64,7 @@ export function makeCamp(g) {
   const folk = FOLK.map(f => { const k = person(f.id), grp = k.grp; scene.add(grp); grp.visible = false; grp.scale.setScalar(f.size); return { f, grp, k, x: 0, z: 0, base: 0, on: false }; });
   for (const q of folk) soon(() => { q.lod = simplerBody(q.grp, { bit: 0 }); q.k.act(q.base, true); q.far = stillBody(q.grp); });   /* a simpler shape for their shadows, and for when they stand far off */
   /* their sculpted bodies go on when they have come, once the people on the roads have been copied from the older ones (met: roads.js), and only while nobody sees it: from afar, or with the camera turned away */
-  const clothe = (q, d) => { if (q.k.skinned || !q.met || !q.far || !FOLK_SKINS[q.f.id].body) return; const c = g.cam; if (c && d < 30) { const e = c.matrixWorld.elements, x = q.x - c.position.x, z = q.z - c.position.z; if (-(x * e[8] + z * e[10]) > -1.2) return; }
+  const clothe = (q, d) => { if (q.k.skinned || !q.met || !q.far || !FOLK_SKINS[q.f.id].body) return; const c = g.cam; if (c && d < 30 && !land().fading) { const e = c.matrixWorld.elements, x = q.x - c.position.x, z = q.z - c.position.z; if (-(x * e[8] + z * e[10]) > -1.2) return; }
     q.far(false); q.lod.far = false; for (const o of q.grp.children.slice()) if (o.name === 'far' || o.name === 'shadow') { o.removeFromParent(); o.geometry.dispose(); } if (!dress(q.k, q.f.id)) return;
     q.grp.traverse(o => { if (o.isMesh && o.userData.threw) o.castShadow = true; }); q.k.act(q.base, true); q.lod = q.k.skinned.lod = simplerBody(q.grp, { bit: 0 }); q.far = null; };
   let stone = null;

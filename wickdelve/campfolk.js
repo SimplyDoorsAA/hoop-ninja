@@ -2,6 +2,7 @@
    Their tools, book, staff, pack and stall stay as they are. Until a new body is there, or if it never comes, the older figure is simply seen itself */
 import * as T from './three.module.min.js';
 import { sculpted, wear } from './bodies.js';
+import { HEROES3D } from './hero3d.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Z = V(0, 0, 1), up = V(0, 1, 0);
 /* grip: the middle of what the hand closes round, from the wrist (left hand; the right one is its mirror). curl: how far the fingers, their tips and the thumb close (radians) */
 export const FOLK_SKINS = {
@@ -55,4 +56,6 @@ export function dress(k, id) {
   const act = k.act; k.act = (t, busy) => { act(t, busy); follow(t); }; return true;
 }
 /* for a test: waits for one body */
+/* they come after both heroes, one at a time, and stay */
+if (typeof document !== 'undefined') HEROES3D[0].fetch().then(() => HEROES3D[1].fetch()).then(async () => { for (const id in FOLK_SKINS) await FOLK_SKINS[id].fetch(); });
 export const ready = id => new Promise(done => { const on = () => (FOLK_SKINS[id].body || FOLK_SKINS[id].failed ? done() : setTimeout(on, 100)); on(); });
