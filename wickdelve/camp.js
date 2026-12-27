@@ -5,6 +5,7 @@ import { person } from './folk.js';
 import { drawHold } from './holdplans.js';
 import { soon } from './soon.js';
 import { simplerBody, stillBody } from './coarse.js';
+import { FOLK_SKINS, dress } from './campfolk.js';
 
 export const CAMP_CSS = `
 #talk{position:fixed;z-index:7;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:46px;padding:8px 20px;border-radius:6px;font-size:16px;font-weight:700;border:2px solid #ffcf6b;background:linear-gradient(180deg,#6d3c14,#3a1d0b);color:#ffe2a6;white-space:nowrap}
@@ -62,6 +63,10 @@ export function makeCamp(g) {
   /* ----- the people: each has their own face, body and clothes, built in folk.js ----- */
   const folk = FOLK.map(f => { const k = person(f.id), grp = k.grp; scene.add(grp); grp.visible = false; grp.scale.setScalar(f.size); return { f, grp, k, x: 0, z: 0, base: 0, on: false }; });
   for (const q of folk) soon(() => { q.lod = simplerBody(q.grp, { bit: 0 }); q.k.act(q.base, true); q.far = stillBody(q.grp); });   /* a simpler shape for their shadows, and for when they stand far off */
+  /* their sculpted bodies go on when they have come, once the people on the roads have been copied from the older ones (met: roads.js), and only while nobody sees it: from afar, or with the camera turned away */
+  const clothe = (q, d) => { if (q.k.skinned || !q.met || !q.far || !FOLK_SKINS[q.f.id].body) return; const c = g.cam; if (c && d < 30) { const e = c.matrixWorld.elements, x = q.x - c.position.x, z = q.z - c.position.z; if (-(x * e[8] + z * e[10]) > -1.2) return; }
+    q.far(false); q.lod.far = false; for (const o of q.grp.children.slice()) if (o.name === 'far' || o.name === 'shadow') { o.removeFromParent(); o.geometry.dispose(); } if (!dress(q.k, q.f.id)) return;
+    q.grp.traverse(o => { if (o.isMesh && o.userData.threw) o.castShadow = true; }); q.k.act(q.base, true); q.lod = q.k.skinned.lod = simplerBody(q.grp, { bit: 0 }); q.far = null; };
   let stone = null;
 
   /* ----- the button that appears beside somebody ----- */
@@ -143,7 +148,7 @@ export function makeCamp(g) {
     { const w = !to && stone && l.held && l.held(); if (w) { if (near !== 'hold' || talk.textContent !== w.say) { near = 'hold'; talk.hidden = false; talk.textContent = w.say; } return; } }   /* a gate, or a broken edge: holds.js */
     { const w = !to && stone && l.roads && l.roads.near(); if (w) { if (near !== 'road' || talk.textContent !== w) { near = 'road'; talk.hidden = false; talk.textContent = w; } return; } }   /* people and things by the road: roads.js */
     if (to !== near) { near = to; talk.hidden = !to; if (to) talk.textContent = to === 'errand' ? quests().near() : to === 'fire' ? 'Rest at the fire' : to === 'light' ? 'Light the fire' : to === 'ring' ? `Fight ${NAMES[l.lord()]} again` : to === 'look' ? 'Examine' : `Talk to ${who(to).name}`; } };
-  C.pose = t => { for (const q of folk) if (q.on) { const d = Math.hypot(P.x - q.x, P.z - q.z); q.grp.visible = d < 40; if (q.lod) q.lod.far = d > 11; if (q.far) q.far(d > 20); if (d > 20) continue; const look = d < 5 ? Math.atan2(P.x - q.x, P.z - q.z) - q.base : 0, a = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(look), Math.cos(look)))); q.look = (q.look || 0) + (a - (q.look || 0)) * 0.08; q.k.act(t + q.base, d > 3); q.k.head.rotation.y = q.look; } };
+  C.pose = t => { for (const q of folk) if (q.on) { const d = Math.hypot(P.x - q.x, P.z - q.z); clothe(q, d); q.grp.visible = d < 40; if (q.lod) q.lod.far = d > 11; if (q.far) q.far(d > 20); if (d > 20) continue; const look = d < 5 ? Math.atan2(P.x - q.x, P.z - q.z) - q.base : 0, a = Math.max(-0.9, Math.min(0.9, Math.atan2(Math.sin(look), Math.cos(look)))); q.look = (q.look || 0) + (a - (q.look || 0)) * 0.08; q.k.act(t + q.base, d > 3); q.k.head.rotation.y = q.look; } };
   screens.hold = () => land().holdAct(); screens.road = () => land().roads.act(); C.folk = folk;
   C.near = () => near; return C;
 }
