@@ -130,7 +130,8 @@ const maps = makeWilds(T, scene); maps.relief = relief; maps.lights({ scene, moo
 /* ---------- the hero (faces +z) ---------- */
 const hero = new T.Group(); hero.rotation.order = 'YXZ'; scene.add(hero);
 const K = makeHero(); hero.add(K.rig); const heroes = makeHeroes(K, hero, scene);
-{
+/* the lantern and every weapon, put into the hands of a body: the hero's, and the brother's or sister's (kin.js), who throws no axe and shoots no arrow */
+function armed(K, kin = false) {
   const lan = K.lantern = new T.Group(); lan.position.y = -0.01; K.L.hand.add(lan);
   K.flame = flame(lan, 0.24); K.flame.position.y = -0.34;
   const sw = K.sword = new T.Group(); K.R.hand.add(sw); const steel = K.steel = mat(0x5c6268, 0.46, 0.55, { flatShading: true });
@@ -139,7 +140,7 @@ const K = makeHero(); hero.add(K.rig); const heroes = makeHeroes(K, hero, scene)
   K.steel2 = mat(0x5a6066, 0.46, 0.5, { flatShading: true }); const wood = mat(0x5a3823, 0.8);
   K.axe = () => { const g = new T.Group(); g.scale.setScalar(1.2);
     g.low = new T.Object3D(); g.low.position.set(0, 0.22, 0.1); g.tip = new T.Object3D(); g.tip.position.set(0, 0.48, 0.17); g.add(g.low, g.tip); g.visible = false; return g; };
-  K.axR = K.axe(); K.R.hand.add(K.axR); K.axL = K.axe(); K.L.hand.add(K.axL); K.axR.rotation.y = -0.45; K.axL.rotation.y = 0.45; K.fly = K.axe(); K.fly.rotation.order = 'YXZ'; scene.add(K.fly);
+  K.axR = K.axe(); K.R.hand.add(K.axR); K.axL = K.axe(); K.L.hand.add(K.axL); K.axR.rotation.y = -0.45; K.axL.rotation.y = 0.45; K.fly = K.axe(); K.fly.rotation.order = 'YXZ'; if (kin) K.fly.visible = false; else scene.add(K.fly);
   /* The bow sits in the left hand: the grip is furthest forward and the tips curve back to the string. Arrows point along +z. */
   const TIPZ = -0.1025, bw = K.bow = new T.Group(); K.L.hand.add(bw); bw.visible = false; bw.tipZ = TIPZ; bw.scale.setScalar(1.24);
   K.bowM = mat(0x6a4226, 0.7);   // the weapons' own shapes come from arms.js; these three materials carry the glow of a charged blow
@@ -148,9 +149,10 @@ const K = makeHero(); hero.add(K.rig); const heroes = makeHeroes(K, hero, scene)
   const shaftG = new T.CylinderGeometry(0.009, 0.009, 0.62, 5).rotateX(Math.PI / 2), pointG = new T.ConeGeometry(0.026, 0.09, 6).rotateX(Math.PI / 2).translate(0, 0, 0.35), featherG = new T.BoxGeometry(0.004, 0.06, 0.13).translate(0, 0, -0.25), streakG = new T.BoxGeometry(0.06, 0.06, 1.6).translate(0, 0, -0.6);
   const featherM = mat(0xe9dcc0, 0.9), paleM = new T.MeshBasicMaterial({ color: 0xbfe9f2, transparent: true, opacity: 0.3, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), streakM = K.streakM = new T.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
   K.paleM = paleM; K.arrow = () => { const g = new T.Group(); mesh(shaftG, wood, g, 0, 0, 0, false); mesh(pointG, steel, g, 0, 0, 0, false); mesh(featherG, featherM, g, 0, 0, 0, false); mesh(featherG, featherM, g, 0, 0, 0, false).rotation.z = Math.PI / 2; g.glow = mesh(streakG, streakM, g, 0, 0, 0, false); g.glow.receiveShadow = false; g.glow.visible = false; g.visible = false; return g; };
-  bw.nock = K.arrow(); bw.add(bw.nock); K.bowParts = new T.Group(); while (bw.children.length) K.bowParts.add(bw.children[0]); K.rodG = new T.Group(); K.rodG.visible = false; bw.add(K.bowParts, K.rodG); K.arrows = Array.from({ length: 8 }, () => { const g = K.arrow(); scene.add(g); return g; });   // the held axes are turned a little in the fist, so the heads show from above
+  bw.nock = K.arrow(); bw.add(bw.nock); K.bowParts = new T.Group(); while (bw.children.length) K.bowParts.add(bw.children[0]); K.rodG = new T.Group(); K.rodG.visible = false; bw.add(K.bowParts, K.rodG); K.arrows = Array.from({ length: kin ? 0 : 8 }, () => { const g = K.arrow(); scene.add(g); return g; });   // the held axes are turned a little in the fist, so the heads show from above
   K.arms = makeArms(K);
 }
+armed(K);
 const slashRib = new Ribbon(scene, 0xe6dcc4, 12, 0.5), slashRibL = new Ribbon(scene, 0xe6dcc4, 12, 0.5), flyRib = new Ribbon(scene, 0x9fe6f0, 12, 0.5);
 /* a spell in flight: a white-hot heart, a halo in its magic's colour, and a tail that thins out behind it */
 const tailTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const g = c.getContext('2d'), d = g.createImageData(128, 32); for (let y = 0; y < 32; y++) for (let x = 0; x < 128; x++) { const u = x / 127, v = Math.abs(y - 15.5) / 15.5, w = 0.12 + 0.88 * u ** 0.8, a = Math.max(0, 1 - v / w) ** 1.6 * u ** 1.5 * Math.min(1, (1 - u) * 14), i = (y * 128 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255 * a; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return new T.CanvasTexture(c); })();
@@ -336,6 +338,7 @@ const world = {
     } else {
       P.hp = Math.max(0, P.hp - dmg); if (P.hp <= 0 && delve.secondWind()) { P.hp = 1; pop(P.x, 2.4, P.z, 'Second Wind!', '#9fe8a0'); } sfx('hurt'); gore.hero(P.x, P.z, nx, nz, big); P.safe = 0.9; P.ouch = 0.36; P.emote = null; P.dash = 0; P.swing = 0; P.queued = false; if (P.throw > THROW.let) P.throw = 0; P.draw = 0; P.full = false; P.vx = nx * push; P.vz = nz * push; shake = 0.28; hold = 0.07; pop(P.x, 1.9, P.z, '-' + dmg, '#ff9a86', true); spark(P.x, 1.1, P.z, nx, nz, 10, 0xff7a4a); puff(P.x, P.z, nx * 2, nz * 2, 4);
     }
+    if (P.hp <= 0 && delve.kin.mercy()) return true;   /* a brother or sister does not finish it */
     if (P.hp <= 0) { P.throw = P.tq = 0; showMenu(false); P.down = 0.001; gore.fall(P.x, P.z); world.calmDown = true; say('You fell.'); } return true;
   },
   cloud(x, z, rad, col) { for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; spark(x + Math.sin(a) * rad * 0.8, 0.4, z + Math.cos(a) * rad * 0.8, Math.sin(a) * 0.4, Math.cos(a) * 0.4, 2, col); } puff(x, z, 0, 0, 6); fx.ring(x, z, rad, col, 0.45); fx.flash(x, 0.6, z, col, rad * 1.5, 0.22); fx.kick(x, 1.2, z, col, 12); },
@@ -627,7 +630,7 @@ function pose(dt) {
   if (lifeWas !== P.hp) { lifeWas = P.hp; $('life').firstChild.style.transform = `scaleX(${P.hp / delve.maxLife()})`; $('life').lastChild.textContent = P.hp; $('life').setAttribute('aria-label', `Life ${P.hp} of ${delve.maxLife()}`); }
   const lowLife = !P.down && !delve.paused && P.hp > 0 && P.hp < delve.maxLife() * 0.3 ? (fx.calm ? 0.6 : 0.62 + 0.24 * Math.sin(performance.now() / 190)).toFixed(2) : '0', glow = (P.ouch / 0.36 * 0.6).toFixed(2); if (lowLife !== lowWas) $('low').style.opacity = lowWas = lowLife;   /* the edge of the screen pulses red when life is low */ if (glow !== glowWas) $('hurt').style.opacity = glowWas = glow;
   const fl = calm ? 1 : 1 + Math.sin(P.t * 11) * 0.03 + Math.sin(P.t * 17.3) * 0.025;
-  K.arms.step(P.t, lagX, lagZ); K.flame.scale.set(1, fl * fl, 1); lamp.intensity = 21 * fl + Math.min(14, fx.glow * 0.4); lamp.position.set(P.x + Math.sin(P.face + 0.75) * 1.15, 3, P.z + Math.cos(P.face + 0.75) * 1.15);
+  K.arms.step(P.t, lagX, lagZ); K.flame.scale.set(1, fl * fl, 1); lamp.intensity = (21 * fl + Math.min(14, fx.glow * 0.4)) * delve.film.dim; lamp.position.set(P.x + Math.sin(P.face + 0.75) * 1.15, 3, P.z + Math.cos(P.face + 0.75) * 1.15);
   heroes.hurt(P.down ? 0 : P.ouch / 0.36); heroes.mood.hurt = P.ouch; heroes.mood.down = P.down; heroes.mood.low = P.hp > 0 && P.hp < delve.maxLife() * 0.3; hero.visible = !(P.safe > 0 && !P.ouch && !P.down && !calm && P.hp < 100 && Math.sin(P.t * 40) > 0.55);
   hero.updateMatrixWorld(true); heroes.step(Math.min(dt, 1 / 30), P.t);
   lamp.intensity *= 1 - 0.6 * ease('dim', P.down ? 1 : 0, 3, dt);
@@ -738,7 +741,7 @@ const PACE = 1.2;   // how fast everything plays: 1.2 is 20% faster, for travel 
 function around() { let near = null, best = 15; for (const m of mobs) if (m.on && m.alive && m.state !== 'rise') { const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < best) { best = d; near = m; } } const top = delve.maxLife(), low = P.down || P.hp <= 0 ? 0 : P.hp / top; return { ear: [P.x, P.z, yaw], fire: maps.on ? maps.fireNear(P.x, P.z) : null, near, low: low > 0 && low < 0.3 ? 0.05 + low * 3 : 0, girl: (delve.save || {}).hero === 1, worn: delve.build && delve.build.worn ? delve.build.worn() : null }; }
 moves.onStep = hard => { const R = delve.R; if (R && R.phase !== 'menu') footfall(Math.floor((R.floor - 1) / 5), hard); };
 /* a scene of the story (film.js) borrows the camera, and may hold the hero under the ground */
-let sunk = 0; const filmed = dt => { const F = delve.film; F.before(); hero.position.y -= sunk; pose(dt); sunk = F.sunk; hero.position.y += sunk; if (sunk < -0.03) for (const m of heroes.loose()) m.visible = false; aim(dt); F.after(dt); if (F.on() && maps.hole) maps.hole(0, -99, 0, 0.01, 0); };
+let sunk = 0; const filmed = dt => { const F = delve.film; F.before(); hero.position.y -= sunk; pose(dt); sunk = F.sunk; hero.position.y += sunk; if (sunk < -0.03 || F.alone) for (const m of heroes.loose()) m.visible = false; if (F.alone) hero.visible = false; aim(dt); F.after(dt); if (F.on() && maps.hole) maps.hole(0, -99, 0, 0.01, 0); };
 let moodN = 0, last = 0, acc = 0, frames = 0, since = 0;
 function frame(now) {
   requestAnimationFrame(frame); const raw = last ? now - last : 16; last = now; acc = Math.min(acc + raw / 1000, 0.1);
@@ -763,7 +766,7 @@ function layBody(m) { if (m.stub) return; const w = Object.create(world); for (c
   m.spawn(0, -2.2, 0, 0); m.E.U.uElV.value = 0; m.set('walk', 0); m.first = m.dug = false; m.w = w; m.half = 2; if (m.torn !== undefined) m.torn = 1; m.pose(0.03, cam); m.hp = 0; m.w = w; Object.getPrototypeOf(m).hit.call(m, 9, 0, 6, 1); for (let i = 0; i < 400 && m.st > 0.0011; i++) { m.step(0.033, w); m.pose(0.033, cam); dying(m, 0.033); } for (let i = 0; i < 6; i++) { m.step(0.033, w); m.pose(0.033, cam); dying(m, 0.033); } if (world.fx) world.fx.clear(); }
 /* what a guardian called up falls with it */
 const wither = b => { for (const m of mobs) if (m !== b && m.on && m.alive && !m.boss && !m.dug) { m.shield = 0; m.burst = false; Object.getPrototypeOf(m).hit.call(m, 1e9, b.x, b.z, 1); } };
-const delve = makeRun({ wither, lay: layBody, setLook, herd, settled: tell => warm.settled(tell), ready: fn => warm.ready(fn), unready: () => { if (warm) warm.cancel(); }, T, scene, cam, P, mobs, world, say, pop, spark, SPOTS, puffTex, calm, sfx, setMuted, setMusic, kinds: { mud: 'Rot Ghouls', moth: 'Grave Moths', frog: 'Bog Stalkers', puff: 'Sporemaws', shell: 'Bonehides', tick: 'Blast Ticks', chant: 'Dirge Ghouls', soot: 'Ashwings', dig: 'Burrowers', twin: 'Twinwicks' }, home: document.documentElement.dataset.home || '', resetHero, homeHero, rod: k => { if (P.rod) setWeapon('bow', false, true, k, true); }, freeze: dropAll });
+const delve = makeRun({ armed, wither, lay: layBody, setLook, herd, settled: tell => warm.settled(tell), ready: fn => warm.ready(fn), unready: () => { if (warm) warm.cancel(); }, T, scene, cam, P, mobs, world, say, pop, spark, SPOTS, puffTex, calm, sfx, setMuted, setMusic, kinds: { mud: 'Rot Ghouls', moth: 'Grave Moths', frog: 'Bog Stalkers', puff: 'Sporemaws', shell: 'Bonehides', tick: 'Blast Ticks', chant: 'Dirge Ghouls', soot: 'Ashwings', dig: 'Burrowers', twin: 'Twinwicks' }, home: document.documentElement.dataset.home || '', resetHero, homeHero, rod: k => { if (P.rod) setWeapon('bow', false, true, k, true); }, freeze: dropAll });
 delve.build.bag.cam = cam;   /* the names over loot on the ground need to know where the camera looks */
 /* a picture of one thing by itself, for the bag and the glossary: everything else is put away for an instant, and the world is drawn again after */
 const shotCam = new T.PerspectiveCamera(30, 1, 0.05, 60), shotC = document.createElement('canvas'), shotL = [new T.DirectionalLight(0xffe2bc, 2.6), new T.PointLight(0x86b4ff, 1.5, 0, 0), new T.PointLight(0, 0)], shotB = new T.Color(0x14100e); shotC.width = 360; shotC.height = 460; shotL[0].castShadow = true;   /* as many lights as in the open land (one like the moon, two lamps, one of them throwing shadows), so that nothing has to be readied afresh; a lamp that never fades, far away, is as good as a second moon */
