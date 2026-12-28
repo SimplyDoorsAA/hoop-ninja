@@ -17,7 +17,7 @@ import { makeSigns } from './signs.js';
 import { makeFilm, FILM_CSS } from './film.js';
 import { makeKin, KIN_CSS } from './kin.js';
 import { openGrave } from './grave.js';
-import { PELL, CAMP, NAME, tell, cleanStory, quip } from './staydown.js';
+import { PELL, ENDS, CAMP, NAME, tell, cleanStory, quip } from './staydown.js';
 import { makeSlots, slotKey, SLOTS_MAX, SLOT_CSS } from './slots.js';
 const SAVE_KEY = 'wickdelve_save_v1', SLOT_PTR = 'wickdelve_slot', GONE_KEY = 'wickdelve_gone_v1';
 /* Two heroes, a boy and a girl, and four classes. A class is a kind of weapon, chosen with the hero when a save is made and kept for good. The girl wears her own picture on the boy's model, a little slimmer */
@@ -302,7 +302,7 @@ export function makeRun(g) {
     if (land.band === 0) start(); else land.fade(start, '', 0, 0); }
   run.opening = opening;
   /* the brother or sister, met on the road (kin.js). life: how much a fight between the two takes, as a share of what a guardian of about 330 would take there */
-  const kin = run.kin = makeKin({ armed: g.armed, scene, P, R, mobs, world, say, pop, sfx, hide, page, btn, el, film, tales: TALES, paint: () => paint(), rest: () => rest(), keep: () => keep(), save: () => save, land: () => land, maxLife: () => run.maxLife(), life: k => Math.round(330 * lifeOf(land.band * 5 + 5) * k) });
+  const kin = run.kin = makeKin({ armed: g.armed, scene, P, R, mobs, world, say, pop, sfx, hide, page, btn, el, film, tales: TALES, signs: () => signs, folk: () => camp.folk, finale: (...a) => finale(...a), paint: () => paint(), rest: () => rest(), keep: () => keep(), save: () => save, land: () => land, maxLife: () => run.maxLife(), life: k => Math.round(330 * lifeOf(land.band * 5 + 5) * k) });
   { const load = land.load; land.load = (...a) => { load(...a); kin.landed(); }; }
   const offer = () => page('There is a story now', [`Forty nights ago ${NAME[1 - save.hero]} put out the sun, and there is a grave at Nettlewick with ${NAME[save.hero]} on the stone. Odda can tell you the rest at any fire where she sits.`, 'Nothing you have won has changed.'], [[btn('See how it begins', 'about a minute, and then back to your fire', () => opening(true), 'main'), btn('Keep playing', '', () => { save.story.new = false; keep(); hide(); })]]);
   const nearMile = f => { const M = world.maps, q = M.rooms.find(o => o.mile === f && o.type === (f % 5 ? 'fight' : 'ring')); if (!q) return; if (f % 5 === 0) world.put(0, 13.5, 0, 0); else { const n = M.rooms[M.plan.places[q.k].links[0]], d = Math.hypot(n.x - q.x, n.z - q.z) || 1, [x, z] = M.freeNear(q.x + (n.x - q.x) / d * (q.rad + 5), q.z + (n.z - q.z) / d * (q.rad + 5)); world.put(x, z, q.x, q.z); } land.tick(0); };
@@ -330,12 +330,14 @@ export function makeRun(g) {
     if (again) { say(`Beaten again. +${pay} Glints.`); return; } say(`${boss ? 'The guardian is beaten, and the stones sink. The way north is open.' : `${q.name} is quiet again.`} +${pay} Glints.${prize ? ` Daily prize: +${prize} Glints!` : day}${gift || boss ? boss ? ' A blessing and a tale of what you found wait at the next bonfire.' : ' A blessing waits for you at the next bonfire.' : ''}${more === 0 ? ' Nothing else stirs in this land until you rest.' : ''}`); if (found.trim() && !boss) say(found.trim());
   }
   /* the last of the ten guardians has fallen: what this hero did, and what is left to do. No tale is told here */
-  function finale() {
+  function finale(title, lines, foot) {
     sfx('level'); const n = Object.keys(save.epics || {}).length, x = n => n.toLocaleString('en-GB');
-    show('The last guardian has fallen', [`${HEROES[save.hero].name} the ${CLASSES[save.cls].name} has beaten all ten guardians and walked fifty miles.`, `Level ${save.level} \u00b7 ${x(save.kills)} monsters beaten \u00b7 ${quests.count()} of ${quests.total} errands \u00b7 ${feats.count()} of ${feats.total} feats${n ? ` \u00b7 ${n} epic finds` : ''}`, 'The road north goes on from here. The same lands lie ahead, but everything in them is stronger, and every guardian has twice the life.'],
-      [[btn('Keep playing', 'the way north is open', hide, 'main'), btn('Feats', `${feats.count()} of ${feats.total}`, () => feats.open(show, btn, finale)), btn('Title screen', 'start another hero, or rest here', menu)]]);
+    (title ? page : show)(title || 'The last guardian has fallen', [...(lines || []), `${HEROES[save.hero].name} the ${CLASSES[save.cls].name} has beaten all ten guardians and walked fifty miles.`, `Level ${save.level} \u00b7 ${x(save.kills)} monsters beaten \u00b7 ${quests.count()} of ${quests.total} errands \u00b7 ${feats.count()} of ${feats.total} feats${n ? ` \u00b7 ${n} epic finds` : ''}`, ...(foot || ['The road north goes on from here. The same lands lie ahead, but everything in them is stronger, and every guardian has twice the life.'])],
+      [[btn('Keep playing', 'the way north is open', hide, 'main'), btn('Feats', `${feats.count()} of ${feats.total}`, () => feats.open(show, btn, () => finale(title, lines, foot))), btn('Title screen', 'start another hero, or rest here', menu)]]);
   }
   run.finale = finale;
+  /* the last fight waits at the shore for whoever has walked away from it, or won before there was one */
+  const ask4 = () => { const a = ENDS.ask; page(a.title, a.lines.map(t => tell(t, save.hero)), [[btn(...a.go, () => kin.again('shore'), 'main'), btn(...a.later, hide)]]); };
   /* blessings are earned out in the country and chosen at a fire */
   function bless(back) {
     let bag = BLESSINGS.filter(b => b.id !== 'breath' && has(b.id) < most(b.id)); if (bag.length < 3) bag = BLESSINGS.filter(b => b.id !== 'breath'); const three = []; while (three.length < 3) three.push(bag.splice(Math.random() * bag.length | 0, 1)[0]); const n = land.gifts();
@@ -368,7 +370,7 @@ export function makeRun(g) {
   run.tick = dt => {
     if (R.test && R.test.safe && !P.down) P.hp = run.maxLife();
     if (R.streakShow > 0 && (R.streakShow -= dt) <= 0) pop(P.x, 3.1, P.z, R.streak + ' in a row!', R.streak >= 6 ? '#ff9a5a' : '#ffe08a', true);   /* one call-out for a burst of kills, with the final count */
-    land.tick(dt); if (land.fading) return; if (R.card && !P.down && R.phase !== 'fight') { const f = R.card; R.card = null; f(); return; } if (!save.ended && save.gate > 50 && !R.guest && !R.test && !P.down && R.phase !== 'fight' && !mobs.some(m => m.on && m.alive && !m.nap && Math.hypot(m.x - P.x, m.z - P.z) < 14) && (R.finale = (R.finale || 0) + dt) > 5) { save.ended = true; keep(); finale(); return; }   /* kept in the save, so it is never missed and never shown twice */
+    land.tick(dt); if (land.fading) return; if (R.card && !P.down && R.phase !== 'fight') { const f = R.card; R.card = null; f(); return; } if ((TALES ? kin.waits() && !save.story.asked && !(land.band === 9 && Math.hypot(P.x, P.z) < 16) : !save.ended) && save.gate > 50 && !R.guest && !R.test && !P.down && R.phase !== 'fight' && !mobs.some(m => m.on && m.alive && !m.nap && Math.hypot(m.x - P.x, m.z - P.z) < 14) && (R.finale = (R.finale || 0) + dt) > 5) { R.finale = 0; if (TALES) save.story.asked = true; else save.ended = true; keep(); if (TALES) ask4(); else finale(); return; }   /* kept in the save, so it is never missed and never shown twice */
     if (R.phase === 'fight') { settle(dt); if (test.tick(dt)) { /* the test decides who comes next */ } else if (R.boss) { if (!R.boss.alive) { if (world.fx && !world.fx.calm) world.fx.slow = Math.max(world.fx.slow, 0.45); if (!R.withered && R.exitT > 0.9) { R.withered = true; g.wither(R.boss); } if ((R.exitT = (R.exitT || 0) + dt) > (DEATH[R.boss.kind] ? DEATH[R.boss.kind].fall - 0.6 : 1.4)) { R.exitT = 0; cleared(); } } else { R.exitT = 0; paint(); } } }   /* the stones wait a moment before they sink, so the fall is seen */
     if ((has('mend') || own('dim')) && !P.down && P.hp < run.maxLife() && (R.mendT += dt * (has('mend') + own('dim'))) >= 1) { R.mendT = 0; P.hp++; }
     feats.tick(); quests.tick(dt); camp.tick(dt); kin.tick(dt); build.tick(dt); if (R.phase === 'in' || R.phase === 'fight' || R.phase === 'clear') build.surprises(dt);

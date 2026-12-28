@@ -6,7 +6,7 @@ import { drawHold } from './holdplans.js';
 import { soon } from './soon.js';
 import { simplerBody, stillBody } from './coarse.js';
 import { FOLK_SKINS, dress } from './campfolk.js';
-import { OPENING, CAMP, BEATS, tell, due, read, linesOf, pages, talk as speak } from './staydown.js';
+import { OPENING, ENDS, CAMP, BEATS, tell, due, read, linesOf, pages, talk as speak } from './staydown.js';
 
 export const CAMP_CSS = `
 #talk{position:fixed;z-index:7;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:46px;padding:8px 20px;border-radius:6px;font-size:16px;font-weight:700;border:2px solid #ffcf6b;background:linear-gradient(180deg,#6d3c14,#3a1d0b);color:#ffe2a6;white-space:nowrap}
@@ -78,7 +78,7 @@ export function makeCamp(g) {
       else { const have = Math.min(b.n, (S().beaten[b.k] || 0) - b.at), name = kinds[b.k] || b.k; lines.push(`Your bounty: ${Math.max(0, have)} of ${b.n} ${name}.`); if (have < b.n) rows.push([btn('Give up this bounty', 'she will offer another', () => { S().bounty = null; C.turned = (C.turned || 0) + 1; keep(); screens.odda(); }, 'pick')]); if (have >= b.n) rows.push([btn('Collect the bounty', `${b.pay} Glints and 2 Wickdust`, () => { if (S().bounty !== b) return; S().bounty = null; S().glints += b.pay; S().mats.dust += 2; keep(); sfx('level'); screens.odda(); }, 'pick')]); }
       rows.push([btn('Hear the story', got.length ? `${got.length} of ${BEATS.length} pages` : 'how it began', () => C.story(screens.odda, got.length), 'pick')], [first()]); card('odda', lines, rows); } };
   /* how it began, and every page read so far */
-  C.story = (back, i) => { const got = pages(S()), n = Math.max(0, Math.min(got.length, i)), h = S().hero, row = [], b = got[n - 1]; if (n > 0) row.push(btn('Earlier', '', () => C.story(back, n - 1), 'pick')); if (n < got.length) row.push(btn('Later', '', () => C.story(back, n + 1), 'pick')); if (!n && g.opening && !R.guest && R.phase !== 'menu') row.push(btn('See it again', 'the grave at Nettlewick', () => g.opening(), 'pick')); if (n && g.kin().can(b.id)) row.push(btn('Live it again', 'takes you there', () => g.kin().again(b.id), 'pick'));
+  C.story = (back, i) => { const got = pages(S()), n = Math.max(0, Math.min(got.length, i)), h = S().hero, row = [], b = got[n - 1]; if (n > 0) row.push(btn('Earlier', '', () => C.story(back, n - 1), 'pick')); if (n < got.length) row.push(btn('Later', '', () => C.story(back, n + 1), 'pick')); if (!n && g.opening && !R.guest && R.phase !== 'menu') row.push(btn('See it again', 'the grave at Nettlewick', () => g.opening(), 'pick')); if (n && g.kin().can(b.id)) row.push(btn(b.at === 'end' ? 'Choose again' : 'Live it again', b.at === 'end' ? 'back to the black circle' : 'takes you there', () => g.kin().again(b.id), 'pick')); if (n === got.length && g.kin().waits() && g.kin().can('shore')) row.push(btn(...ENDS.ask.go, () => g.kin().again('shore'), 'pick'));
     show(n ? `Page ${n}: ${b.title}` : 'How it began', n ? linesOf(b, h) : [OPENING.up, OPENING.stone, ...CAMP.lines.slice(1)].map(t => tell(t, h)), [row, [btn('Back', '', back, 'main')]].filter(r => r.length)); };
 
   /* ----- a bonfire: light it once, then rest there whenever you like ----- */
