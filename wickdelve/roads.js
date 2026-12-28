@@ -141,7 +141,8 @@ export function makeRoads(g) {
     for (const t of solid) { const R1 = reach(t) + 0.06, at = (a, d) => shut(t.x + Math.sin(a) * d, t.z + Math.cos(a) * d, t); let stops = false; for (let k = 0; k < 8 && !stops; k++) { const a = k * Math.PI / 8; stops = at(a, R1) && at(a + Math.PI, R1) && !at(a + Math.PI / 2, R1 + 0.5) && !at(a - Math.PI / 2, R1 + 0.5); } if (stops) { t.gone = true; n++; } }
     C.things = things; for (let i = things.length - 1; i >= 0; i--) { const t = things[i]; if (t.gone || (t.up && t.up.gone)) things.splice(i, 1); } C.cleared = n; }
   /* cuts the grass under everything in one go */
-  function mowAll() { const cells = new Set(), key = (x, z) => Math.floor(x * 2) * 4096 + Math.floor(z * 2); for (const t of things) { const r = Math.max(0.35, t.r * 0.85); if (t.y) continue; for (let i = -r; i <= r; i += 0.4) for (let j = -r; j <= r; j += 0.4) cells.add(key(t.x + i, t.z + j)); }
+  C.mow = (x, z, r) => mowAll([{ x, z, r: r / 0.85, y: 0 }]);
+  function mowAll(list = things) { const cells = new Set(), key = (x, z) => Math.floor(x * 2) * 4096 + Math.floor(z * 2); for (const t of list) { const r = Math.max(0.35, t.r * 0.85); if (t.y) continue; for (let i = -r; i <= r; i += 0.4) for (let j = -r; j <= r; j += 0.4) if (r < 1.5 || i * i + j * j < r * r) cells.add(key(t.x + i, t.z + j)); }
     scene.traverse(m => { if (!m.isInstancedMesh || !m.material.alphaTest || !(m.material.alphaTest === 0.5 || (m.material.customProgramCacheKey && m.material.customProgramCacheKey() === 'wildgrass'))) return; const a = m.instanceMatrix.array; let hit = false; for (let k = 0, n = m.count * 16; k < n; k += 16) if (cells.has(key(a[k + 12], a[k + 14]))) { for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) a[k + j] = 0; hit = true; } if (hit) m.instanceMatrix.needsUpdate = true; }); }
 
   /* ==================== patrols ==================== */

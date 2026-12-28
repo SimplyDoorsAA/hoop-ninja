@@ -668,7 +668,7 @@ function aim(dt) {
     /* the player's own camera: camera.js */
   { const Q = spring(dt), fv = V.zoom; if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); } if (maps.wild) { scene.fog.near = 9; scene.fog.far = 84; } }
   if (maps.haze) maps.haze(scene.fog);   /* each land has its own long view */
-  if (maps.hole) maps.hole(P.x, 1.0, P.z, 0.9, squeeze * clamp(camD - 2.2, 0, 3.4));   /* trees and rocks open a window, so the hero is never hidden */
+  if (maps.hole) maps.hole(P.x, 1.0, P.z, delve.film.alone ? 0.001 : 0.9, delve.film.on() ? 0 : squeeze * clamp(camD - 2.2, 0, 3.4));   /* trees and rocks open a window, so the hero is never hidden */
   /* ---- who is marked. A foe is marked when it comes near and stays marked until it falls or is left far behind; only a foe right on top of the hero takes the mark from one far off ---- */
   lockWait = Math.max(0, lockWait - dt); lockPin = Math.max(0, lockPin - dt);
   lookT = Math.max(0, lookT - dt); const hand = (camDrag !== null && (!lockT || dragFree)) || lookT > 0 || Math.abs(camTurn) > 0.05 || Math.abs(camTilt) > 0.05; handT = hand ? 0 : handT + dt;

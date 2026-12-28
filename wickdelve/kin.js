@@ -11,6 +11,8 @@ import { makeMoves } from './moves.js';
 import { wind } from './gearkit.js';
 import { ease, reading } from './film.js';
 import { NAME, MEET, BEATS, tell, linesOf, read } from './staydown.js';
+import { makeShore } from './shore.js';
+import { halo } from './propkit.js';
 const PI = Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, rnd = (a, b) => a + Math.random() * (b - a);
 const SPEC = { r: 0.42, hp: 330, walk: 3.5 }, CUTS = { sword: [0.5, 0.48, 0.74], axes: [0.42, 0.42, 0.72] }, HUE = 0xffc070;
 /* what they wear: their own clothes, their rare set, their great one, always bare-headed, so that the face is known. n is the look of the set (items.js: SETS begin at 3) */
@@ -18,7 +20,7 @@ const suit = (n, r) => (n ? { cap: -1, coat: r, grips: r, boots: r, look: { cap:
 
 export const kinBody = armed => class Kin extends Mob {
   constructor(scene, calm) {
-    super(scene, calm, SPEC, 2.2); this.boss = true; this.push = 0.45; this.plain = true; this.name = ''; this.tier = 0; this.here = false; this.mode = 'off'; this.who = -1; this.goal = null; this.y = 0; this.lamp = true; this.odd = null;
+    super(scene, calm, SPEC, 2.2); this.boss = true; this.push = 0.45; this.plain = true; this.name = ''; this.tier = 0; this.here = false; this.mode = 'off'; this.who = -1; this.goal = null; this.y = 0; this.lamp = true; this.odd = null; this.bare = false; this.suns = null;
     const K = this.K = makeHero(), root = this.root; root.add(K.rig); this.H = makeHeroes(K, root, scene); armed(K, true); K.bow.visible = false; this.bar.visible = false;
     const Q = this.Q = { weapon: 'sword', rod: false, x: 0, z: 0, vx: 0, vz: 0, ax: 0, az: 0, face: 0, t: Math.random() * 20, swing: 0, dur: 0.5, hit: 0, cut: 0, dash: 0, cool: 0, draw: 0, shot: 0, throw: 0, grab: 0, gt: 0, block: 0, ouch: 0, down: 0, emote: null, et: 0, still: 0, sip: 0, camp: false, away: false, hop: false, push: 0, rolls: 0, da: 0 };
     this.moves = makeMoves({ K, hero: root, heroes: this.H, P: Q, calm, legacy: dt => this.kneel(dt) }); this.rib = [0, 1].map(() => new Ribbon(scene, 0xe6dcc4, 12, 0.5)); this.zone = this.disc(0xff6a3a, 0xffa060); this.way = this.lane(0xff6a3a); this.wears = suit(0); this.q0 = new T.Quaternion(); this.q1 = new T.Quaternion(); this.a = new T.Vector3(); this.b = new T.Vector3(); this.e0 = new T.Euler(); this.sw = [0, 0, 0, 0];
@@ -30,7 +32,7 @@ export const kinBody = armed => class Kin extends Mob {
     this.wears = suit(...[[0, 0], [who ? 6 : 5, 1], [who ? 7 : 6, 3]][look]); const Q = this.Q, K = this.K; if (this.fit !== weapon) { this.fit = weapon; Q.weapon = weapon; const s = weapon === 'sword'; K.sword.visible = s; K.axR.visible = K.axL.visible = !s; (s ? K.L.hand : K.body).add(K.lantern); K.lantern.position.set(s ? 0 : 0.1, s ? -0.01 : 0.17, s ? 0 : 0.125); }
   }
   appear(x, z, face, mode) { Object.assign(this, { here: true, x, z, px: x, pz: z, face, kx: 0, kz: 0, v: 0, flash: 0, goal: null, away: 0, mode, on: false, cd: 0.4, hitN: 0, side: 1, sideT: 1, struck: true, idle: false, lookT: 0, target: null }); this.state = mode; Object.assign(this.Q, { vx: 0, vz: 0, swing: 0, dash: 0, cool: 0, down: 0, emote: null, x, z, face }); this.H.fresh(); this.root.position.set(x, 0, z); }
-  leave() { this.on = this.here = false; this.mode = this.state = 'off'; this.showDisc(this.zone, false); this.showLane(this.way, false); if (this.root.visible) { this.root.visible = false; if (this.who >= 0) this.H.step(0, this.Q.t); } for (const r of this.rib) r.mesh.visible = false; }
+  leave() { this.bare = false; this.on = this.here = false; this.mode = this.state = 'off'; this.showDisc(this.zone, false); this.showLane(this.way, false); if (this.root.visible) { this.root.visible = false; if (this.who >= 0) this.H.step(0, this.Q.t); } for (const r of this.rib) r.mesh.visible = false; }
   gone() { this.on = false; this.zone && this.showDisc(this.zone, false); this.way && this.showLane(this.way, false); if (this.mode === 'foe') this.leave(); }
   /* to arms: from now on it is a foe like any other */
   spawn(x, z, face, wait) { this.appear(x, z, face, 'foe'); Object.assign(this, { on: true, hp: SPEC.hp, top: SPEC.hp, cd: 0.9 + wait, age: 0, reel: 0, seen: true, cut: -1, axeCut: 0, side: 1, sideT: 1, dodgeT: 2, combo: 0, hitN: 0 }); this.set('rise', 0.9); }
@@ -79,20 +81,20 @@ export const kinBody = armed => class Kin extends Mob {
     else if (s === 'walk') {
       this.look(to, 9, dt); if ((this.sideT -= dt) <= 0) { this.sideT = rnd(1.2, 2.8); this.side = -this.side; }
       const want = this.cd > 0.5 ? 3.1 : 1.9, f = clamp((d - want) * 1.4, -1, 1) * (d > 5 ? 4.4 : 3), r = d < 4.5 ? this.side * 1.5 : 0; this.walk(dt, w, Math.sin(to) * f + Math.cos(to) * r, Math.cos(to) * f - Math.sin(to) * r);
-      if (d < 2.6 && P.swing > 0 && P.swing > P.dur * 0.8 && this.dodgeT <= 0) { this.dodgeT = 0.9; if (Math.random() < 0.22 + T3 * 0.12) { this.dodgeT = 3.2 - T3 * 0.5; this.set('dodge', 0.3); this.roll(); const a = to + PI + this.side * 0.7; this.dx = Math.sin(a); this.dz = Math.cos(a); w.snd('dash', 0, this); return; } }
+      if (!this.bare && d < 2.6 && P.swing > 0 && P.swing > P.dur * 0.8 && this.dodgeT <= 0) { this.dodgeT = 0.9; if (Math.random() < 0.22 + T3 * 0.12) { this.dodgeT = 3.2 - T3 * 0.5; this.set('dodge', 0.3); this.roll(); const a = to + PI + this.side * 0.7; this.dx = Math.sin(a); this.dz = Math.cos(a); w.snd('dash', 0, this); return; } }
       if (this.odd && this.cd <= 0.2 && !still && w.inView(this) && (this.odd === 'sand' ? d < 6 : d < 1.9)) { this.trick('call'); this.set('trick', this.odd === 'sand' ? 0.85 : 0.75); return; }
       if (this.cd <= 0 && !w.calmDown && w.inView(this) && !still) { const x = Math.random(); if (d > 3.4 && d < 8.5 && x < 0.62) { this.set('aim2', 0.72); this.long = clamp(d + 0.6, 3.5, 7.5); w.growl(this); } else if (T3 && x > 0.8 && d < 9) { this.set('cast2', 1); this.fx0 = P.x; this.fz0 = P.z; w.snd('gather', 0, this); } else if (d < 2.6) { if (x < 0.24 + T3 * 0.08) this.set('spin', 0.78); else { this.combo = Math.random() < 0.45 + T3 * 0.2 ? 2 : 1; this.set('wind', 0.46 - T3 * 0.04); } } }
     }
     else if (s === 'wind') { this.look(to, 7, dt); this.walk(dt, w, d > 1.7 ? Math.sin(to) * 2.2 : 0, d > 1.7 ? Math.cos(to) * 2.2 : 0); zone = [1.05, 1.05, q]; if (this.st <= 0) { this.set('cut2', 0); this.nth = 0; this.swingNow(0); } }
     else if (s === 'cut2') { const u = 1 - Q.swing / Q.dur, push = u > 0.2 && u < 0.5 && d > 1.1 ? 3.2 : 0; if (u < 0.3) this.look(to, 5, dt); this.walk(dt, w, Math.sin(this.face) * push, Math.cos(this.face) * push); if (u < 0.42) zone = [1.05, 1.05, 1]; if (!this.struck && u > 0.36) { this.struck = true; this.strike(w, 1.95, false, 10 + T3 * 1.5, 5); } if (Q.swing <= 0) { if (this.nth < this.combo) { this.nth++; this.swingNow(this.nth === 1 ? 1 : 0); } else this.rest(); } }
-    else if (s === 'spin') { this.look(to, 4, dt); this.walk(dt, w, 0, 0); zone = [0, 2.35, q]; if (this.st <= 0) { this.set('spin2', 0); this.swingNow(2); } }
-    else if (s === 'spin2') { const u = 1 - Q.swing / Q.dur; this.walk(dt, w, 0, 0); if (u < 0.45) zone = [0, 2.35, 1]; if (!this.struck && u > 0.4) { this.struck = true; this.strike(w, 2.55, true, 15 + T3 * 2, 8); w.puff(this.x, this.z, 0, 0, 6); } if (Q.swing <= 0) this.rest(0.35); }
+    else if (s === 'spin') { this.look(to, 4, dt); this.walk(dt, w, 0, 0); zone = [0, this.bare ? 3 : 2.35, q]; if (this.st <= 0) { this.set('spin2', 0); this.swingNow(2); } }
+    else if (s === 'spin2') { const u = 1 - Q.swing / Q.dur; this.walk(dt, w, 0, 0); if (u < 0.45) zone = [0, this.bare ? 3 : 2.35, 1]; if (!this.struck && u > 0.4) { this.struck = true; this.strike(w, this.bare ? 3.15 : 2.55, true, 15 + T3 * 2, 8); if (this.bare && w.fx) { w.fx.ring(this.x, this.z, 3, HUE, 0.45); w.fx.flash(this.x, 0.9, this.z, HUE, 2, 0.2); w.snd('ember', 0, this); } w.puff(this.x, this.z, 0, 0, 6); } if (Q.swing <= 0) this.rest(0.35); }
     else if (s === 'aim2') { if (q < 0.7) this.look(to, 7, dt); this.walk(dt, w, 0, 0); lane = q; if (this.st <= 0) { this.set('lunge', 0.3); this.roll(); w.snd('dash', 0, this); w.puff(this.x, this.z, 0, 0, 6); } }
     else if (s === 'lunge') { const v = this.long / 0.3; this.go(dt, w, Math.sin(this.face) * v, Math.cos(this.face) * v); Q.vx = Math.sin(this.face) * 6; Q.vz = Math.cos(this.face) * 6; if (this.st <= 0 || d < 1.5) { this.set('cut2', 0); this.nth = this.combo = 1; this.swingNow(0, 0.85); } }
     else if (s === 'cast2') { this.look(to, 5, dt); this.walk(dt, w, 0, 0); zone = 'far'; if (this.st <= 0) { w.cloud(this.fx0, this.fz0, 1.7, HUE); w.snd('ember', 0, this); if (Math.hypot(P.x - this.fx0, P.z - this.fz0) < 1.75) w.hurt(12 + T3 * 2, this.fx0, this.fz0, 5); this.rest(-0.1); } }
     else if (s === 'dodge') { const v = 13 * (this.st / 0.3); this.go(dt, w, this.dx * v, this.dz * v); Q.vx = this.dx * v; Q.vz = this.dz * v; if (this.st <= 0) { this.set('walk', 0); this.cd = Math.min(this.cd, 0.7); } }
     else if (s === 'trick') { this.look(to, 7, dt); this.walk(dt, w, 0, 0); if (this.st <= 0) { const k = this.odd; this.odd = null; if (k === 'sand') { w.puff(P.x, P.z, 0, 0, 7); w.snd('scurry', 0, this); if (d < 6 && !(P.dodge > 0 || P.dash > 0)) this.trick('sand'); this.set('aim2', 0.6); this.long = clamp(d + 0.4, 2.5, 7); } else { if (d < 2.3 && !(P.dodge > 0 || P.dash > 0)) { w.hurt(5, this.x, this.z, 1); this.trick('stamp'); w.snd('slam', 0, this); } this.rest(0.3); } } }
-    else if (s === 'rest') { this.look(to, 3, dt); this.walk(dt, w, 0, 0); if (this.st <= 0) { if (d < 2 && !still && this.dodgeT < 1.4 && Math.random() < 0.6) { this.set('dodge', 0.3); this.cd = Math.max(this.cd, 0.8); this.roll(); const a = to + PI + this.side * 0.5; this.dx = Math.sin(a); this.dz = Math.cos(a); w.snd('dash', 0, this); } else this.set('walk', 0); } }   /* now and then a step back, so that the two can look at each other */
+    else if (s === 'rest') { this.look(to, 3, dt); this.walk(dt, w, 0, 0); if (this.st <= 0) { if (!this.bare && d < 2 && !still && this.dodgeT < 1.4 && Math.random() < 0.6) { this.set('dodge', 0.3); this.cd = Math.max(this.cd, 0.8); this.roll(); const a = to + PI + this.side * 0.5; this.dx = Math.sin(a); this.dz = Math.cos(a); w.snd('dash', 0, this); } else this.set('walk', 0); } }   /* now and then a step back, so that the two can look at each other */
     else this.set('walk', 0);
     if (d < 1.15 && s !== 'dodge') { const k = (1.15 - d) * Math.min(1, dt * 14) / d; this.go(0, w, 0, 0); this.x -= (P.x - this.x) * k; this.z -= (P.z - this.z) * k; w.keepIn(this); }   /* two people do not stand in one place */
     if (zone === 'far') this.showDisc(this.zone, true, this.fx0, this.fz0, 1.7, q); else this.showDisc(this.zone, !!zone, this.x + Math.sin(this.face) * (zone ? zone[0] : 0), this.z + Math.cos(this.face) * (zone ? zone[0] : 0), zone ? zone[1] : 1, zone ? zone[2] : 0); this.showLane(this.way, lane !== false, 1.1, this.long || 5, lane || 0);
@@ -107,6 +109,7 @@ export const kinBody = armed => class Kin extends Mob {
     r.position.set(this.x, this.y, this.z); Q.x = this.x; Q.z = this.z; Q.face = this.face; Q.camp = this.mode === 'sit'; K.lantern.visible = this.lamp; if (dt > 0) { this.H.wear(this.wears); this.moves.set(Math.min(dt, 0.05), this.mode === 'foe' || !!this.target); }
     /* the lantern hangs straight down, and swings a little */
     const h = Math.min(dt, 0.034), S = this.sw, kx = clamp(-Q.ax * 0.03, -0.7, 0.7), kz = clamp(-Q.az * 0.03, -0.7, 0.7); S[2] += ((kx - S[0]) * 90 - S[2] * 7) * h; S[3] += ((kz - S[1]) * 90 - S[3] * 7) * h; S[0] += S[2] * h; S[1] += S[3] * h; r.updateMatrixWorld(true); K.lantern.parent.getWorldQuaternion(this.q0).invert(); K.lantern.quaternion.copy(this.q0.multiply(this.q1.setFromEuler(this.e0.set(-S[1], this.face, S[0])))); const f = this.calm ? 1 : 1 + Math.sin(Q.t * 12) * 0.05; K.flame.scale.set(1, f, 1);
+    if (this.bare || this.suns) { if (!this.suns) this.suns = [K.L.hand, K.R.hand].map(o => { const s = halo(0xffb858, 0.5, 0.9); s.position.y = -0.06; o.add(s); return s; }); for (const s of this.suns) { s.visible = this.bare; s.scale.setScalar(0.52 + (this.calm ? 0 : 0.07 * Math.sin(Q.t * 9 + s.id))); } }   /* the sunlight that is still in the hands that broke it */
     const q = Q.swing > 0 ? 1 - Q.swing / Q.dur : -1, arc = q > 0.24 && q < 0.62, ax = Q.weapon === 'axes', hot = /wind|spin|aim2|cast2/.test(this.state) ? this.q() : 0; [ax ? K.axR : K.sword, K.axL].forEach((o, i) => { const on = arc && (i ? ax && Q.hit > 0 : !(ax && Q.hit === 1)); if (!on && !this.rib[i].pts.length) { this.rib[i].mesh.visible = false; return; } r.updateMatrixWorld(true); o.low.getWorldPosition(this.a); o.tip.getWorldPosition(this.b); this.rib[i].step(on, this.a, this.b, dt); });
     for (const m of [K.steel, K.steel2]) m.emissive.setRGB(1, 0.42, 0.06).multiplyScalar(hot * 0.4); this.H.hurt(Q.down ? 0 : this.flash * 0.7);
     const gust = wind.value; r.updateMatrixWorld(true); this.H.step(Math.min(dt, 1 / 30), Q.t); wind.value = gust;   /* the wind in the hero's own clothes is not this one's to change */
@@ -128,10 +131,13 @@ export function makeKin(g) {
   const body = () => { if (!m) { m = new Kin(scene, !!(fx && fx.calm)); m.kind = 'kin'; m.R = () => R; m.list = () => mobs; m.pop = pop; m.w = world; m.trick = k => { const M = MEET.works; if (k === 'call') { if (now) now.quiet = 3; talk(m.odd === 'sand' ? M.sand : M.boots); } else if (k === 'sand') { blind = 1.5; pop(P.x, 2.3, P.z, 'Sand!', '#d8c090', true); } else talk(M.stamp); }; m.hit = m.hit.bind(m); m.spawn = m.spawn.bind(m); world.EL.join(m); mobs.push(m); } return m; };
   C.body = () => m;
   /* what this land still holds of the two of them */
-  const wants = b => forced || (b === 2 && !has('works') && !beaten('bell') ? 'works' : b === 3 && !has('ice') ? 'eel' : b === 5 && !has('sorry') ? 'side' : b === 6 && !has('doors') && !beaten('wright') ? 'doors' : b === 8 && !has('burnt') && !beaten('pilgrim') ? 'burnt' : '');
+  const wants = b => forced || (b === 2 && !has('works') && !beaten('bell') ? 'works' : b === 3 && !has('ice') ? 'eel' : b === 5 && !has('sorry') ? 'side' : b === 6 && !has('doors') && !beaten('wright') ? 'doors' : b === 8 && !has('burnt') && !beaten('pilgrim') ? 'burnt' : b === 9 && !has('shore') && beaten('tide') ? 'shore' : '');
   const drop = () => { if (m && m.here) { m.Q.down = 0; m.leave(); } now = null; blind = 0; lines.length = 0; capT = 0; };
-  C.landed = () => { drop(); band = land().band; calm = 0; iced = false; chat = 25; if (!R.guest && !R.test && band < 10 && wants(band)) dress(0); };
+  C.landed = () => { drop(); shore.clear(); band = land().band; if (band !== 9 && forced === 'shore') forced = ''; calm = 0; iced = false; chat = 25; if (!R.guest && !R.test && band < 10 && wants(band)) dress(0); };
   const dress = tier => { body().dress(who(), arms(), tier); m.tier = tier; };
+  /* the last fight and what comes after it: shore.js */
+  const shore = makeShore({ g, S, me, body: () => body(), dress: n => dress(n), shot: (...a) => shot(...a), both: (...a) => both(...a), over: (...a) => over(...a), face: (...a) => face(...a), turn: () => turn(), still: s => still(s), told: id => told(id), drop: () => drop(), dist: () => dist(P, m), now: n => { now = n; }, done: () => { forced = ''; }, fight: (...a) => begin(...a) });
+  C.waits = () => beaten('tide') && !has('shore');
   C.walks = () => on() && band === 5 && has('sit') && !has('sorry') && !beaten('bellows');
 
   /* ----- where to stand, and where the eye of a scene can stand ----- */
@@ -145,7 +151,7 @@ export function makeKin(g) {
   const face = (o, side = 0.5, r = 2.3, low = 0) => scene_(() => shot([m.x, m.z], 1.42 - low, seat(m.x, m.z, m.face + side, r), 1.5 - low * 0.6), { ...o, alone: true });
   const both = (o, side = 1, r = 4.2) => scene_(() => { const x = (P.x + m.x) / 2, z = (P.z + m.z) / 2, a = Math.atan2(m.x - P.x, m.z - P.z) + PI / 2 * side; const e = seat(x, z, a, Math.max(r, dist(P, m) * 0.95)); return shot([x, z], 1.12, e, 1.6, { fov: clamp(2 * Math.atan(1.5 / Math.hypot(e[0] - x, e[1] - z)) * 180 / PI, 38, 64) }); }, o);
   const over = (o, side = 0.5) => scene_(() => { const a = Math.atan2(P.x - m.x, P.z - m.z); return shot([m.x, m.z], 1.15, seat(P.x, P.z, a + side, 2.1), 1.85, { fov: 44 }); }, o);
-  const turn = () => { const a = Math.atan2(m.x - P.x, m.z - P.z); P.face = a; m.face = a + PI; P.vx = P.vz = 0; world.put(P.x, P.z, m.x, m.z); };
+  const turn = () => { const a = Math.atan2(m.x - P.x, m.z - P.z); P.face = a; m.face = a + PI; P.vx = P.vz = 0; P.ouch = P.dash = P.swing = P.draw = P.throw = 0; world.put(P.x, P.z, m.x, m.z); };   /* a blow, a roll or a wince that was still going on must not stand frozen in the picture */
   const talk = t => { t = tell(t, me()); if (cap.textContent === t && !cap.hidden) return; lines.push(t); }, wisp = () => { world.puff(m.x, m.z, 0, 0, 6); m.leave(); };
   const told = id => { read(S(), id); keep(); page(beat(id).title, linesOf(beat(id), me()), [[btn('Go on', '', hide, 'main')]]); if (forced === id) forced = ''; };
 
@@ -153,8 +159,8 @@ export function makeKin(g) {
   function duel(id, x, z, tier, k) {
     dress(tier); m.lamp = true; m.y = 0; m.appear(x, z, 0, 'stare'); turn(); const M = MEET[id], lines = M.open[me()];
     now = { id, is: 'open', t: 0 }; P.safe = Math.max(P.safe, 2);
-    film.play([over({ words: tell(lines[0], me()) }), face({ words: tell(lines[1], me()) }, 0.45, 2.2)], () => {
-      const life = g.life(k); m.tier = tier; m.spawn(m.x, m.z, m.face, 0.5); m.hp = m.top = life; now = { id, is: 'fight', t: 0, said: 5, n: 0, fell: 0, quiet: 0 }; P.safe = Math.max(P.safe, 1); sfx('boss'); world.growl(m); }); }
+    film.play([over({ words: tell(lines[0], me()) }), face({ words: tell(lines[1], me()) }, 0.45, 2.2)], () => begin(id, tier, k)); }
+  function begin(id, tier, k) { const life = g.life(k); m.tier = tier; m.spawn(m.x, m.z, m.face, 0.5); m.hp = m.top = life; now = { id, is: 'fight', t: 0, said: 5, n: 0, fell: 0, quiet: 0 }; P.safe = Math.max(P.safe, 1); sfx('boss'); world.growl(m); }
   C.foe = () => (m && m.on && m.alive && m.mode === 'foe' ? m : null);
   /* called with the blow that would fell the hero. It is not dealt */
   C.mercy = () => { if (!now || now.is !== 'fight' || !C.foe() || R.guest) return false; const M = MEET[now.id]; P.hp = Math.max(1, Math.round(maxLife() * 0.5)); P.safe = 2.6; P.ouch = 0.5; m.set('rest', 2.2); m.cd = 1.4; m.Q.swing = 0; if (fx) fx.ring(P.x, P.z, 2.2, HUE, 0.5); sfx('slump');
@@ -202,16 +208,17 @@ export function makeKin(g) {
     if (w === 'eel') { if (!iced && !S().story.iced && beaten('eel') && calm > 2.2 && Math.hypot(P.x, P.z) < 16) ice(); return; }
     if (w === 'side') { if (C.walks() || now && now.is === 'told' && has('sit')) side(dt); else if (!has('sit')) { if (!now && R.phase === 'in') { const f = maps.fires.find(q => q.k > 0 && Math.hypot(q.x - P.x, q.z - P.z) < 26); if (f && Math.hypot(f.x - P.x, f.z - P.z) > 6) sitDown(f); } else if (now && now.is === 'wait' && dist(m, P) > 45) drop(); } else if (m && m.here && m.mode === 'ally') { talk(tell(MEET.leave[me()], me())); m.mode = m.state = 'flee'; m.goal = null; m.away = 0; } else if (m && m.here && m.away > 2.6) wisp(); return; }
     if (w === 'burnt') { burnt(dt); return; }
+    if (w === 'shore') { if (!now) shore.tick(dt, calm, !!forced); return; }
     /* the two who bar the road: by the fire at the foot of the castle, once it is quiet */
     if (calm > (forced ? 1.5 : 0.9)) { const f = maps.fires.find(q => q.k === 5), d = f ? Math.hypot(f.x - P.x, f.z - P.z) : 99; if (!forced && !(d > 3.2 && d < 24)) return; const q = spot(7) || spot(5.5) || spot(4.2); if (!q) { calm = 0.4; return; } duel(w, q[0], q[1], w === 'doors' ? 1 : 0, w === 'doors' ? 0.6 : 0.42); } };
   function fight(dt) { if (!m.here || !m.on) { now = null; calm = -8; return; } now.t += dt; now.quiet = Math.max(0, now.quiet - dt); const M = MEET[now.id];
-    if (m.state === 'yield') { if (now.id === 'works') works(false); else doors(); return; } if (dist(m, P) > 36) { drop(); calm = -10; return; }   /* run far enough and the fight is put off, not lost */
+    if (m.state === 'yield') { if (now.id === 'works') works(false); else if (now.id === 'shore') shore.end(); else doors(); return; } if (now.id === 'shore' && !now.half && m.hp < m.top * 0.5) { shore.half(now); return; } if (dist(m, P) > 36) { drop(); calm = -10; return; }   /* run far enough and the fight is put off, not lost */
     if (now.id === 'works' && me() === 0 && !m.odd) { if (now.t > 11 && !now.sand) { now.sand = 1; m.odd = 'sand'; } else if (now.t > 23 && !now.boots) { now.boots = 1; m.odd = 'boots'; } }
-    if ((now.said -= dt) <= 0 && !now.quiet) { const l = M.fight[me()]; if (now.n < l.length) talk(l[now.n++]); else if (now.id === 'works') now.n = 0; now.said = me() ? 7 : 8.5; } }
+    if ((now.said -= dt) <= 0 && !now.quiet) { const l = now.half ? M.late[me()] : M.fight[me()]; if (now.n < l.length) talk(l[now.n++]); else if (now.id === 'works') now.n = 0; now.said = me() ? 7 : 8.5; } }
 
   /* ----- a meeting lived again, from the pages at the camp ----- */
-  const WHERE = { works: [2, 5], doors: [6, 5], burnt: [8, 0] }; C.can = id => !!WHERE[id] && !R.guest && !R.test && R.phase === 'in';
-  C.again = id => { const [b, k] = WHERE[id]; hide(); land().fade(() => { forced = id; if (land().lit(b, k)) S().land.at = [b, k]; land().load(b, k); g.rest(); if (id === 'burnt') { const q = hamlet(), n = q && maps.rooms[maps.plan.places[q.k].links[0]]; if (q && n) { const d = Math.hypot(n.x - q.x, n.z - q.z) || 1, [x, z] = maps.freeNear(q.x + (n.x - q.x) / d * (q.rad + 4), q.z + (n.z - q.z) / d * (q.rad + 4)); world.put(x, z, q.x, q.z); } } g.paint(); keep(); }, '', 0, b); };
+  const WHERE = { works: [2, 5], doors: [6, 5], burnt: [8, 0], shore: [9, 'ring'], night: [9, 'ring'], morning: [9, 'ring'], dusk: [9, 'ring'] }; C.can = id => !!WHERE[id] && !R.guest && !R.test && R.phase === 'in';
+  C.again = id => { const [b, k] = WHERE[id]; hide(); land().fade(() => { forced = b === 9 ? 'shore' : id; if (b === 9) { S().story.won = S().story.won || id !== 'shore'; if (S().land.at[0] > 9) S().story.home = S().land.at.slice(); const lit = land().litList(9); S().land.at = [9, lit.length ? lit[lit.length - 1] : 0]; } else if (land().lit(b, k)) S().land.at = [b, k]; land().load(b, k); g.rest(); if (id === 'burnt') { const q = hamlet(), n = q && maps.rooms[maps.plan.places[q.k].links[0]]; if (q && n) { const d = Math.hypot(n.x - q.x, n.z - q.z) || 1, [x, z] = maps.freeNear(q.x + (n.x - q.x) / d * (q.rad + 4), q.z + (n.z - q.z) / d * (q.rad + 4)); world.put(x, z, q.x, q.z); } } g.paint(); keep(); }, '', 0, b); };
   C.now = () => now && { ...now }; C.force = id => { forced = id; };
   return C;
 }
