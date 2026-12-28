@@ -23,14 +23,14 @@ export function makeShore(H) {
   const dark = words => ({ black: true, words: say(words) });
 
   /* ----- the fight ----- */
-  const place = (hz = 5.2) => { const b = m(); lay(); land().packs.drop(); for (const o of mobs) if (o !== b && o.on) o.gone(); H.dress(2); b.lamp = false; b.burn = false; b.Q.down = 0; b.Q.emote = null; b.appear(0, 0, 0, 'stare'); P.x = 0; P.z = hz; P.down = 0; P.emote = null; turn(); };
+  const place = (hz = 5.2) => { const b = m(); lay(); land().packs.drop(); for (const o of mobs) if (o !== b && o.on) o.gone(); H.dress(2); b.lamp = false; b.bare = false; b.Q.down = 0; b.Q.emote = null; b.appear(0, 0, 0, 'stare'); P.x = 0; P.z = hz; P.down = 0; P.emote = null; turn(); };
   function meet() { H.now({ id: 'shore', is: 'film' }); const put = () => { place(); sign = me() ? null : g.signs().stand('PLEASE', 2.5, -3.4, -0.35); P.hp = g.maxLife(); };
     reel([{ black: true, words: M.quiet, start: put }, me() ? over({ words: say(M.there) }, -0.6) : { words: say(M.there), eye: k => [mix(1.3, 1.5, ease(k)), 1.75, mix(0.6, -0.3, ease(k))], at: () => [2.2, 1.45, -3.4], fov: 46 }, over({ words: say(M.open[me()][0]) }), face({ words: say(M.open[me()][1]) }, 0.45, 2.1)],
       () => { place(); H.fight('shore', 2, 0.8); }); }
   /* half way: the bandages come off */
   C.half = now => { const b = m(), hp = b.hp, top = b.top; H.still('stare'); H.now({ ...now, is: 'film' }); turn(); if (H.dist() < 2) { const a = Math.atan2(b.x - P.x, b.z - P.z), x = P.x + Math.sin(a) * 2.4, z = P.z + Math.cos(a) * 2.4; if (!world.blocked(x, z, 0.5)) { b.x = b.px = x; b.z = b.pz = z; } } const l = M.half[me()];
-    reel([both({ words: say(l[0]) }, 1, 3.4), face({ words: say(l[1]), start: () => { b.burn = true; b.K.L.hand.getWorldPosition(b.a); if (fx) { fx.flash(b.x, 1.1, b.z, HUE, 2.6, 0.5); fx.ring(b.x, b.z, 2.6, HUE, 0.7); } sfx('kindle'); } }, -0.4, 2)], () => { b.tier = 3; b.burn = true; b.spawn(b.x, b.z, b.face, 0.4); b.hp = hp; b.top = top; H.now({ ...now, is: 'fight', half: true, n: 0, said: 1.5, quiet: 0 }); P.safe = Math.max(P.safe, 1); sfx('boss'); }); };
-  C.end = () => { const b = m(); H.still('stare'); b.Q.down = 2; turn(); H.now({ id: 'shore', is: 'film' }); S().story.won = true; keep();
+    reel([both({ words: say(l[0]) }, 1, 3.4), face({ words: say(l[1]), start: () => { b.bare = true; b.K.L.hand.getWorldPosition(b.a); if (fx) { fx.flash(b.x, 1.1, b.z, HUE, 2.6, 0.5); fx.ring(b.x, b.z, 2.6, HUE, 0.7); } sfx('kindle'); } }, -0.4, 2)], () => { b.tier = 3; b.bare = true; b.spawn(b.x, b.z, b.face, 0.4); b.hp = hp; b.top = top; H.now({ ...now, is: 'fight', half: true, n: 0, said: 1.5, quiet: 0 }); P.safe = Math.max(P.safe, 1); sfx('boss'); }); };
+  C.end = () => { const b = m(); H.still('stare'); b.Q.down = 2; turn(); H.now({ id: 'shore', is: 'film' }); S().story.won = true; S().story.asked = false; keep();   /* who closes the game now is asked again, and comes straight to the choice */
     reel([face({ words: say(M.end[0]) }, 0.35, 2.2, 0.35), both({ words: say(M.end[1]) }, -1, 3.2), both({ words: say(M.end[2]), start: () => { b.rise2(); near(); } }, 1, 2.6)], choose); };
   /* close enough to lean on */
   const near = () => { const b = m(), a = Math.atan2(b.x - P.x, b.z - P.z); b.x = b.px = P.x + Math.sin(a) * 0.62; b.z = b.pz = P.z + Math.cos(a) * 0.62; turn(); };
@@ -42,18 +42,18 @@ export function makeShore(H) {
     if (S().story.won) { H.now({ id: 'shore', is: 'film' }); reel([{ black: true, words: M.quiet, start: () => { place(1.2); near(); } }, both({ words: say(M.end[2]) }, 1, 2.6)], choose); } else meet(); };
 
   /* ----- the endings: first at the shore, then at Nettlewick ----- */
-  function ending(kind) { const s = S(), at = s.land.at.slice(); for (const id of ['shore', kind]) read(s, id); s.story.won = false; s.story.asked = true; s.ended = true; H.done(); keep();
+  function ending(kind) { const s = S(), far = s.story.home, at = far && far[0] * 5 < s.gate ? far : s.land.at.slice();
     const there = () => { sun(0); C.clear(); land().load(0, 0); land().packs.drop(); for (const o of mobs) o.gone(); land().hush(); H.now({ id: kind, is: 'film' }); stage(kind); if (film.skipped) { told(); return; } reel(kind === 'night' ? stone1() : stone2(kind === 'dusk'), told); };
-    const told = () => { sun(0); P.down = 0; P.emote = null; const b = BEATS.find(q => q.id === kind); page(b.title, linesOf(b, me()), [[btn('Go on', '', () => { hide(); home(); }, 'main')]]); };
+    const told = () => { for (const id of ['shore', kind]) read(s, id); s.story.won = false; s.story.asked = true; s.ended = true; delete s.story.home; H.done(); keep(); sun(0); P.down = 0; P.emote = null; const b = BEATS.find(q => q.id === kind); page(b.title, linesOf(b, me()), [[btn('Go on', '', () => { hide(); home(); }, 'main')]]); };
     const home = () => land().fade(() => { sun(0); C.clear(); g.signs().open(true); H.drop(); s.land.at = at; land().load(at[0], at[1]); P.emote = null; g.rest(); g.paint(); keep(); const e = ENDS.end; R.card = () => g.finale(e.title, [e.play], [kind === 'morning' ? e.hint : e.again]); }, '', 0, at[0]);
     H.now({ id: kind, is: 'film' }); reel(kind === 'night' ? tip() : light(), () => land().fade(there, '', 0, 0)); }
 
   const low = (o, eye, at) => ({ ...o, eye: k => { const e = eye(k); return [e[0], e[1] + lift(e[0], e[2]), e[2]]; }, at: k => { const e = at(k); return [e[0], e[1] + lift(e[0], e[2]), e[2]]; } });
-  function tip() { return [both({ words: say(ENDS.tip), len: 7, start: () => { m().burn = false; if (fx) { fx.beam(P.x, P.z, 0.8, HUE, 2.4); fx.ring(P.x, P.z, 4.2, HUE, 1.6); } sfx('slump'); }, veil: k => 0.72 * ease((k - 0.12) * 1.5), move: t => { film.dim = mix(1.25, 0.1, ease(t / 5)); } }, -1, 3.6), ...ENDS.years.map(dark)]; }
+  function tip() { return [both({ words: say(ENDS.tip), len: 7, start: () => { m().bare = false; if (fx) { fx.beam(P.x, P.z, 0.8, HUE, 2.4); fx.ring(P.x, P.z, 4.2, HUE, 1.6); } sfx('slump'); }, veil: k => 0.72 * ease((k - 0.12) * 1.5), move: t => { film.dim = mix(1.25, 0.1, ease(t / 5)); } }, -1, 3.6), ...ENDS.years.map(dark)]; }
 
   /* back to back in the circle, side on to the east. d: towards the sun, s: along the two of them */
   const A = EAST * PI / 180, D = [Math.sin(A), -Math.cos(A)], L = [-D[1], D[0]], spot = (d, s) => [D[0] * d + L[0] * s, D[1] * d + L[1] * s];
-  function sitBack() { const b = m(), [x, z] = spot(0, 0.2), [u, v] = spot(0, -0.2), a = Math.atan2(L[0], L[1]); b.burn = false; b.Q.down = 0; P.down = 0; P.x = x; P.z = z; P.face = a; P.vx = P.vz = 0; world.put(x, z, x + L[0], z + L[1]); P.emote = 'sit'; P.et = 0; b.x = b.px = u; b.z = b.pz = v; b.face = a + PI; b.mode = b.state = 'sit'; b.Q.emote = 'sit'; b.Q.et = 0; }
+  function sitBack() { const b = m(), [x, z] = spot(0, 0.2), [u, v] = spot(0, -0.2), a = Math.atan2(L[0], L[1]); b.bare = false; b.Q.down = 0; P.down = 0; P.x = x; P.z = z; P.face = a; P.vx = P.vz = 0; world.put(x, z, x + L[0], z + L[1]); P.emote = 'sit'; P.et = 0; b.x = b.px = u; b.z = b.pz = v; b.face = a + PI; b.mode = b.state = 'sit'; b.Q.emote = 'sit'; b.Q.et = 0; }
   function light() { const l = ENDS.light, day = (a, b, e0, e1, len) => ({ len, move: t => { const k = ease(t / len); sun(mix(a, b, k), mix(e0, e1, k)); } }), W = (d, s, h) => () => { const [x, z] = spot(d, s); return [x, h, z]; }, go = (p, q, h0, h1) => k => { const e = ease(k), a = spot(...p), b = spot(...q); return [mix(a[0], b[0], e), mix(h0, h1, e), mix(a[1], b[1], e)]; };
     return [low({ words: say(l[0]), ...day(0.01, 0.12, -3, -2, 4.6), start: () => { sitBack(); if (fx) { fx.ring(0, 0, 4, HUE, 1.4); fx.flash(0, 0.4, 0, HUE, 2.4, 0.8); } sfx('kindle'); } }, go([-3.4, 1.6], [-3.1, 1.2], 1.5, 1.35), W(0, 0, 0.6)),
       low({ words: say(l[1]), ...day(0.12, 0.26, -2, -1, 6) }, go([-3.6, 0.3], [-3.3, 0], 1.15, 1.05), W(0, 0, 0.72)),
@@ -68,7 +68,7 @@ export function makeShore(H) {
   let t = null; const at = (x, y, z) => [t.x + x * t.b + z * t.a, y, t.z - x * t.a + z * t.b], stand = (o, x, z, a) => { const [q, , w] = at(x, 0, z); o.position.set(q, 0, w); o.rotation.set(0, t.turn + a, 0); o.visible = true; };
   const glide = (p, q) => k => { const e = ease(k); return at(mix(p[0], q[0], e), mix(p[1], q[1], e), mix(p[2], q[2], e)); }, still = p => () => at(...p);
   /* who is there when the shot begins, wherever one has skipped to */
-  function stage(kind) { t = g.signs().tomb; if (!t) return; g.signs().bury(ENDS[kind === 'night' ? 'back' : 'thanks'][me()]); H.dress(2); const b = m(); b.lamp = kind !== 'night'; b.burn = false; const [x, , z] = at(-1.35, 0, 0.75);
+  function stage(kind) { t = g.signs().tomb; if (!t) return; g.signs().bury(ENDS[kind === 'night' ? 'back' : 'thanks'][me()]); H.dress(2); const b = m(); b.lamp = kind !== 'night'; b.bare = false; const [x, , z] = at(-1.35, 0, 0.75);
     if (kind === 'night') { b.leave(); P.x = x; P.z = z; P.face = t.turn + PI - 0.7; world.put(x, z, ...at(0, 0, -0.6).filter((_, i) => i !== 1)); P.emote = 'sit'; P.et = 0; P.down = 0; } else { b.appear(x, z, t.turn + PI - 0.7, 'stare'); const [u, , v] = at(0, 0, 0.35); P.x = u; P.z = v; P.face = t.turn; P.vx = P.vz = 0; film.sunk = -2.6; } }
   const carved = (words, len) => ({ words: say(words), len, eye: glide([0.42, 1.0, 1.25], [0.2, 0.92, 0.6]), at: still([0, 0.8, -1.1]) });
   function stone1() { if (!t) return [dark(ENDS.wait)]; return [carved(ENDS.backSaid, 5.5), { words: say(ENDS.wait), len: 11, eye: glide([1.7, 1.3, 2.9], [2.6, 1.9, 4.6]), at: still([-0.95, 0.7, -0.1]) }]; }
