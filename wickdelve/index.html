@@ -86,7 +86,7 @@ import { makeWilds } from './wilds.js';
 import { makeRelief } from './relief.js';
 import { makeHeights } from './heights.js';
 import { SKILL } from './souls.js';
-import { gp as gpad, startGamepad } from './gamepad.js';
+import { gp as gpad, pad as padNow, startGamepad } from './gamepad.js';
 import { Shellback, turnTo, SHELL } from './monster.js';
 import { dying, whole, FALL } from './deaths.js';
 import { Mudling, Moth, FrogArcher, Puffcap, FuseTick, Sootwing, Chanter, Ashdigger, Twinwick } from './monsters2.js';
@@ -236,7 +236,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 function input() {
   let x = stick.x, y = stick.y; const on = (...k) => k.some(q => keys.has(q)) ? 1 : 0;
   x += on('d', 'arrowright') - on('a', 'arrowleft'); y += on('s', 'arrowdown') - on('w', 'arrowup');
-  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected) : null;
+  const gp = padNow();
   if (gp && (gpad.menu || delve.paused)) padWas = 0xffff;   /* a menu is open: the controller drives the menu, and a button still held when it closes does nothing */
   else if (gp) { if (Math.hypot(gp.axes[0], gp.axes[1]) > 0.2) { x += gp.axes[0]; y += gp.axes[1]; } let b = 0; for (let i = 0; i < 16; i++) if (gp.buttons[i] && gp.buttons[i].pressed) b |= 1 << i; if (b & 64) b |= 4; /* left trigger is the special too */ let hit = b & ~padWas & ~gpad.mask;   /* a button still held from a menu does nothing until it is let go */
     if (delve.cam.open() && hit & 12) { if (hit & 8) delve.cam.keep(); else delve.cam.next(); hit &= ~12; }

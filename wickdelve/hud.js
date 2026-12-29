@@ -2,6 +2,7 @@
    the fight buttons come when there is something to fight and fade when the country is quiet; and with a controller in use every button leaves.
    Nothing here is removed: hidden buttons still work from the keyboard, the controller and the Menu, and "Buttons: all" brings the old screen back (kept in the save as pad.all). */
 import { drawHold, inHold } from './holdplans.js';
+import { pad as padNow } from './gamepad.js';
 export const HUD_CSS = `
 #mini{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));width:118px;height:118px;padding:0;border-radius:50%;border:2px solid #b89a5e;background:#14110e;box-shadow:0 0 0 3px rgba(12,9,7,.65),0 3px 12px rgba(0,0,0,.6);overflow:hidden;z-index:2}#mini canvas{display:block;width:100%;height:100%;border-radius:50%}
 body.menuing #mini{visibility:hidden}#mini[hidden]{display:none}
@@ -44,7 +45,7 @@ export function makeHud(g) {
   const text = (o, t) => { if (o.textContent !== t) o.textContent = t; }, cls = (o, c) => { if (o.className !== c) o.className = c; }, tidy = () => !(save().pad && save().pad.all);
 
   /* ----- is a controller in the player's hands? The last thing touched decides ----- */
-  let byPad = false; const theirs = () => (navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected) : null);
+  let byPad = false; const theirs = padNow;
   const used = p => p.buttons.some(b => b && b.pressed) || p.axes.some(a => Math.abs(a || 0) > 0.35);
   addEventListener('gamepadconnected', () => { byPad = true; }); addEventListener('gamepaddisconnected', () => { byPad = !!theirs(); });
   addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') byPad = false; }, true);   /* a finger on the glass brings the buttons back */
