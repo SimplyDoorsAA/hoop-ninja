@@ -13,7 +13,7 @@ export function makeScuff(T, scene, calm) {
   o.frustumCulled = false; o.visible = false; M.makeScale(0, 0, 0); for (let i = 0; i < N; i++) { o.setMatrixAt(i, M); o.setColorAt(i, C.setHex(0x888888)); } o.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(o);
   const land = b => LANDS[((b | 0) % 6 + 6) % 6];
   return {
-    tone: b => land(b).dust,
+    tone: b => land(b).dust, earth: b => land(b).col,
     /* n flakes at a spot, thrown the way (dx, dz) */
     kick(x, z, dx, dz, n, b) { const L = land(b); if (calm) n = Math.ceil(n * 0.5); for (let i = 0; i < n; i++) { const k = at++ % N, p = P[k], a = Math.random() * 6.283, r = Math.random() * 0.32; p.t = p.life = 0.55 + Math.random() * 0.6 + L.float * 0.3; p.x = x + Math.sin(a) * r; p.z = z + Math.cos(a) * r; p.y = 0.03; p.vx = dx * (0.4 + Math.random()) + Math.sin(a) * 1.1; p.vz = dz * (0.4 + Math.random()) + Math.cos(a) * 1.1; p.vy = 1 + Math.random() * 2.1; p.s = L.size * (0.6 + Math.random() * 0.8); p.r = a; p.w = (Math.random() - 0.5) * 16; p.f = L.float; o.setColorAt(k, C.setHex(L.col[Math.random() * L.col.length | 0])); } o.instanceColor.needsUpdate = true; live = 1; },
     step(dt) { if (!live) return; live = 0; for (let i = 0; i < N; i++) { const p = P[i]; if (p.t <= 0) continue; p.t -= dt; live++; if (p.t <= 0) { M.makeScale(0, 0, 0); o.setMatrixAt(i, M); continue; }

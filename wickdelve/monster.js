@@ -88,7 +88,7 @@ export class Shellback {
     if (this.state !== 'charge') { this.kx += nx * kb * (front ? 0.6 : 1); this.kz += nz * kb * (front ? 0.6 : 1); }
     const s = Math.sin(this.face), c = Math.cos(this.face), k = front ? 2.4 : 5; this.tvX += (nx * s + nz * c) * k; this.tvZ -= (nx * c - nz * s) * k;
     if (this.hp <= 0) { this.set('die', dieTime(this)); this.side = nx * c - nz * s > 0 ? -1 : 1; this.lane.visible = false; }
-    return { dmg, front, dead: this.hp <= 0 };
+    if (kb && this.w && this.w.struck) this.w.struck(this, nx, nz, kb, front, this.hp <= 0); return { dmg, front, dead: this.hp <= 0 };
   }
   reach(w) {   // how far a charge will really go before a wall, pillar or brazier stops it
     const sx = Math.sin(this.face), sz = Math.cos(this.face), max = SHELL.charge * SHELL.chargeFor; for (let d = 0.1; d < max; d += 0.1) if (w.blocked(this.x + sx * d, this.z + sz * d, this.r)) return d; return max;
