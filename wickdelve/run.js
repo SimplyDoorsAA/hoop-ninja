@@ -16,8 +16,8 @@ import { goBack } from './gamepad.js';
 import { makeSigns } from './signs.js';
 import { makeFilm, FILM_CSS } from './film.js';
 import { makeKin, KIN_CSS } from './kin.js';
-import { openGrave } from './grave.js';
-import { PELL, ENDS, CAMP, NAME, tell, cleanStory, quip } from './staydown.js';
+import { makePrologue } from './prologue.js';
+import { ENDS, NAME, tell, cleanStory, quip } from './staydown.js';
 import { makeSlots, slotKey, SLOTS_MAX, SLOT_CSS } from './slots.js';
 const SAVE_KEY = 'wickdelve_save_v1', SLOT_PTR = 'wickdelve_slot', GONE_KEY = 'wickdelve_gone_v1';
 /* Two heroes, a boy and a girl, and four classes. A class is a kind of weapon, chosen with the hero when a save is made and kept for good. The girl wears her own picture on the boy's model, a little slimmer */
@@ -292,19 +292,24 @@ export function makeRun(g) {
     const [b, k] = Array.isArray(at) ? at : typeof at === 'number' ? [Math.floor((at - 1) / 5), 0] : save.land.at; R.home = b; R.news = R.card = null; const tale = !R.guest && !then && TALES; if (!R.guest) save.land.at = [b, k];
     const go = () => { hide(); g.resetHero(); look(); P.hp = run.maxLife(); land.load(b, k); rest(); if (typeof at === 'number' && (at - 1) % 5) nearMile(at); paint(); const n = world.maps.name; if (tale && !save.story.open && b === 0) { opening(); return; } if (tale && save.story.new) R.card = offer; say(R.daily ? `Daily Hunt: ${twistOf(R.dailyDay).text}. Clear ${DAILY_FLOORS} places.` : R.twist.length ? `Twisted Hunt in ${n}. It ends when you fall.` : save.best < 1 ? 'Talk to the people at the fire, then follow any trail. Your flask heals you.' : `${n}. The dead are awake again.`); keep(); if (then) then(); };   /* then: what the test mode sets up, once the hero stands in the right land */
     if (land.band === b && land.ready(b)) go(); else land.fade(go, '', 0, b); }
-  /* ----- how it began (staydown.js, grave.js). A new hero opens their eyes in the grave; one from before the story is asked once whether they want to see it. Afterwards everybody is back where they were ----- */
+  /* ----- how it began (staydown.js, prologue.js). A new hero opens their eyes in the grave; one from before the story is asked once whether they want to see it. Afterwards everybody is back where they were ----- */
   const ask = new URLSearchParams(location.search), TALES = !ask.has('still') || ask.has('story');   /* the tests go straight to the fire, unless they ask for the story */
   const page = (...a) => { show(...a); tapGuard = performance.now() + 900; };   /* a card of the story: a finger that was still tapping must not turn it unread */
+  let pro = null; const past = () => { if (pro) { const p = pro; pro = null; run.pro = null; p.free(); land.packs.off = false; } };   /* the opening is over, however it ended */
   function opening(again) {
-    const [b, k] = save.land.at, h = save.hero, words = l => l.map(t => tell(t, h)); if (again) hide();
-    const home = () => { save.story.open = true; save.story.new = false; keep(); land.fade(() => { g.resetHero(); land.load(again ? b : 0, again ? k : 0); rest(); paint(); if (again) return; R.card = () => page(CAMP.title, words(CAMP.lines), [[btn(CAMP.go, '', () => { hide(); say('Talk to the people at the fire, then follow any trail. Your flask heals you.'); }, 'main')]]); }, '', 0, again ? b : 0); };
-    const start = () => { if (land.band !== 0) land.load(0, 0); land.packs.drop(); for (const m of mobs) m.gone(); land.hush(); openGrave({ film, signs, pell: land.roads.all().figs.digger, P, world, sfx, hero: h, puff: world.puff || (() => {}) }, () => { if (film.skipped) home(); else page(PELL.title, words(PELL.lines), [[btn(PELL.go, '', () => { hide(); home(); }, 'main')]]); }); };
+    const [b, k] = save.land.at, h = save.hero; if (again) hide(); past();
+    const home = () => { save.story.open = true; save.story.new = false; keep(); land.fade(() => { past(); g.resetHero(); land.load(again ? b : 0, again ? k : 0); rest(); paint(); }, '', 0, again ? b : 0); };
+    /* the last scene plays at the fire itself, so the land is laid out first */
+    const fireside = () => { if (again) return home(); land.fade(() => { const p = pro; if (!p) return; for (const m of mobs) m.gone(); g.resetHero(); land.load(0, 0, true); rest(); paint(); land.hush(); p.camp(() => { save.story.open = true; save.story.new = false; keep(); past(); g.resetHero(); land.load(0, 0); rest(); paint(); say('Talk to the people at the fire, then follow any trail. Your flask heals you.'); }); }, '', 0, 0); };
+    const start = () => { if (land.band !== 0) land.load(0, 0); land.packs.drop(); land.packs.off = true; for (const m of mobs) m.gone(); land.hush(); if (!signs.tomb) return home();
+      const p = pro = run.pro = makePrologue({ film, scene, signs, pell: land.roads.all().figs.digger, P, R, world, sfx, hero: h, land, mobs, say, pop, folk: () => camp.folk, hpMul: () => run.hpMul(1), maxLife: () => run.maxLife(), prime: g.prime });
+      p.first(() => { if (film.skipped) { for (const m of mobs) m.gone(); return again ? home() : fireside(); } const on = () => p.second(fireside); if (again) { for (const m of mobs) m.gone(); on(); } else p.begin(on); }); };
     if (land.band === 0) start(); else land.fade(start, '', 0, 0); }
-  run.opening = opening;
+  run.opening = opening; film.wait = () => land.fading;
   /* the brother or sister, met on the road (kin.js). life: how much a fight between the two takes, as a share of what a guardian of about 330 would take there */
   const kin = run.kin = makeKin({ armed: g.armed, scene, P, R, mobs, world, say, pop, sfx, hide, page, btn, el, film, tales: TALES, signs: () => signs, folk: () => camp.folk, finale: (...a) => finale(...a), paint: () => paint(), rest: () => rest(), keep: () => keep(), save: () => save, land: () => land, maxLife: () => run.maxLife(), life: k => Math.round(330 * lifeOf(land.band * 5 + 5) * k) });
-  { const load = land.load; land.load = (...a) => { load(...a); kin.landed(); }; }
-  const offer = () => page('There is a story now', [`Forty nights ago ${NAME[1 - save.hero]} put out the sun, and there is a grave at Nettlewick with ${NAME[save.hero]} on the stone. Odda can tell you the rest at any fire where she sits.`, 'Nothing you have won has changed.'], [[btn('See how it begins', 'about a minute, and then back to your fire', () => opening(true), 'main'), btn('Keep playing', '', () => { save.story.new = false; keep(); hide(); })]]);
+  { const load = land.load; land.load = (b, k, film) => { if (!film) past(); load(b, k); kin.landed(); }; }
+  const offer = () => page('There is a story now', [`Forty nights ago ${NAME[1 - save.hero]} put out the sun, and there is a grave at Nettlewick with ${NAME[save.hero]} on the stone. Odda can tell you the rest at any fire where she sits.`, 'Nothing you have won has changed.'], [[btn('See how it begins', 'about three minutes, and then back to your fire', () => opening(true), 'main'), btn('Keep playing', '', () => { save.story.new = false; keep(); hide(); })]]);
   const nearMile = f => { const M = world.maps, q = M.rooms.find(o => o.mile === f && o.type === (f % 5 ? 'fight' : 'ring')); if (!q) return; if (f % 5 === 0) world.put(0, 13.5, 0, 0); else { const n = M.rooms[M.plan.places[q.k].links[0]], d = Math.hypot(n.x - q.x, n.z - q.z) || 1, [x, z] = M.freeNear(q.x + (n.x - q.x) / d * (q.rad + 5), q.z + (n.z - q.z) / d * (q.rad + 5)); world.put(x, z, q.x, q.z); } land.tick(0); };
   function startFloor(f) { land.load(Math.floor((f - 1) / 5), 0); if ((f - 1) % 5) nearMile(f); paint(); }   /* straight to a mile: used by the tests */
   function rest() { P.hp = run.maxLife(); camp.refill(); R.sold = {}; R.windUsed = false; quests.rested(); }
@@ -358,6 +363,7 @@ export function makeRun(g) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) settleUp(); if (document.hidden && !R.paused && !P.down) pause.click(); else if (!document.hidden && R.phase === 'menu' && !sheet.hidden && !slots.title(sheet.querySelector('h2')?.textContent) && save.daily.day !== today()) menu(); });   /* a title screen left open overnight shows the new day's Daily */
   /* ----- called by the game ----- */
   run.gain = (m) => {   // a monster was beaten
+    if (pro) { save.kills++; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; keep(); return; }   /* the ones at the grave leave nothing: there is a fire to get to first */
     if (R.again && R.boss) { if (!m.boss && Math.random() < 0.14) dropEmber(m.x, m.z); paint(); return; }   /* a rematch is for its own sake: nothing in it counts or drops, helpers included */
     { const now = performance.now(); R.streak = now - (R.streakAt || 0) < 2600 ? (R.streak || 0) + 1 : 1; R.streakAt = now; if (R.streak >= 3 && !m.boss) R.streakShow = 0.22; }   /* quick kills one after another are called out */
     save.kills++; const first = !save.beaten[m.kind]; save.beaten[m.kind] = (save.beaten[m.kind] || 0) + 1; if (first && FINDS[m.kind]) { R.found = FINDS[m.kind]; pop(m.x, 2.6, m.z, FINDS[m.kind][0] + '!', '#ffd27a'); sfx('level'); }
@@ -370,6 +376,7 @@ export function makeRun(g) {
   run.tick = dt => {
     if (R.test && R.test.safe && !P.down) P.hp = run.maxLife();
     if (R.streakShow > 0 && (R.streakShow -= dt) <= 0) pop(P.x, 3.1, P.z, R.streak + ' in a row!', R.streak >= 6 ? '#ff9a5a' : '#ffe08a', true);   /* one call-out for a burst of kills, with the final count */
+    if (pro) { pro.step(dt); pro.tick(dt); if (!pro || pro.is === 'fight') { return; } }
     land.tick(dt); if (land.fading) return; if (R.card && !P.down && R.phase !== 'fight') { const f = R.card; R.card = null; f(); return; } if ((TALES ? kin.waits() && !save.story.asked && !(land.band === 9 && Math.hypot(P.x, P.z) < 16) : !save.ended) && save.gate > 50 && !R.guest && !R.test && !P.down && R.phase !== 'fight' && !mobs.some(m => m.on && m.alive && !m.nap && Math.hypot(m.x - P.x, m.z - P.z) < 14) && (R.finale = (R.finale || 0) + dt) > 5) { R.finale = 0; if (TALES) save.story.asked = true; else save.ended = true; keep(); if (TALES) ask4(); else finale(); return; }   /* kept in the save, so it is never missed and never shown twice */
     if (R.phase === 'fight') { settle(dt); if (test.tick(dt)) { /* the test decides who comes next */ } else if (R.boss) { if (!R.boss.alive) { if (world.fx && !world.fx.calm) world.fx.slow = Math.max(world.fx.slow, 0.45); if (!R.withered && R.exitT > 0.9) { R.withered = true; g.wither(R.boss); } if ((R.exitT = (R.exitT || 0) + dt) > (DEATH[R.boss.kind] ? DEATH[R.boss.kind].fall - 0.6 : 1.4)) { R.exitT = 0; cleared(); } } else { R.exitT = 0; paint(); } } }   /* the stones wait a moment before they sink, so the fall is seen */
     if ((has('mend') || own('dim')) && !P.down && P.hp < run.maxLife() && (R.mendT += dt * (has('mend') + own('dim'))) >= 1) { R.mendT = 0; P.hp++; }

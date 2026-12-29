@@ -215,7 +215,7 @@ const airO = [0, 0, 0, 0];
 const X = new T.Vector3(1, 0, 0), v0 = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), v4 = new T.Vector3(), v5 = new T.Vector3(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), e0 = new T.Euler(), m0 = new T.Matrix4(), m1 = new T.Matrix4();
 function frame(a, b, m) { v3.copy(a).normalize(); v4.copy(b).addScaledVector(v3, -b.dot(v3)); if (v4.lengthSq() < 1e-8) v4.set(0, 0, 1).addScaledVector(v3, -v3.z); v4.normalize(); return m.makeBasis(v3, v4, v5.crossVectors(v3, v4)); }
 /* two bones: a turns at its root, b hinges about its own x. at: the target from a's root; pole: where the joint between them should point; bend: which way the hinge goes */
-function reach(a, b, end, at, pole, bend) {
+export function reach(a, b, end, at, pole, bend) {
   const E = b.position, h = end, d = clamp(at.length(), 0.12, (E.length() + h.length()) * 0.992), A = E.y * h.y + E.z * h.z, B = E.z * h.y - E.y * h.z, C = (d * d - E.lengthSq() - h.lengthSq()) / 2 - E.x * h.x, R = Math.hypot(A, B), th = Math.atan2(B, A) + bend * Math.acos(clamp(C / R, -1, 1));
   b.quaternion.setFromAxisAngle(X, th); v0.copy(h).applyQuaternion(b.quaternion).add(E); frame(v0, X, m0); v1.crossVectors(at, pole); frame(at, v1, m1); a.quaternion.setFromRotationMatrix(m1.multiply(m0.transpose()));
 }
