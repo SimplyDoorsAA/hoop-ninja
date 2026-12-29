@@ -1,3 +1,4 @@
+import { cleanVoices } from './voices.js';
 /* "Stay Down", the story of Wren and Sorrel: every word of it, and what the save keeps of it.
    You dig out of your own grave, and the stone is in your sister's (or brother's) writing. It is told a page at a time: at the fires, when a guardian has fallen, on signs by the road (signs.js), and by the people of the camp.
    {N} is the hero being played, {R} the other one; {she} {She} {her} (whom) {hers} (whose) {sis} {lad} follow from that. A pair [Wren, Sorrel] is used where the two stories differ in more than a word. */
@@ -113,7 +114,7 @@ const BY = Object.fromEntries(BEATS.map(b => [b.id, b])), GUARDS = ['mire', 'war
 /* ----- what the save keeps: which pages were read, how often the hero got up again, and whether the opening was seen ----- */
 export function cleanStory(save) {
   const src = save.story && typeof save.story === 'object' && !Array.isArray(save.story) ? save.story : null, num = v => (Number.isFinite(v) ? Math.max(0, Math.min(1e6, Math.floor(v))) : 0), top = Math.floor((save.gate - 1) / 5);
-  if (src) { save.story = { open: src.open === true, new: src.new === true, falls: num(src.falls), ...(src.iced === true ? { iced: true } : {}), ...(src.won === true ? { won: true } : {}), ...(src.asked === true ? { asked: true } : {}), ...(Array.isArray(src.home) && src.home.length === 2 && src.home.every(n => Number.isInteger(n) && n >= 0) && src.home[0] > 9 && src.home[0] < 1000 && src.home[1] < 6 ? { home: src.home.slice() } : {}), read: Array.isArray(src.read) ? BEATS.filter(b => src.read.includes(b.id)).map(b => b.id) : [] }; return; }
+  if (src) { save.story = { open: src.open === true, new: src.new === true, falls: num(src.falls), ...(src.iced === true ? { iced: true } : {}), ...(src.won === true ? { won: true } : {}), ...(src.asked === true ? { asked: true } : {}), ...(Array.isArray(src.home) && src.home.length === 2 && src.home.every(n => Number.isInteger(n) && n >= 0) && src.home[0] > 9 && src.home[0] < 1000 && src.home[1] < 6 ? { home: src.home.slice() } : {}), read: Array.isArray(src.read) ? BEATS.filter(b => src.read.includes(b.id)).map(b => b.id) : [] }; cleanVoices(src, save.story); return; }
   /* a hero from before there was a story: what lies behind them can be read at the camp, and it is offered once */
   const old = save.best > 0 || save.kills > 0 || save.level > 1;
   save.story = { open: old, new: old, falls: 0, read: old ? BEATS.filter(b => b.band < top && b.at !== 'end' && b.id !== 'shore' || GUARDS.includes(b.at) && save.beaten[b.at] > 0).map(b => b.id) : [] };
