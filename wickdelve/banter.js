@@ -28,7 +28,7 @@ export const ROAD = [
   { id: 'hot', in: 'before', land: 2, say: [
     ['k:Is it hot there? Are you hot?', 'h:Not especially.', 'k:There is a mountain on fire next to you.', 'h:I had noticed it.', 'k:Right. Good. Carry on not being hot.'],
     ['k:Are you burnt?', 'h:No.', 'k:Look properly.', 'h:I am not burnt, Wren.', 'n:He sounds as if he had hoped for something else.']] },
-  { id: 'ringer', in: 'before', land: 2, say: [
+  { id: 'ringer', in: 'before', land: 2, until: 'bell', say: [
     ['h:Do you hear that bell?', 'k:He is late with it. He is always late with it.', 'h:You know him?', 'k:I asked him for something once. Let him finish the peal, if you can. Before you... let him finish.'],
     ['h:Do you hear that bell?', 'k:He is ringing them home.', 'h:You know him?', 'k:I asked him for something once.']] },
   { id: 'slip', in: 'before', land: 2, after: 'works', say: [
@@ -49,7 +49,7 @@ export const ROAD = [
   { id: 'snuff', in: 'hush', land: 4, say: [
     ['k:If somebody there tells you something. About you. Could you possibly not listen?', 'h:Listen to what?', 'n:The light goes small, as if somebody had put a hand round it.'],
     ['k:He will tell you something. The man with the lamps.', 'h:What will he tell me, Wren?', 'n:The light goes small, as if somebody had put a hand round it.']] },
-  { id: 'coal', in: 'knows', say: [
+  { id: 'coal', in: 'knows', after: 'known', say: [
     ['h:I sat on a lit coal, Sorrel. They all watched.', 'k:Was it funny?', 'h:It was quite funny.', 'k:There is a fire up ahead. Come and shout at me properly.'],
     ['h:You should have told me.', 'k:Yes.', 'h:Is that all? Yes?', 'k:I wrote it down. Eleven times. It never looked right.', 'k:There is a fire up ahead. Come and sit.']] },
   { id: 'crow', in: 'beside', say: [
@@ -61,7 +61,7 @@ export const ROAD = [
   { id: 'order', in: 'beside', say: [
     ['h:If it had been me inside, and you on the road, I would have shut the doors.', 'k:I know you would. And then what would you have done?', 'n:You walk on for a while. You both know what you would have done then.'],
     ['h:I gave you that order. Shut the doors. You did right.', 'n:He does not answer for so long that you think he has not heard.', 'k:I would like you to stop saying that.']] },
-  { id: 'mute', in: 'taken', land: 6, say: [
+  { id: 'mute', in: 'taken', land: 6, after: 'tidy', say: [
     ['n:The little light that Ottoline gave you is a good light. It does not talk. You had not thought that you would mind.'],
     ['n:The little light that Ottoline gave you is a good light. It does not say two words together. You had not thought that you would mind.']] },
   { id: 'back', in: 'late', land: 6, after: 'doors', say: [
@@ -69,8 +69,8 @@ export const ROAD = [
     ['n:You have your lantern back. You can tell that he is there. It is the same silence as usual, but there is more of it.']] },
   { id: 'behind', in: 'late', land: 7, say: [
     ['k:There is an army behind you. I only mention it.', 'h:Are you helping me?', 'k:I am helping you slowly.'],
-    ['k:Army. Behind you.', 'h:I can hear them.', 'k:Left fork is shorter.', 'h:You want me to be late, Wren. Why tell me?', 'n:He has not thought that one through. You decide not to mention it.']] },
-  { id: 'view', in: 'late', land: 7, until: 'astro', say: [
+    ['k:Army. Behind you.', 'h:I can hear them.', 'k:Left fork is shorter.', 'h:Are you telling me to hurry?', 'k:No.', 'k:Not the left fork, then.']] },
+  { id: 'view', in: 'late', after: 'astro', say: [
     ['k:You never stop and look at anything. Stop and look at something!', 'h:I know what you are doing, Sorrel.', 'k:Well, it is a nice view.'],
     ['k:You could rest a while.', 'h:I know what you are doing, Wren.', 'k:Yes.', 'n:He never could do it. It is one of the things you like about him.']] },
   { id: 'moon', in: 'late', land: 7, after: 'astro', say: [
@@ -109,7 +109,7 @@ export const BARKS = {
     streak: b(['How many was that? I lost count. I mean, I was not counting.', 'Show-off.', 'All right, all right, they have got the idea.'], ['That is a lot.', 'Hm. Good.', 'Save some strength.']),
     big: b(['What did you hit it with? A house?', 'Was that the big one? That sounded like the big one falling over.', 'I felt that through the lantern.'], ['Well hit.', 'That was a big one.', 'Good arm.']),
     fell: b(['Stay down! ... No? No. Of course not.', 'You were lying there so nicely.', 'That was very nearly sensible of you.', 'Up again. Honestly. I do not know why I paid for a stone.'], ['Stay down. ... No.', 'Sorrel. Stay down.', 'You were nearly sensible.', 'Again?']),
-    hold: b(['That is a castle. People who go into castles come out in buckets.', 'Is that an echo? Are you indoors? Whose indoors?'], ['Do not go in there.', 'Mind the stairs.']),
+    hold: b(['That is a very large front door. People who go in at those come out in buckets.', 'Is that an echo? Are you indoors? Whose indoors?'], ['Do not go in there.', 'Mind the stairs.']),
     idle: b(['Have you stopped? Are you sitting down? Oh, please be sitting down.', 'This is lovely. Stay exactly there.'], ['Good. Stay there.', 'Rest.']),
     fire: b(['Is that a fire? Good. Sit by it. For a year.', 'Warm your hands. Are they cold? No, do not tell me.'], ['Good fire.', 'Stay by it.']),
     half: b(['Is that half way? I cannot see anything. Tell me that it is half way.', 'It is cross now. You have made it cross.'], ['Half way.', 'Now it is angry.']) },
@@ -129,7 +129,7 @@ export const BARKS = {
     wake: b(['What is it this time?', 'Is it a big one? Describe it.', 'Go for the knees! They never guard their knees!', 'Hit it once from me.'], ['Go on, then.', 'Left.', 'Careful.', 'Feet.']),
     low: b(['Duck! You have been doing this for years! Duck!', 'Do not make me come up there.'], ['Enough. Back.', 'Roll, Sorrel.']), dry: b(['You never pack enough. Run!'], ['Then run.']), safe: b(['I have seen tidier.', 'You are doing that on purpose now.'], ['Good.', 'Hm.']),
     streak: b(['That is my brother, that is.', 'Leave some for the other people.'], ['That is my sister.', 'Good.']), big: b(['Bring me its hat.', 'It went down like a wardrobe. I heard it from here.'], ['Big.', 'Well hit.']), fell: b(['How was it? The same as ever?', 'Up you get. Supper.'], ['Up.', 'Again. Slowly.']),
-    hold: b(['Another castle. You could simply knock.'], ['Mind the stairs.']), idle: b(['Say something. The house is very quiet.'], ['Still there?']), fire: b(['Good. Take your boots off. Somebody should.'], ['Good fire.']), half: b(['Half way! Do you want a sandwich?'], ['Half way.']) } };
+    hold: b(['Another front door. You could simply knock.'], ['Mind the stairs.']), idle: b(['Say something. The house is very quiet.'], ['Still there?']), fire: b(['Good. Take your boots off. Somebody should.'], ['Good fire.']), half: b(['Half way! Do you want a sandwich?'], ['Half way.']) } };
 
 /* ----- the ten who took a piece. The two know every one of them. [when it begins, when it is over] ----- */
 export const LORDS = {

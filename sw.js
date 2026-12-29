@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.62.0', HASH = '18db7ef5bc';
+const RELEASE = '1.62.0', HASH = 'f34f22ae1d';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -82,7 +82,7 @@ const FILES = {
  "wickdelve/astronomer/rough.webp": "3b974e1bddcd",
  "wickdelve/bag.js": "95b9105df88d",
  "wickdelve/bagart.js": "84bdf3866f7a",
- "wickdelve/banter.js": "43fdb185ad58",
+ "wickdelve/banter.js": "728eaf5e8dbc",
  "wickdelve/bellboss.js": "afd304c486e6",
  "wickdelve/bellows-skin.js": "0bcba5e4f54f",
  "wickdelve/bellows.js": "daffd33caff5",
@@ -211,7 +211,7 @@ const FILES = {
  "wickdelve/icon-512.png": "94a6776d3aeb",
  "wickdelve/index.html": "6fa2044fb32a",
  "wickdelve/items.js": "d847cb03b0cd",
- "wickdelve/kin.js": "d6501d2784e7",
+ "wickdelve/kin.js": "cde22c903996",
  "wickdelve/land.js": "d7e7dd94d169",
  "wickdelve/landmarks.js": "acdd6b818952",
  "wickdelve/light.js": "c65f27cf152e",
@@ -332,7 +332,7 @@ const FILES = {
  "wickdelve/twinwick/colour.webp": "c2762938039f",
  "wickdelve/twinwick/normal.webp": "9525af95aedd",
  "wickdelve/twinwick/rough.webp": "b51e91e1f5b3",
- "wickdelve/voices.js": "93a5d4ba5a06",
+ "wickdelve/voices.js": "b326f13bb24f",
  "wickdelve/warden-skin.js": "948ae7715a4f",
  "wickdelve/warden.js": "44d21ae2693e",
  "wickdelve/warden/CREDITS.txt": "b7f7047ff44f",
