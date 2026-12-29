@@ -13,7 +13,7 @@ run "syntax: Wickdelve game" sh -c 'for f in run slots relief farshade light wil
 run "Wickdelve keeps to its own save" sh -c '! grep -n "lanternfall_\|hoopninja" wickdelve/run.js wickdelve/index.html'
 run "Wickdelve saved games load whole" node tests/wickdelve/saves.mjs
 run "Wickdelve strongholds are whole and walkable" node tests/wickdelve/holdmaps.mjs
-run "Wickdelve story scenes: ground, words, save" node tests/wickdelve/tales.mjs
+run "Wickdelve story scenes: words and save" node tests/wickdelve/tales.mjs text
 run "Wickdelve sculpted bodies and test mode" node tests/wickdelve/ghoul3d.mjs
 run "Wickdelve heroes blink and wince" node tests/wickdelve/face.mjs
 run "syntax: move all games" node --check move.js

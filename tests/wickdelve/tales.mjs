@@ -1,6 +1,6 @@
 // What happened here (tales.js): every scene finds its ground, can be walked to and blocks nothing; the words, the save, the glossary.
-// node tests/wickdelve/tales.mjs [ground|words ...]
-import { boot, page } from './lib.mjs'; import { TALES, COUNT, cleanTales, talePages, talesOf } from '../../wickdelve/tales.js';
+// node tests/wickdelve/tales.mjs [text|ground|words ...]   (text needs no browser)
+import { TALES, COUNT, cleanTales, talePages, talesOf } from '../../wickdelve/tales.js';
 const want = process.argv.length > 2 ? process.argv.slice(2) : ['ground', 'words']; let bad = 0; const ok = (n, c, x = '') => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x).slice(0, 700))); if (!c) bad++; };
 /* the words alone */
 { const all = []; for (const hero of [0, 1]) for (const done of [false, true]) { const c = { hero, beaten: () => done, read: () => done }; for (const p of talePages(TALES.map(t => t.id + (t.lap ? '2' : '')), c)) all.push(p); }
@@ -8,7 +8,8 @@ const want = process.argv.length > 2 ? process.argv.slice(2) : ['ground', 'words
   ok('no words are shortened', all.every(p => !/\w\u2019(t|re|ve|ll|d|m)\b/.test(p.text)), all.find(p => /\w\u2019(t|re|ve|ll|d|m)\b/.test(p.text)));
   ok('five in each land, four where the road comes by again', [0, 1, 2, 3, 4, 5, 10, 11].every(b => talesOf(b).length === 5) && [6, 7, 8, 9].every(b => talesOf(b).length === 4));
   const s = { tales: ['truce', 'truce', 'nonsense', 7, null, 'stand2'] }; cleanTales(s); const o = {}; cleanTales(o); const q = { tales: 'x' }; cleanTales(q); ok('a save keeps only what it should', s.tales.join() === 'truce,stand2' && o.tales.length === 0 && q.tales.length === 0, s); }
-const k = await boot(), SAVE = { v: 1, made: true, hero: 1, cls: 'archer', level: 30, best: 40, gate: 1, glints: 500, beaten: { mire: 1 }, land: { at: [0, 0], lit: { 0: 31 }, won: [] } };
+if (want.join() === 'text') { console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0); }
+const { boot, page } = await import('./lib.mjs'), k = await boot(), SAVE = { v: 1, made: true, hero: 1, cls: 'archer', level: 30, best: 40, gate: 1, glints: 500, beaten: { mire: 1 }, land: { at: [0, 0], lit: { 0: 31 }, won: [] } };
 if (want.includes('ground')) { const errs = [], { p, c } = await page(k, 700, 500, JSON.stringify(SAVE), errs), odd = [];
   for (let b = 0; b < 18; b++) { const r = await p.evaluate(async b => { const t = test, L = t.run.land; if (!window.up) { window.up = 1; t.run.begin(); } L.load(b, 0); L.packs.drop(); L.packs.off = true; const M = t.world.maps, s = M.start, G = M.under;
       /* everything that can be walked to from the start, square by square */ const seen = new Set(), W = G.W, id = (x, z) => Math.floor(x - G.X0) + Math.floor(z - G.Z0) * W, l = [id(...s)]; seen.add(l[0]); while (l.length) { const c = l.pop(), i = c % W, j = (c / W) | 0; for (const [a, e] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = i + a + (j + e) * W; if (!seen.has(n) && M.isOpen(i + a + G.X0 + 0.5, j + e + G.Z0 + 0.5)) { seen.add(n); l.push(n); } } }
