@@ -57,7 +57,7 @@ export function makeCamp(g) {
 
   /* ----- the button that appears beside somebody ----- */
   const talk = el('button', { id: 'talk', type: 'button', hidden: true }); document.body.append(talk); let near = null, tapAt = 0;
-  C.talk = () => { if (!near || R.paused || performance.now() - tapAt < 400) return false; if (near === 'sign') { const s = g.signs && g.signs().near(); if (!s) return false; tapAt = performance.now(); sfx('pick'); show(s.title, g.signs().wordsOf(s), [[btn('Back', '', hide, 'main')]]); return true; } if (near === 'look') { const s = world.maps.story(P.x, P.z); if (!s) return false; tapAt = performance.now(); sfx('pick'); if (s.key && world.maps.saw) world.maps.saw(s.key); show(s.name && s.key ? s.name : 'You look closer', [s.text], [[btn('Back', '', hide, 'main')]]); return true; } tapAt = performance.now(); const n = near; near = null; talk.hidden = true; sfx('pick'); (n === 'light' || n === 'fire' ? atFire() : n === 'ring' ? land().again() : n === 'errand' ? quests().act() : screens[n]()); return true; };
+  C.talk = () => { if (!near || R.paused || performance.now() - tapAt < 400) return false; if (near === 'sign') { const s = g.signs && g.signs().near(); if (!s) return false; tapAt = performance.now(); sfx('pick'); show(s.title, g.signs().wordsOf(s), [[btn('Back', '', hide, 'main')]]); return true; } if (near === 'look') { const s = world.maps.story(P.x, P.z); if (!s) return false; tapAt = performance.now(); sfx('pick'); if (s.key && world.maps.saw) world.maps.saw(s.key); show(s.name && s.key ? s.name : 'You look closer', [s.text], [[btn('Back', '', hide, 'main')]]); return true; } tapAt = performance.now(); const n = near; near = null; talk.hidden = true; sfx('pick'); if (g.voices) g.voices().meet(n); (n === 'light' || n === 'fire' ? atFire() : n === 'ring' ? land().again() : n === 'errand' ? quests().act() : screens[n]()); return true; };
   talk.addEventListener('click', ev => { ev.preventDefault(); C.talk(); });   /* on release only: opening on the press let the same finger land on the new card */
 
   /* ----- the flask ----- */
@@ -65,7 +65,7 @@ export function makeCamp(g) {
   C.drink = () => { if (P.down || R.paused || (P.sip || 0) > 0) return; if (!(R.flask > 0)) { pop(P.x, 2.2, P.z, 'The flask is empty', '#cbbd9f'); return; } if (P.hp >= maxLife()) { pop(P.x, 2.2, P.z, 'Not hurt', '#cbbd9f'); return; } P.sip = 0.95; sfx('drink'); P.sipped = false; P.draw = 0; P.full = false; P.tq = 0; };
 
   /* ----- what each of them offers ----- */
-  const line = f => speak(S(), f.id, R.floor + S().kills), who = id => FOLK.find(f => f.id === id), title = id => `${who(id).name}, the ${who(id).job}`;
+  const line = f => (g.voices && g.voices().words(f.id)) || speak(S(), f.id, R.floor + S().kills), who = id => FOLK.find(f => f.id === id), title = id => `${who(id).name}, the ${who(id).job}`;
   const buy = (label, small, price, fn, again, off) => { const b = btn(label, off || `${small} \u00b7 ${price} Glints`, () => { if (off || S().glints < price || performance.now() - tapAt < 500) return; tapAt = performance.now(); S().glints -= price; fn(); keep(); sfx('coin'); again(); }, 'pick'); b.disabled = !!off || S().glints < price; return b; };
   const quests = () => g.quests && g.quests(), card = (id, lines, rows) => { const q = quests(); if (q) q.join(id, lines, rows, screens[id]); show(title(id), lines, rows); if (q) q.settle(); };   /* errands join each person's own card: quests.js */
   const screens = {
@@ -82,7 +82,7 @@ export function makeCamp(g) {
     show(n ? `Page ${n}: ${b.title}` : 'How it began', n ? linesOf(b, h) : [OPENING.up, OPENING.stone, ...CAMP.lines.slice(1)].map(t => tell(t, h)), [row, [btn('Back', '', back, 'main')]].filter(r => r.length)); };
 
   /* ----- a bonfire: light it once, then rest there whenever you like ----- */
-  const atFire = () => { const l = land(), f = l.fire(); if (!f) return; if (!f.lit) l.kindle(f); P.face = Math.atan2(f.x - P.x, f.z - P.z); l.rest(f); sfx('heal'); const tales = () => C.tales(f, () => C.fireScreen(f)); if (!g.kin().rested(f, tales)) tales(); };
+  const atFire = () => { const l = land(), f = l.fire(); if (!f) return; if (!f.lit) l.kindle(f); P.face = Math.atan2(f.x - P.x, f.z - P.z); l.rest(f); sfx('heal'); if (g.voices) g.voices().fire(); const tales = () => C.tales(f, () => C.fireScreen(f)); if (!g.kin().rested(f, tales)) tales(); };
   /* the pages of the story that wait at this fire, one card each, and then the fire itself */
   C.tales = (f, then) => { const b = R.guest ? null : due(S(), land().band, f.k)[0]; if (!b) { keep(); then(); return; } g.page(b.title, linesOf(b, S().hero), [[btn('Go on', '', () => { read(S(), b.id); g.kin().read(b.id); keep(); sfx('pick'); C.tales(f, then); }, 'main')]]); };
   C.fireScreen = f => { const l = land(), n = l.gifts(), back = () => C.fireScreen(f), gems = g.gems && g.gems(), have = g.blessings(), news = R.news || []; R.news = null;
