@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.61.0', HASH = '94bdc55d0e';
+const RELEASE = '1.61.0', HASH = '01ba3c848c';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -174,7 +174,7 @@ const FILES = {
  "wickdelve/face.js": "14fe24909301",
  "wickdelve/farshade.js": "306f7db397b1",
  "wickdelve/feats.js": "ea43c3a9897c",
- "wickdelve/film.js": "208e972eb043",
+ "wickdelve/film.js": "54309eebb650",
  "wickdelve/finds.js": "4010c1f9e582",
  "wickdelve/flora.js": "1e5624d2bfdd",
  "wickdelve/folk.js": "0b9cf2b6c6e2",
@@ -249,7 +249,7 @@ const FILES = {
  "wickdelve/pilgrim/rough.webp": "6655525677c6",
  "wickdelve/pilgrimboss.js": "4900cedf9a90",
  "wickdelve/post.js": "21ded6d7d05a",
- "wickdelve/prologue.js": "4dc8980d18f8",
+ "wickdelve/prologue.js": "717a7c3d4667",
  "wickdelve/propkit.js": "a2945a95ed45",
  "wickdelve/props.js": "9f1d01aebd04",
  "wickdelve/propshape.js": "19059277192a",
