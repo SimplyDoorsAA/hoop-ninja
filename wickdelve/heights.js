@@ -31,7 +31,7 @@ export function makeHeights(I) {
   /* ---- the foes ---- */
   const wing = m => WING.test(m.kind), dares = m => !m.boss && !STAY.test(m.kind) && !m.keeper;
   H.mob = (m, dt) => { if (!on() || !m.on) { m.alt = m.deep = undefined; m.fallV = 0; m.airy = false; return; } const F = floor(m.x, m.z); if (m.alt === undefined || m.state === 'rise' || m.hx0 === undefined || Math.hypot(m.x - m.hx0, m.z - m.hz0) > 2.2) { m.alt = F; m.airy = false; m.fallV = 0; }
-    if (wing(m) && m.alive) { m.alt += Math.max(-4 * dt, Math.min(5 * dt, F - m.alt)); m.deep = 1e9; m.high0 = true; }
+    if (wing(m) && m.alive) { const up = P.alt !== undefined && !m.nap && Math.hypot(m.x - P.x, m.z - P.z) < 12 ? Math.max(F, P.alt) : F; m.alt += Math.max(-4 * dt, Math.min(5 * dt, up - m.alt)); m.deep = 1e9; m.high0 = true; }
     else if (m.airy) { m.fallV -= G * dt; m.alt += m.fallV * dt; if (m.out) { m.x += m.out[0] * dt; m.z += m.out[1] * dt; } m.deep = 1e9; if (m.alt <= F && m.fallV <= 0) touch(m, F); }
     else if (F < m.alt - 0.75) { m.airy = true; m.fallV = 0; m.from = m.alt; m.out = null; m.deep = 1e9; }
     else { m.alt = F; m.deep = !m.alive || Math.hypot(m.kx || 0, m.kz || 0) > 3.4 ? 1e9 : 0.9; }   /* a hard blow, or death, may throw it off an edge */
@@ -39,14 +39,14 @@ export function makeHeights(I) {
   function touch(m, F) { const h = m.from - F; m.alt = F; m.airy = false; m.fallV = 0; m.out = null; m.px = m.x; m.pz = m.z; puff(m.x, m.z, 0, 0, 6); if (Math.hypot(m.x - P.x, m.z - P.z) < 18) sfx('thud', 0, m); if (m.alive && !m.leapt && h > 2 && !m.boss) { const r = I.hurtMob(m, Math.max(1, Math.round(m.top * Math.min(0.5, 0.07 * h)))); if (r.dmg) pop(m.x, 1.5, m.z, String(r.dmg), '#ffc890'); if (!r.dead) I.reel(m, 1.1); } m.leapt = false; }
   H.jump = (m, x, z) => { const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz) || 1; m.airy = m.leapt = true; m.from = m.alt; m.fallV = 3.4; m.out = [dx / d * 3, dz / d * 3]; m.deep = 1e9; m.face = Math.atan2(dx, dz); if (world.growl) world.growl(m); };
   /* may it walk straight at the hero? */
-  H.direct = m => (wing(m) ? maps.sees(m.x, m.z, P.x, P.z, 0.46) : maps.level(m.x, m.z, P.x, P.z, 0.46));
-  H.route = (m, x, z) => { if (wing(m) || m.airy) return null; const a = maps.toHero(x, z); if (a || !dares(m)) return a; const b = maps.dropTo(x, z, P.x, P.z); if (b && floor(b[0], b[1]) < m.alt - 0.75) { if (m.alive && m.state === 'walk' || m.state === 'run') H.jump(m, b[0], b[1]); return null; } return b; };
+  H.direct = m => (STAY.test(m.kind) && apart(m) ? true : wing(m) ? maps.sees(m.x, m.z, P.x, P.z, 0.46) : maps.level(m.x, m.z, P.x, P.z, 0.46));
+  H.route = (m, x, z) => { if (wing(m) || m.airy) return null; const a = dares(m) && m.alt > P.alt + LEVEL ? null : maps.toHero(x, z); if (a || !dares(m)) return a; const b = maps.dropTo(x, z, P.x, P.z); if (b && floor(b[0], b[1]) < m.alt - 0.75) { if (m.alive && m.state === 'walk' || m.state === 'run') H.jump(m, b[0], b[1]); return null; } return b; };
   /* a foe whose hero is far above or below does not strike at the air: it goes for a spot on its way to him instead, or waits. An archer that can see him shoots */
   const eyes = new WeakMap(), apart = m => m.alt !== undefined && P.alt !== undefined && Math.abs(m.alt - P.alt) > LEVEL;
   H.sees = m => maps.sees(m.x, m.z, P.x, P.z, 0.1, m.alt, P.alt);
   H.view = (m, w) => { if (!on() || !m.alive || wing(m) || m.boss || m.alt === undefined) return w; const far = apart(m), bow = !!m.shots, look = far && !(bow && H.sees(m)); if (!far && !bow) return w;
     let e = eyes.get(m); if (!e || e.w !== w) { const v = Object.create(w), p = Object.create(P); e = { w, v, p, wait: false, look: false }; Object.defineProperty(v, 'P', { get: () => (e.look ? p : P) }); Object.defineProperty(v, 'calmDown', { get: () => (e.look && e.wait) || w.calmDown, set: q => { w.calmDown = q; } }); v.mayCharge = q => !e.look && w.mayCharge(q); v.blocked = (x, z, r) => w.blocked(x, z, r) || (r > 0.1 && maps.edge(x, z, 0.2, m.alt, 0.9)); eyes.set(m, e); }
-    e.look = look; if (look) { let to = maps.toHero(m.x, m.z); if (!to && dares(m)) to = maps.dropTo(m.x, m.z, P.x, P.z); e.wait = !to && !bow; const dx = to ? to[0] - m.x : P.x - m.x, dz = to ? to[1] - m.z : P.z - m.z, d = Math.hypot(dx, dz) || 1, l = bow ? 18 : 7; e.p.x = m.x + dx / d * l; e.p.z = m.z + dz / d * l; } return e.v; };
+    e.look = look; if (look) { const down = dares(m) && m.alt > P.alt + LEVEL; let to = bow || down ? null : maps.toHero(m.x, m.z); if (!to && dares(m)) to = maps.dropTo(m.x, m.z, P.x, P.z); e.wait = !to && !bow; const dx = to ? to[0] - m.x : P.x - m.x, dz = to ? to[1] - m.z : P.z - m.z, d = Math.hypot(dx, dz) || 1, l = bow ? 18 : 7; e.p.x = m.x + dx / d * l; e.p.z = m.z + dz / d * l; } return e.v; };
 
   /* ---- blows ---- */
   H.level = m => !on() || m.alt === undefined || P.alt === undefined || Math.abs(m.alt - P.alt) < LEVEL + (P.fallT > 0 ? 0.5 : 0);
