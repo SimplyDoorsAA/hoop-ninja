@@ -84,6 +84,7 @@ import { makeSpecials } from './gemfight.js';
 import { makeGore } from './gore.js';
 import { makeWilds } from './wilds.js';
 import { makeRelief } from './relief.js';
+import { makeHeights } from './heights.js';
 import { SKILL } from './souls.js';
 import { gp as gpad, startGamepad } from './gamepad.js';
 import { Shellback, turnTo, SHELL } from './monster.js';
@@ -317,16 +318,17 @@ const SPK = 180, spk = { p: new Float32Array(SPK * 3).fill(-50), c: new Float32A
 const bits = makeBits(scene, maps.drift.noise); bits.calm = calm; bits.gust = (x, z, k, far, go) => maps.drift.gust(x, z, k, far, go); bits.earth = () => scuff.earth(land()); const lastFall = makeLastFall({ mobs, bits, fx: { get calm() { return calm || fx.calm; } }, tone: () => scuff.tone(land()) });
 function spark(x, y, z, dx, dz, n, col) { bits.sparks(x, y, z, dx, dz, n, col); }
 const trailC = new T.Color(); const fx = makeFx(T, scene, puffTex); fx.calm = calm; const gore = makeGore(T, scene); gore.on = true; gore.calm = calm; gore.open = (x, z) => !blocked(x, z, 0.05); { const fc = fx.clear; fx.clear = () => { fc(); gore.clear(); bits.clear(); lastFall.clear(); }; }
-let gem = null; fx.gems = makeGemFx(T, scene, puffTex); { const fc = fx.clear; fx.clear = () => { fc(); if (gem) gem.clear(); }; }   /* gems.js, gemfight.js: what the special move does */
+let gem = null, heights = null; fx.gems = makeGemFx(T, scene, puffTex); { const fc = fx.clear; fx.clear = () => { fc(); if (gem) gem.clear(); }; }   /* gems.js, gemfight.js: what the special move does */
 let warm = null;   /* warm.js: readies everything before it is needed */
 const world = {
   puff,
   P, puff, blocked, fx, gore, calmDown: false, maps,
   /* one of the six lands is laid out round the guardian's ring, whose pillars and braziers never move */
   layout(band, lit) { maps.build(band, [...pillars.map(p => [p.x, p.z, p.r]), ...braziers.map(b => [b.x, b.z, 0.45])], lit); lockT = null; if (warm) warm.start(); },
-  put(x, z, tx, tz) { P.x = x; P.z = z; P.vx = P.vz = 0; yaw = Math.atan2(x - tx, z - tz); P.face = Math.atan2(tx - x, tz - z); lockT = null; camD = 0; look.x = x; look.z = z; },   /* the hero stands here and looks there */
+  put(x, z, tx, tz) { if (heights) heights.reset(); P.x = x; P.z = z; P.vx = P.vz = 0; yaw = Math.atan2(x - tx, z - tz); P.face = Math.atan2(tx - x, tz - z); lockT = null; camD = 0; look.x = x; look.z = z; },   /* the hero stands here and looks there */
   goal: -1,
   hurt(dmg, x, z, push) {
+    if (heights && world.by && !heights.reaches(world.by)) return false;   /* it struck from a ledge above, or below one: heights.js */
     if (P.ward > 0 && !P.down) { spark(P.x, 1, P.z, P.x - x, P.z - z, 6, 0x9fd8ff); return false; }   // the Ward Art: nothing can hurt you while it lasts
     if (gem.guard(dmg, x, z)) return false;   /* in the air of a leap, or behind a raised blade */
     const big = dmg > 10; dmg = gem.soft(delve.taken(dmg)); if (P.rod && (P.draw > 0 || P.shot > 0)) { dmg = Math.max(1, Math.round(dmg * ROD.ward)); fx.ring(P.x, P.z, 1.1, MAGIC[P.magic], 0.3); } else if (P.swing > 0 && P.weapon !== 'bow') dmg = Math.max(1, Math.round(dmg * GRIT.hold));   /* a rod being charged wards its bearer: four tenths of the blow is turned aside */
@@ -354,7 +356,7 @@ const world = {
   spare(kind, last = false) { let m = mobs.find(o => o.kind === kind && !o.on && !o.stub); if (m) return m; const dead = mobs.filter(o => o.kind === kind && o.on && !o.alive && !o.boss); m = dead.filter(o => !world.seen(o)).sort((a, b) => a.st - b.st)[0]; if (!m && last && mobs.filter(o => o.kind === kind).length < 11 && (m = another(kind))) return m; if (!m && last) m = dead.sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z))[0]; if (m) { m.gone(); whole(m); } return m || null; },
   /* bodies lie there for as long as they can be seen. Out of sight, those far behind go, and so do the oldest when there are many */
   clearBodies() { const dead = mobs.filter(o => o.on && !o.alive && !o.boss); let n = dead.length; if (!n) return; for (const m of dead.sort((a, b) => a.st - b.st)) if (m.D && m.D.u > 4 && (n > 9 || Math.hypot(m.x - P.x, m.z - P.z) > 30) && !world.seen(m)) { m.gone(); n--; } },
-  trail(x, y, z, col) { const k = spk.at++ % SPK, v = spk.v[k], c = trailC.set(col); for (let i = 0; i < 2; i++) { const k2 = i ? spk.at++ % SPK : k, w = spk.v[k2]; spk.p.set([x + (Math.random() - 0.5) * 0.12, y + (Math.random() - 0.5) * 0.12, z + (Math.random() - 0.5) * 0.12], k2 * 3); w[0] = w[2] = 0; w[1] = 2.2; w[3] = 0.34; w[4] = c.r * 3; w[5] = c.g * 3; w[6] = c.b * 3; } void v; },   /* two bright dots that hang in the air along the flight line */
+  trail(x, y, z, col) { if (heights) y += heights.over(x, z); const k = spk.at++ % SPK, v = spk.v[k], c = trailC.set(col); for (let i = 0; i < 2; i++) { const k2 = i ? spk.at++ % SPK : k, w = spk.v[k2]; spk.p.set([x + (Math.random() - 0.5) * 0.12, y + (Math.random() - 0.5) * 0.12, z + (Math.random() - 0.5) * 0.12], k2 * 3); w[0] = w[2] = 0; w[1] = 2.2; w[3] = 0.34; w[4] = c.r * 3; w[5] = c.g * 3; w[6] = c.b * 3; } void v; },   /* two bright dots that hang in the air along the flight line */
   litCount: () => lit, unlight() { for (const b of braziers) { b.lit = false; b.t = 0; b.f.visible = false; } lit = 0; }, snuff(b) { if (b.lit) { b.lit = false; b.t = 0; b.f.visible = false; lit--; } },
   farBrazier() { let best = null, bd = -1; for (const b of braziers) if (b.lit) { const d = Math.hypot(b.x - P.x, b.z - P.z); if (d > bd) { bd = d; best = b; } } return best; },
   tint(band) { const [a, m] = TINTS[band % TINTS.length]; ambient.color.setHex(a); moon.color.setHex(m); },   // each band of five floors has its own light
@@ -373,8 +375,8 @@ const world = {
   keepIn(m) {
     if (maps.on) {   /* dungeon walls; and with a wall between it and the hero, it follows the trail of squares instead of walking into the wall */
       const px = m.px === undefined ? m.x : m.px, pz = m.pz === undefined ? m.z : m.pz, r = Math.min(m.r, 0.42);
-      if (m.alive && !/wind|slam|charge|dive|die|dead|spawn|rise|burst|fuse|dug|dig|daze|hurt|stun|fall|cast|aim|lock|shoot|puff|bite|chain/.test(m.state) && ((m.routeT = Math.max(0, (m.routeT || 0) - (m.dtWas || 0.016))) > 0 || ((m.seeT = Math.max(0, (m.seeT || 0) - (m.dtWas || 0.016))) <= 0 && !maps.sees(m.x, m.z, P.x, P.z, 0.46) && (m.routeT = 0.5)))) {   /* once on the trail it stays on it for half a second, then looks again; this stops it dithering at a doorway */
-        if (m.routeT < 0.03) m.seeT = 0.7; const to = maps.toHero(px, pz); if (to) { const sp = Math.max(m.spec.walk || m.spec.run || m.spec.fly || 2, 1.6) * (m.dtWas || 0.016), tx = to[0] - px, tz = to[1] - pz, d = Math.hypot(tx, tz) || 1, k = Math.min(1, sp / d); m.x = px + tx * k; m.z = pz + tz * k; m.face = Math.atan2(tx, tz); } }
+      if (m.alive && !/wind|slam|charge|dive|die|dead|spawn|rise|burst|fuse|dug|dig|daze|hurt|stun|fall|cast|aim|lock|shoot|puff|bite|chain/.test(m.state) && ((m.routeT = Math.max(0, (m.routeT || 0) - (m.dtWas || 0.016))) > 0 || ((m.seeT = Math.max(0, (m.seeT || 0) - (m.dtWas || 0.016))) <= 0 && !(heights.on() ? heights.direct(m) : maps.sees(m.x, m.z, P.x, P.z, 0.46)) && (m.routeT = 0.5)))) {   /* once on the trail it stays on it for half a second, then looks again; this stops it dithering at a doorway */
+        if (m.routeT < 0.03) m.seeT = 0.7; const to = heights.on() ? heights.route(m, px, pz) : maps.toHero(px, pz); if (to) { const sp = Math.max(m.spec.walk || m.spec.run || m.spec.fly || 2, 1.6) * (m.dtWas || 0.016), tx = to[0] - px, tz = to[1] - pz, d = Math.hypot(tx, tz) || 1, k = Math.min(1, sp / d); m.x = px + tx * k; m.z = pz + tz * k; m.face = Math.atan2(tx, tz); } }
       maps.move(m, px, pz, r); }
     else { m.x = clamp(m.x, -ROOM.w + m.r, ROOM.w - m.r); m.z = clamp(m.z, -ROOM.d + m.r + 0.1, ROOM.d - m.r); }
     /* a wide body held up by a stone for more than half a second squeezes past it; otherwise the corner behind a stone is a place no guardian can reach */
@@ -406,21 +408,21 @@ function useArt() {
   else if (a.id === 'rush') { P.dashes = DASHES_MAX; P.dfill = 0; }
   else if (a.id === 'mend') { P.hp = Math.min(delve.maxLife(), P.hp + Math.round(delve.maxLife() * 0.25)); sfx('heal'); world.cloud(P.x, P.z, 0.9, 0x9fe8a0); }
 }
-function homeHero() { world.slowT = 0; P.acool = 0; P.ward = 0; wantArt = false; P.x = maps.on ? maps.start[0] : 0; P.z = maps.on ? maps.start[1] : 1; P.vx = P.vz = 0; P.safe = 1.2; for (const o of arrows) o.on = false; if (gem) gem.clear(); }
+function homeHero() { if (heights) heights.reset(); world.slowT = 0; P.acool = 0; P.ward = 0; wantArt = false; P.x = maps.on ? maps.start[0] : 0; P.z = maps.on ? maps.start[1] : 1; P.vx = P.vz = 0; P.safe = 1.2; for (const o of arrows) o.on = false; if (gem) gem.clear(); }
 function restart() { if (delve.R.guest) delve.menu(); }
 function ending(text, button) { $('end').firstChild.textContent = text; $('again').textContent = button; $('end').hidden = false; }
 $('again').addEventListener('click', restart);
 function fight(dt) {
   if (P.down) { P.down += dt; if (P.down > 1.5 && delve.R.phase !== 'dead') delve.down(); }
   else delve.tick(dt);
-  for (const m of mobs) if (!(delve.R.test && delve.R.test.still && m.alive && m.on && m.state !== 'rise')) { if (m.nap && m.on && m.alive) world.nap(m, dt); else world.EL.run(m, dt, footing(m, dt)); }   /* what ails it, how fast its clock runs, and its move */
+  for (const m of mobs) if (!(delve.R.test && delve.R.test.still && m.alive && m.on && m.state !== 'rise')) { heights.mob(m, dt); world.by = m; if (m.nap && m.on && m.alive) world.nap(m, dt); else world.EL.run(m, dt, footing(m, dt)); heights.shots(m); } world.by = null;   /* what ails it, how fast its clock runs, and its move */
   world.EL.tick(dt);
   if (P.swing > 0 && P.gem !== P.cut) {   // each cut can land once on each monster its blade passes
     // the bow does little harm up close but shoves them away
     // the sword's third cut spins all the way round; the axes' third comes down on a spot just ahead and hits everything near it
     const q = 1 - P.swing / P.dur, spin = P.hit === 2, ax = P.weapon === 'axes', [q0, q1] = ax ? (spin ? [0.46, 0.64] : [0.3, 0.55]) : spin ? [0.3, 0.7] : [0.29, 0.52], off = ax && spin ? 0.8 : 0, cx = P.x + Math.sin(P.face) * off, cz = P.z + Math.cos(P.face) * off, reach = ax ? (spin ? 1.15 : 1.18) : (P.sup ? 1.9 : 1.32) * (spin && gem.plain() ? gem.wide() : 1);
     if (q > q0 && q < q1) for (const m of mobs) {
-      if (!m.alive || m.state === 'rise' || m.cut === P.cut) continue; const d2 = Math.hypot(m.x - cx, m.z - cz), dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1; if (d2 > reach + m.r || (!spin && Math.abs(turnTo(Math.atan2(dx, dz), P.face)) > 1.15)) continue;
+      if (!m.alive || m.state === 'rise' || m.cut === P.cut || !heights.level(m)) continue; const d2 = Math.hypot(m.x - cx, m.z - cz), dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1; if (d2 > reach + m.r || (!spin && Math.abs(turnTo(Math.atan2(dx, dz), P.face)) > 1.15)) continue;
       m.cut = P.cut; delve.R.src = spin && !ax && gem.plain() ? 'special' : 'attack'; const r = m.hit(WPN[P.weapon].dmg[P.hit] * (P.sup ? 2 : 1) * (m.boss && P.weapon !== 'bow' ? GRIT.big : 1), P.x, P.z, P.weapon === 'bow' ? 5.5 : spin ? (ax ? 5 : 4.5) : ax ? 2.2 : 2.6), hx = m.x - dx / d * 0.6, hz = m.z - dz / d * 0.6; hold = Math.max(hold, r.dead ? 0.16 : spin ? 0.125 : 0.09); knock(dx, dz, r.front ? -0.5 : r.dead ? 1.1 : spin ? 0.95 : 0.5); if (!calm) shake = Math.max(shake, r.dead ? 0.24 : spin ? 0.2 : 0.12);   /* every blow lands with weight */
       if (P.weapon !== 'bow' && !r.front && P.grit !== P.cut) { P.grit = P.cut; const top = delve.maxLife(); if (P.hp < top) P.hp = Math.min(top, P.hp + Math.max(1, Math.round(top * GRIT.mend))); }
       pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(hx, 0.75, hz, -dx / d * (r.front ? 1 : -0.6), -dz / d * (r.front ? 1 : -0.6), r.front ? 8 : 5, r.front ? 0xbfd0ff : 0xffb050); fx.flash(hx, 0.9, hz, r.front ? 0xbfd0ff : 0xffc878, r.dead ? 2 : spin ? 1.6 : 1.1); if (P.sup) fx.ring(m.x, m.z, 1.6, 0xffe08a, 0.3);
@@ -428,13 +430,13 @@ function fight(dt) {
   }
   flight(dt); fly(dt);
   gem.step(dt);
-  if (P.dash <= 0 && !P.down) for (const m of mobs) if (m.alive && m.state !== 'rise') { const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz) || 1, r = m.r + 0.3; if (d < r) { const k = Math.min(r - d, 6 * dt); P.x += dx / d * k; P.z += dz / d * k; } }   // eased, so a roll can pass through
+  if (P.dash <= 0 && !P.down) for (const m of mobs) if (m.alive && m.state !== 'rise' && heights.level(m)) { const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz) || 1, r = m.r + 0.3; if (d < r) { const k = Math.min(r - d, 6 * dt); P.x += dx / d * k; P.z += dz / d * k; } }   // eased, so a roll can pass through
 }
 function startEmote(id) { if (P.swing > 0 || P.dash > 0 || P.down || P.throw > 0 || P.draw > 0 || A.state !== 'hand') return; P.emote = id; P.et = 0; }
 function pick(best) {   // the nearest monster in reach, unless you are clearly steering somewhere else
   const [ix, iz] = input(), push = Math.hypot(ix, iz) > 0.12 && !lockT, best0 = best; let mark = null; 
-  for (const m of mobs) if (m.alive && m.state !== 'rise') { const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz); if (d < best && (!push || Math.abs(turnTo(Math.atan2(dx, dz), Math.atan2(ix, iz))) < 1.2)) { best = d; mark = m; } }
-  if (lockT && lockT.alive && lockT !== mark) { const dl = Math.hypot(lockT.x - P.x, lockT.z - P.z) - lockT.r; if (dl < best0 + 0.5 && (camHeld() || !mark || dl < Math.hypot(mark.x - P.x, mark.z - P.z) - mark.r + 0.8)) return lockT; }   /* the marked foe is the one the hero strikes at, unless another stands clearly nearer */
+  for (const m of mobs) if (m.alive && m.state !== 'rise' && (heights.level(m) || (best0 > 3 && heights.sees(m)))) { const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz); if (d < best && (!push || Math.abs(turnTo(Math.atan2(dx, dz), Math.atan2(ix, iz))) < 1.2)) { best = d; mark = m; } }
+  if (lockT && lockT.alive && lockT !== mark && (best0 > 3 || heights.level(lockT))) { const dl = Math.hypot(lockT.x - P.x, lockT.z - P.z) - lockT.r; if (dl < best0 + 0.5 && (camHeld() || !mark || dl < Math.hypot(mark.x - P.x, mark.z - P.z) - mark.r + 0.8)) return lockT; }   /* the marked foe is the one the hero strikes at, unless another stands clearly nearer */
   return mark;
 }
 function cutNow(n) {   // turns toward the monster it picks. With the right axe away, every chop is the left axe's
@@ -445,14 +447,14 @@ function home() { A.state = 'hand'; K.fly.visible = false; K.axR.visible = P.wea
 function comeBack() { A.state = 'back'; A.v = 5; A.id = --A.n; }
 function letFly() { if (gem.flyAxe(P.mark && P.mark.alive ? P.mark : null)) return; const m = P.mark && P.mark.alive ? P.mark : null, a = m ? Math.atan2(m.x - P.x, m.z - P.z) : P.face; A.state = 'out'; A.dx = Math.sin(a); A.dz = Math.cos(a); A.x = P.x + A.dx * 0.5; A.z = P.z + A.dz * 0.5; A.trav = A.t = 0; A.id = --A.n; A.pow = P.power > 0; P.power = 0; K.fly.scale.setScalar(A.pow ? 1.6 : 1); flyRib.col.set(A.pow ? 0xffc860 : 0x9fe6f0); K.axR.visible = false; K.fly.visible = true; sfx('heave'); sfx('effort'); }
 function flight(dt) {   // out in a straight line to the first thing it meets, then home to the hand, cutting whatever stands in between
-  if (A.state === 'hand' || A.state === 'gem') return; A.t += dt; A.spin += dt * 30;
-  const cutAt = (dmg, kb) => { for (const m of mobs) { if (!m.alive || m.state === 'rise' || m.axeCut === A.id || Math.hypot(m.x - A.x, m.z - A.z) > m.r + 0.3 * gem.wide()) continue;
+  if (A.state === 'hand') A.alt = undefined; if (A.state === 'hand' || A.state === 'gem') return; heights.axe(dt, A.state === 'out'); A.t += dt; A.spin += dt * 30;
+  const cutAt = (dmg, kb) => { for (const m of mobs) { if (!m.alive || m.state === 'rise' || m.axeCut === A.id || heights.axeMisses(m) || Math.hypot(m.x - A.x, m.z - A.z) > m.r + 0.3 * gem.wide()) continue;
     m.axeCut = A.id; delve.R.src = 'special'; const r = m.hit(dmg, A.x - A.dx, A.z - A.dz, kb); hold = Math.max(hold, r.dead ? 0.12 : 0.06); knock(A.dx, A.dz, r.dead ? 0.8 : 0.35); if (!calm) shake = Math.max(shake, r.dead ? 0.2 : 0.08); fx.flash(m.x, 0.9, m.z, 0xffc878, r.dead ? 2 : 1.3);
     pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(A.x, 0.85, A.z, -A.dx, -A.dz, r.front ? 8 : 12, r.front ? 0xbfd0ff : 0xffb050); return true; } return false; };
   const far = THROW.range * (A.pow ? 1.3 : 1), x2 = (A.pow ? 2 : 1) * gem.classicK();   // charged by a perfect dodge: twice the damage, and it goes through every monster instead of stopping at the first
   if (A.state === 'out') {
     const v = 19 * Math.max(0.3, 1 - (A.trav / far) ** 2), nx = A.x + A.dx * v * dt, nz = A.z + A.dz * v * dt;
-    if (blocked(nx, nz, 0.12)) { spark(A.x, 0.95, A.z, -A.dx, -A.dz, 9, 0xdfe8ff); comeBack(); } else { A.x = nx; A.z = nz; A.trav += v * dt; if ((cutAt(THROW.dmg * x2, 3) && !A.pow) || A.trav >= far) comeBack(); }
+    if (blocked(nx, nz, 0.12) || heights.axeStops(nx, nz)) { spark(A.x, 0.95, A.z, -A.dx, -A.dz, 9, 0xdfe8ff); comeBack(); } else { A.x = nx; A.z = nz; A.trav += v * dt; if ((cutAt(THROW.dmg * x2, 3) && !A.pow) || A.trav >= far) comeBack(); }
   } else {
     const dx = P.x - A.x, dz = P.z - A.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, (A.v = Math.min(24, A.v + 60 * dt)) * dt); A.dx = dx / d; A.dz = dz / d; A.x += A.dx * s; A.z += A.dz * s; cutAt(THROW.back * x2, 1.5);
     if (d - s < 0.55 || A.t > 3) { home(); P.grab = 0.2; P.scool = THROW.wait / gem.quick(); }   // a short wait before the next throw, so throws can't be chained without a gap
@@ -461,7 +463,7 @@ function flight(dt) {   // out in a straight line to the first thing it meets, t
 /* ---------- arrows ---------- */
 function loose(c) {   // c is how far the bow was drawn, 0 to 1. A full draw goes through every monster; charged by a perfect dodge it is three full arrows at once
   const m = P.mark && P.mark.alive ? P.mark : null; let a = P.face; if (m) { const w = Math.atan2(m.x - P.x, m.z - P.z); if (Math.abs(turnTo(w, a)) < 0.6) a = w; } const gemmed = c >= 1 && gem.loose(a, m), fan = P.power > 0, hit = new Set(); P.power = 0;
-  for (const off of gemmed ? [] : fan ? [-0.2, 0, 0.2] : [0]) { const o = arrows.find(q => !q.on) || arrows[0]; Object.assign(o, { on: true, dx: Math.sin(a + off), dz: Math.cos(a + off), trav: 0, full: c >= 1, pierce: c >= 1 || !!P.rod, bolt: !!P.rod, magic: P.rod ? P.magic : '', dmg: Math.round((P.rod ? mix(ROD.dmg, ROD.max, c) : mix(ARROW.dmg, ARROW.max, c)) * (c >= 1 ? gem.classicK() : 1) * (P.rod ? { bolt: 1, frost: 0.82, ember: 0.95, storm: 0.98 }[P.magic] || 1 : 1)), hit }); o.x = P.x + o.dx * 0.6; o.z = P.z + o.dz * 0.6; }   // drawn from the bow: see pose
+  for (const off of gemmed ? [] : fan ? [-0.2, 0, 0.2] : [0]) { const o = arrows.find(q => !q.on) || arrows[0]; Object.assign(o, { on: true, dx: Math.sin(a + off), dz: Math.cos(a + off), trav: 0, full: c >= 1, pierce: c >= 1 || !!P.rod, bolt: !!P.rod, magic: P.rod ? P.magic : '', dmg: Math.round((P.rod ? mix(ROD.dmg, ROD.max, c) : mix(ARROW.dmg, ARROW.max, c)) * (c >= 1 ? gem.classicK() : 1) * (P.rod ? { bolt: 1, frost: 0.82, ember: 0.95, storm: 0.98 }[P.magic] || 1 : 1)), hit }); o.x = P.x + o.dx * 0.6; o.z = P.z + o.dz * 0.6; heights.arc(o, P.alt, m); }   // drawn from the bow: see pose
   K.bow.getWorldPosition(Va); P.bowY = clamp(Va.y, 1, 1.6);
   sfx(P.rod ? P.magic : 'loose'); P.draw = 0; P.full = false; P.tq = 0; P.shot = 0.22; P.scool = (P.rod ? ROD.wait : 0.25) * delve.haste();   /* faster attacks mean quicker shots too */ if (c >= 1) { P.vx -= Math.sin(a) * 2.5; P.vz -= Math.cos(a) * 2.5; if (!calm) shake = Math.max(shake, 0.08); if (!P.rod) { fx.ring(P.x + Math.sin(a) * 0.8, P.z + Math.cos(a) * 0.8, 1.1, 0xffe08a, 0.26, 1.1); fx.flash(P.x + Math.sin(a) * 0.8, 1.2, P.z + Math.cos(a) * 0.8, 0xffe08a, 2, 0.16); } }
   if (c >= 1) gem.loosed();
@@ -469,8 +471,8 @@ function loose(c) {   // c is how far the bow was drawn, 0 to 1. A full draw goe
 }
 function fly(dt) {
   for (const o of arrows) if (o.on) {
-    const s = ARROW.speed * dt, nx = o.x + o.dx * s, nz = o.z + o.dz * s; if (blocked(nx, nz, 0.08) || (o.trav += s) > ARROW.range) { spark(o.x, 1, o.z, -o.dx, -o.dz, 5, 0xdfe8ff); o.on = false; continue; } o.x = nx; o.z = nz; if ((o.tr = (o.tr || 0) + dt) > 0.028) { o.tr = 0; world.trail(o.x, 1, o.z, o.bolt ? MAGIC[o.magic] || 0x9fd8ff : o.pierce ? 0xffe08a : 0xdfe8ff); }   /* every shot leaves a glowing trail */
-    for (const m of mobs) { if (!m.alive || m.state === 'rise' || o.hit.has(m) || Math.hypot(m.x - o.x, m.z - o.z) > m.r + 0.18 * (o.full ? gem.wide() : 1)) continue;
+    const s = ARROW.speed * dt, nx = o.x + o.dx * s, nz = o.z + o.dz * s; if (blocked(nx, nz, 0.08) || heights.stops(o, nx, nz) || (o.trav += s) > ARROW.range) { spark(o.x, 1, o.z, -o.dx, -o.dz, 5, 0xdfe8ff); o.on = false; continue; } o.x = nx; o.z = nz; if ((o.tr = (o.tr || 0) + dt) > 0.028) { o.tr = 0; world.trail(o.x, 1, o.z, o.bolt ? MAGIC[o.magic] || 0x9fd8ff : o.pierce ? 0xffe08a : 0xdfe8ff); }   /* every shot leaves a glowing trail */
+    for (const m of mobs) { if (!m.alive || m.state === 'rise' || o.hit.has(m) || heights.misses(o, m) || Math.hypot(m.x - o.x, m.z - o.z) > m.r + 0.18 * (o.full ? gem.wide() : 1)) continue;
       o.hit.add(m); delve.R.src = o.full ? 'special' : 'attack'; const r = m.hit(o.dmg * (m.boss ? 1.8 : 1), o.x - o.dx, o.z - o.dz, o.pierce ? 4 : 2); hold = Math.max(hold, r.dead ? 0.11 : o.pierce ? 0.075 : 0.035); knock(o.dx, o.dz, r.dead ? 0.8 : o.pierce ? 0.6 : 0.2); if (!calm) shake = Math.max(shake, r.dead ? 0.2 : 0.07);
       pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(o.x, 0.9, o.z, -o.dx, -o.dz, r.front ? 7 : 11, r.front ? 0xbfd0ff : 0xffb050); fx.flash(o.x, 0.9, o.z, o.bolt ? MAGIC[o.magic] || 0x9fd8ff : 0xffd9a0, o.pierce ? 1.7 : 1.1); if (o.bolt) fx.ring(o.x, o.z, o.magic === 'storm' ? 1.5 : 1, MAGIC[o.magic] || 0x9fd8ff, 0.28, 0.5);
       if (o.magic === 'frost' && !r.dead && r.dmg) m.chill = Math.max(m.chill || 0, 3); else if (o.magic === 'ember' && !r.dead && r.dmg) { m.burn = Math.max(m.burn || 0, 3); m.burnT = 0.6; }
@@ -512,9 +514,10 @@ function step(dt) {
   if (wantArt) { wantArt = false; if (!P.down && P.acool <= 0 && /fight|in/.test(delve.R.phase)) useArt(); }
   if (P.down) { ix = iz = 0; if (wantSwing && P.down > 1.5) restart(); wantDash = wantSwing = wantThrow = false; P.tq = 0; } else if (P.ouch > 0.12) { ix = iz = 0; wantDash = false; P.dq = 0; }
   if (world.EL.H.ice > 0) { ix = iz = 0; wantDash = wantSwing = wantThrow = wantArt = false; P.dq = P.tq = 0; P.queued = false; }   /* frozen: nothing pressed now is spent */
+  if (P.fallT > 0) { if (wantSwing) P.plunge = true; ix *= 0.4; iz *= 0.4; wantDash = wantSwing = wantThrow = false; P.dq = P.tq = 0; P.queued = false; }   /* in the air: a blow asked for now comes down with him */
   if (P.sip > 0) { ix *= 0.35; iz *= 0.35; wantSwing = wantThrow = false; P.queued = false; if (wantDash || P.dash > 0) P.sip = 0; }   /* drinking takes a moment on slow feet; a roll breaks it off */
   if (wantDash) P.dq = 0.24; P.dq -= dt; if (P.down) P.dq = 0; if (P.dashes < DASHES_MAX && (P.dfill -= dt) <= 0) { P.dashes++; P.dfill = DASH_ONE * delve.dashK(); }   /* dashes come back one at a time, not all at once */
-  P.push = Math.hypot(ix, iz);
+  P.push = Math.hypot(ix, iz); P.want = P.push > 0.1 ? Math.atan2(ix, iz) : undefined;
   if (P.dq > 0 && P.dash <= 0 && P.cool <= 0.75 - P.da && P.dashes > 0) { P.dq = 0; P.dashes--; P.dfill = DASH_BACK[P.dashes ? 0 : 1] * delve.dashK(); P.pd = false; if (P.throw > THROW.let) P.throw = 0; P.draw = 0; P.full = false; P.cool = 0.75; P.swing = 0; const m = Math.hypot(ix, iz), foe = lockT && lockT.alive && Math.hypot(lockT.x - P.x, lockT.z - P.z) < 9, a = foe ? Math.atan2(lockT.x - P.x, lockT.z - P.z) : P.face;
     P.hop = m <= 0.12 && !!foe; P.dash = P.da = P.hop ? HOP : DA; P.dodge = P.hop ? SHARP : SLIP; P.sharp = P.dodge - SHARP; if (P.hop) { P.dx = -Math.sin(a); P.dz = -Math.cos(a); } else { P.dx = m > 0.12 ? ix / m : Math.sin(P.face); P.dz = m > 0.12 ? iz / m : Math.cos(P.face); } P.rolls = (P.rolls || 0) + 1; sfx(P.hop ? 'hop' : 'dash'); P.thump = 0; puff(P.x, P.z, -P.dx * 2, -P.dz * 2, 4); scuff.kick(P.x, P.z, -P.dx * 1.6, -P.dz * 1.6, 7, land()); }   /* the way the stick points; nothing pushed: a quick step back from a marked foe, or a roll straight on */
   P.dodge = Math.max(0, (P.dodge || 0) - dt); if (P.dash > 0 && !P.hop && P.thump < 2 && P.da - P.dash > (P.thump ? 0.33 : 0.13)) { const f = P.thump++ ? 0.5 : 1; puff(P.x, P.z, P.dx * 2 * f, P.dz * 2 * f, 5); scuff.kick(P.x, P.z, P.dx * 2.6 * f, P.dz * 2.6 * f, f > 0.9 ? 14 : 8, land()); }   /* shoulder and then feet meet the ground */
@@ -548,10 +551,10 @@ function step(dt) {
   const sp = P.swing > 0 ? 1.7 : P.draw > 0 ? 2.6 : guarding() ? 3 : 4.3 * delve.speedK() * (1 + 0.25 * Math.max(0, Math.min(1, ((P.road || 0) - 2) / 0.7))), skid = P.swing <= 0 && P.draw <= 0 && P.ouch <= 0 && Math.hypot(ix, iz) <= 0.12 && Math.hypot(P.vx, P.vz) > 1.6, k = 1 - Math.exp(-(P.swing > 0 ? 9 : skid ? 8.5 : 13) * dt);   /* the stick let go at a run: the heels dig in and he slides a hand's breadth */
   if (skid && P.dash <= 0 && Math.random() < 0.35) puff(P.x + Math.sin(P.face) * 0.35, P.z + Math.cos(P.face) * 0.35, P.vx * 0.6, P.vz * 0.6, 1);
   if (P.dash > 0) { const u = P.dash / P.da, v = P.hop ? 2 + 7.6 * u : 3.7 + 7 * u ** 1.35; P.vx = P.dx * v; P.vz = P.dz * v; } else { const slow = (world.slowT -= dt) > 0 ? 0.55 : 1; P.vx += (ix * sp * slow - P.vx) * k; P.vz += (iz * sp * slow - P.vz) * k; }   // slick silt slows walking, never a roll
-  const hop = delve.land.hopStep(dt);   /* dropping off a broken edge of a stronghold */
+  heights.mind(dt); heights.glide(dt); const hop = delve.land.hopStep(dt);   /* dropping off a broken edge of a stronghold */
   P.ax += ((P.vx - ox) / dt - P.ax) * 0.18; P.az += ((P.vz - oz) / dt - P.az) * 0.18;
   fight(dt); for (const m of mobs) { m.dtWas = dt; m.unseen = !m.on || !m.alive || m.nap || m.state === 'rise' || world.onScreen(m) ? 0 : (m.unseen || 0) + dt; }
-  if (hop) ; else if (maps.on) { const px = P.x, pz = P.z, n = Math.max(1, Math.ceil(Math.hypot(P.vx, P.vz) * dt / 0.3)); for (let i = 0; i < n; i++) { const ax = P.x, az = P.z; P.x += P.vx * dt / n; P.z += P.vz * dt / n; maps.move(P, ax, az, 0.4); } }
+  if (hop) ; else if (maps.on) { const px = P.x, pz = P.z, n = Math.max(1, Math.ceil(Math.hypot(P.vx, P.vz) * dt / 0.3)); for (let i = 0; i < n; i++) { const ax = P.x, az = P.z; P.x += P.vx * dt / n; P.z += P.vz * dt / n; maps.move(P, ax, az, 0.4); } heights.hero(dt); }
   else { P.x = clamp(P.x + P.vx * dt, -ROOM.w + 0.45, ROOM.w - 0.45); P.z = clamp(P.z + P.vz * dt, -ROOM.d + 0.6, ROOM.d - 0.45); }
   if (!maps.on) for (const o of [...pillars, ...braziers]) { const dx = P.x - o.x, dz = P.z - o.z, d = Math.hypot(dx, dz) || 1, m = o.r + 0.32; if (d < m) { P.x = o.x + dx / d * m; P.z = o.z + dz / d * m; } }
   if ((P.swing > 0 || P.throw > 0 || P.draw > 0) && P.mark && P.mark.alive) P.face += turnTo(Math.atan2(P.mark.x - P.x, P.mark.z - P.z), P.face) * (1 - Math.exp(-20 * dt));
@@ -635,7 +638,7 @@ function pose(dt) {
   const fl = calm ? 1 : 1 + Math.sin(P.t * 11) * 0.03 + Math.sin(P.t * 17.3) * 0.025;
   K.arms.step(P.t, lagX, lagZ); K.flame.scale.set(1, fl * fl, 1); lamp.intensity = (21 * fl + Math.min(14, fx.glow * 0.4)) * delve.film.dim; lamp.position.set(P.x + Math.sin(P.face + 0.75) * 1.15, 3, P.z + Math.cos(P.face + 0.75) * 1.15);
   heroes.hurt(P.down ? 0 : P.ouch / 0.36); heroes.mood.hurt = P.ouch; heroes.mood.down = P.down; heroes.mood.low = P.hp > 0 && P.hp < delve.maxLife() * 0.3; hero.visible = !(P.safe > 0 && !P.ouch && !P.down && !calm && P.hp < 100 && Math.sin(P.t * 40) > 0.55);
-  hero.updateMatrixWorld(true); heroes.step(Math.min(dt, 1 / 30), P.t);
+  hero.updateMatrixWorld(true); heroes.step(Math.min(dt, 1 / 30), P.t); heights.pose();
   lamp.intensity *= 1 - 0.6 * ease('dim', P.down ? 1 : 0, 3, dt);
   let lights = 0; for (const b of braziers) { lights += b.t; b.f.visible = b.lit && maps.sealed(); if (b.lit) b.f.scale.setScalar(b.t * fl); } if (maps.on) lights = 1.5; maps.tick(P.t, P.x, P.z, -1, calm || fx.calm);
   ambient.intensity = maps.on && maps.glow ? maps.glow : 0.42 + lights * 0.18;
@@ -697,7 +700,7 @@ function aim(dt) {
   yaw = wrapA(yaw + yawV * dt); pitch += pitV * dt; if (pitch < PITCH_LO) { pitch = PITCH_LO; pitV = Math.max(0, pitV); } else if (pitch > PITCH_HI) { pitch = PITCH_HI; pitV = Math.min(0, pitV); }
   /* ---- the point the arm turns round: it follows the hero a little late, so that he leads the picture when he sets off and settles when he stops; over humps it follows his height softly ---- */
   followS += (V.follow * (P.dash > 0 ? 0.6 : 1) - followS) * (1 - Math.exp(-8 * dt)); { const k = 1 - Math.exp(-followS * dt); pivX += (P.x - pivX) * k; pivZ += (P.z - pivZ) * k; { const sn = Math.sin(yaw), cs = Math.cos(yaw), al = ((P.x - pivX) * sn + (P.z - pivZ) * cs) * (held ? (fresh ? 1 : 1 - Math.exp(-22 * dt)) : 0.8 * (1 - Math.exp(-30 * dt))); pivX += sn * al; pivZ += cs * al; }   /* the softness is sideways only: toward or away from the eye it would look like zooming */ const lx = P.x - pivX, lz = P.z - pivZ, l = Math.hypot(lx, lz); const far = port ? 0.5 : held ? 0.7 : 1.2; if (l > far) { pivX = P.x - lx / l * far; pivZ = P.z - lz / l * far; } }   /* an upright screen is narrow: there he may not run so far ahead */
-  const Rl = maps.on && maps.relief && maps.relief.on ? maps.relief : null, gh = Rl ? Rl.raw(P.x, P.z) : 0; hillS = fresh ? gh : hillS + (gh - hillS) * (1 - Math.exp(-5 * dt)); const pivY = V.height * (1 - fell * 0.5) + clamp(hillS - gh, -0.8, 0.8);
+  const Rl = maps.on && maps.relief && maps.relief.on ? maps.relief : null, gh = Rl ? Rl.base() : 0; hillS = fresh ? gh : hillS + (gh - hillS) * (1 - Math.exp(-5 * dt)); const pivY = V.height * (1 - fell * 0.5) + clamp(hillS - gh, -0.8, 0.8);
   /* ---- how long the arm is: further out for guardians and in a crowd, shorter when something is in the way ---- */
   if (--camN <= 0) { camN = 12; let n = 0; bossNear = false; for (const m of mobs) if (m.alive && m.on) { const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < 8) n++; if (m.boss && d < 26) bossNear = true; } crowdS = clamp((n - 1) / 3, 0, 1); }
   const main = V.left ? -1 : 1, full = held ? V.dist : V.dist + ease('camBoss', split ? (port ? 4.5 : 3.2) : bossNear ? V.boss : 0, 0.8, dt) + ease('camCrowd', crowdS, 0.5, dt) * V.crowd + fell * 1.2;
@@ -713,9 +716,9 @@ function aim(dt) {
   if (distWas !== V.dist) { distWas = V.dist; camD = armTo = want; armV = 0; }   /* the player changed the distance: that shows at once */
   if (fresh || held) { camD = armTo = want; armV = armFreeT = 0; armSee = full; } else { if (want < armTo - 0.35) { armTo = want; armFreeT = 0; armSee = full; } else if (want > armTo + 0.35) { armSee = Math.min(armSee, want); if ((armFreeT += dt) > 3) { armTo = armSee; armFreeT = 0; armSee = full; } } else { armFreeT = 0; armSee = full; } armTo = Math.min(armTo, full); if (armTo > full - 0.4) armTo = full; armV += ((armTo - camD) * (armTo < camD ? 4 : 0.8) - armV) * (1 - Math.exp(-9 * dt)); camD += armV * dt; }
   const sn = Math.sin(yaw), cs = Math.cos(yaw), cp = Math.cos(pe), su = Math.sin(pe), bx = sn * cp, bz = cs * cp, sd = side * clamp(camD / full, 0.35, 1); let cx = pivX + bx * camD + cs * sd, cy = pivY + su * camD, cz = pivZ + bz * camD - sn * sd;
-  const top = (x, z) => (Rl ? Rl.at(x, z) : 0) + (maps.on && maps.under ? Math.max(0, maps.under.y(x, z)) : 0);   /* the hills, and the banks the sheet of ground itself has under the woods */
+  const top = (x, z) => (Rl ? (v => (Rl.fine && v > 1.9 ? 0 : v))(Rl.at(x, z)) : 0) + (maps.on && maps.under ? Math.max(0, maps.under.y(x, z)) : 0);   /* behind a ledge that stands higher than the eye the camera stays low and looks through the masonry. The hills, and the banks the sheet of ground itself has under the woods */
   const roof = pivY + Math.sin(Math.min(1.45, pe + 0.14)) * camD;   /* a locked camera is lifted by 8 degrees at most: a steeper bank is looked through */
-  { const need = Math.max(0, (held ? top(cx, cz) : Rl ? Rl.at(cx, cz) : 0) + 0.7 - cy); camLift = need > camLift || fresh ? need : camLift + (need - camLift) * (1 - Math.exp(-3 * dt)); if (held) camLift = Math.min(camLift, Math.max(0, roof - cy)); cy += camLift; if (held) for (let i = 0; i < 6; i++) {   /* a bank behind: over it, and only so far back that the distance stays the same; at the new spot the ground may be higher again */
+  { const need = Math.max(0, (held ? top(cx, cz) : Rl ? Math.min(Rl.fine ? 1.9 : 99, Rl.at(cx, cz)) : 0) + 0.7 - cy); camLift = need > camLift || fresh ? need : camLift + (need - camLift) * (1 - Math.exp(-3 * dt)); if (held) camLift = Math.min(camLift, Math.max(0, roof - cy)); cy += camLift; if (held) for (let i = 0; i < 6; i++) {   /* a bank behind: over it, and only so far back that the distance stays the same; at the new spot the ground may be higher again */
       const g = Math.max(top(cx, cz), top(cx + 0.5, cz), top(cx - 0.5, cz), top(cx, cz + 0.5), top(cx, cz - 0.5)); if (i && (cy >= g + 0.55 || cy >= roof)) break; cy = Math.max(cy, Math.min(roof, g + 0.6)); if (cy - su * camD - pivY < 0.001) break;
       const up = Math.min(camD * 0.97, Math.abs(cy - pivY)), hx = cx - pivX, hz = cz - pivZ, k = Math.sqrt(Math.max(0.01, camD * camD + sd * sd - up * up)) / (Math.hypot(hx, hz) || 1); cx = pivX + hx * k; cz = pivZ + hz * k; } }   /* on a bank it keeps above the grass */
   { const low = held && cy < top(cx, cz) + 0.5; clearN += ((low ? 1 : 0) - clearN) * (1 - Math.exp(-(low ? 16 : 4) * dt)); const n = clearN < 0.02 ? 0.1 : 0.1 + clearN * Math.min(2.3, camD * 0.5); earth.visible = n > 0.1; if (earth.visible && maps.hold && maps.hold.has(P.x, P.z)) earth.visible = false; if (earth.visible) { let y = 0; if (maps.on && maps.under) for (let i = 0; i < 8; i++) y = Math.min(y, maps.under.y(cx + Math.cos(i * 0.785) * 3.5, cz + Math.sin(i * 0.785) * 3.5)); earth.position.set(cx, y - 0.3, cz); } if (Math.abs(n - cam.near) > 0.004) { cam.near = n; cam.updateProjectionMatrix(); } }   /* the eye is in a bank: the grass and earth right before it are not drawn */
@@ -789,13 +792,14 @@ delve.glossary.portrait = (kind, out, vein, dark) => { const lies = mobs.find(o 
     m.root.traverseVisible(q => { if (q.isMesh && (q.castShadow || q.userData.threw) && !q.userData.only && q.geometry.attributes.position && !(q.material && q.material.opacity < 0.5)) { if (!q.geometry.boundingBox) q.geometry.computeBoundingBox(); b1.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld); box.union(b1); } }); const low = Math.max(-0.1, box.min.y), top = Math.min(9, box.max.y), wide = Math.max(box.max.x - box.min.x, box.max.z - box.min.z), tall = Math.max(top - low, wide * 0.8) * 1.12;
     m.root.rotation.y = 0; if (dark) shotB.set(0xffffff); takePicture(m.root, 0.45, tall, (low + top) / 2, out); if (dark) inkShape(out); } finally { shotB.set(0x14100e); m.gone(); m.E.U.uElV.value = 0; m.w = w; if (lies) delve.land.lay(); post.render(scene, cam); } return true; };
 layout = delve.pad; padS = layout.stick; layout.onChange = restKnob; layout.apply();
-gem = makeSpecials({ T, P, K, A, mobs, world, fx, pop, spark, sfx, calm, MAGIC, turnTo, arrows, hero, blocked, pick, cutNow, home, knock, reel, input, holding, puff, flyRib, button: $('throw'), special: () => NAMES[wname()][2], hold: v => { hold = Math.max(hold, v); }, shake: v => { shake = Math.max(shake, v); }, tip: v => v.set(0, K.arms.tipY(), 0).applyMatrix4(K.rodG.matrixWorld) }); gem.bind(delve); gem.shapes();
+heights = world.heights = makeHeights({ P, mobs, maps, relief, world, K, A, hero, heroes, arrows, puff, sfx, pop, spark, fx, reel, trails: [slashRib, slashRibL, flyRib].map(r => r.mesh || r.o || r.m), maxLife: () => delve.maxLife(), shake: v => { if (!calm) shake = Math.max(shake, v); }, hold: v => { hold = Math.max(hold, v); }, cutNow: () => cutNow(WPN[P.weapon].cuts.length - 1), strike: (m, k) => { delve.R.src = 'attack'; const w = WPN[P.weapon]; return m.hit(w.dmg[w.dmg.length - 1] * k * (m.boss && P.weapon !== 'bow' ? GRIT.big : 1), P.x, P.z, 4.5); }, hurtMob: (m, d) => { const R = delve.R, was = R.src; R.src = ''; const r = m.hit(d, m.x, m.z, 0); R.src = was; return r; } });
+gem = makeSpecials({ T, P, K, A, mobs, world, fx, pop, spark, sfx, calm, MAGIC, turnTo, arrows, hero, blocked, level: (m, x, z) => heights.near(m, x, z), pick, cutNow, home, knock, reel, input, holding, puff, flyRib, button: $('throw'), special: () => NAMES[wname()][2], hold: v => { hold = Math.max(hold, v); }, shake: v => { shake = Math.max(shake, v); }, tip: v => v.set(0, K.arms.tipY(), 0).applyMatrix4(K.rodG.matrixWorld) }); gem.bind(delve); gem.shapes();
 delve.land.roads.arms(A, arrows);
 P.weapon = ''; setWeapon('sword'); delve.menu();
 delve.glossary.add('The ground', GROUND_PAGES); delve.gems = back => gemsScreen(back); delve.build.bag.setIcon(itemIcon); delve.glossary.add('Gems', GEM_GLOSSARY.map(e => (e.art ? { ...e, pic: () => { const d = document.createElement('div'); d.innerHTML = gemArt(e.art); return d.firstElementChild; } } : e)));
 relief.who = P; size(); warm = makeWarm(renderer, scene, cam, post, herd); if (new URLSearchParams(location.search).has('still')) work(); warm.start();
 heroes.studio(renderer);   /* pictures of gear and of the hero, for the bag */
-if (new URLSearchParams(location.search).has('still')) window.test = { DRAW, gem, heard, scene, lamp, turn: v => { yaw = v; },  get moves() { return { key: moves.cast, F: moves.F, cur: moves.cur }; }, arrows, hold: v => { held = v; }, A, setWeapon, P, K, hero, look, keys, step, pose, aim, filmed, render: () => { cam.updateMatrixWorld(); cull(); post.render(delve.film.set || scene, cam, !!delve.film.set); }, emote: id => startEmote(id), lids: () => {}, heroes, set slow(v) { stick.x = -0.32 * v; stick.y = 0; }, press: k => { if (k === 'swing') wantSwing = true; else if (k === 'throw') wantThrow = true; else wantDash = true; }, info: renderer.info, braziers, mobs, W, world, restart, cam, run: delve, stick };
+if (new URLSearchParams(location.search).has('still')) window.test = { DRAW, gem, heights, relief, heard, scene, lamp, turn: v => { yaw = v; },  get moves() { return { key: moves.cast, F: moves.F, cur: moves.cur }; }, arrows, hold: v => { held = v; }, A, setWeapon, P, K, hero, look, keys, step, pose, aim, filmed, render: () => { cam.updateMatrixWorld(); cull(); post.render(delve.film.set || scene, cam, !!delve.film.set); }, emote: id => startEmote(id), lids: () => {}, heroes, set slow(v) { stick.x = -0.32 * v; stick.y = 0; }, press: k => { if (k === 'swing') wantSwing = true; else if (k === 'throw') wantThrow = true; else wantDash = true; }, info: renderer.info, braziers, mobs, W, world, restart, cam, run: delve, stick };
 else requestAnimationFrame(frame);
 window.test && (test.warm = warm);
 $('msg').hidden = true; if (!new URLSearchParams(location.search).has('still')) warm.show();

@@ -310,6 +310,7 @@ export function makeMoves({ K, hero, heroes, P, look, legacy, calm }) {
       else if (key === 'hurl') { read(THURL, shotT, tmp); upper(t, tmp, sp); }
       else if (key === 'throw' || key === 'wait') toss(t, sp);
       sipping(t, bow, dt);
+      if (P.fallT > 0.05) { const f = soft((P.fallT - 0.05) / 0.22); t.bx += 12 * f; t.cx += 8 * f; t.gx += 14 * f; t.ra = mix(t.ra, -78, f); t.re = mix(t.re, 8, f); t.la = mix(t.la, 80, f); t.le = mix(t.le, 14, f); t.rr = mix(t.rr, 0.56, f); t.lr = mix(t.lr, 0.56, f); if (P.plunge) { t.ra = mix(t.ra, -20, f); t.re = mix(t.re, 74, f); t.rda = 0; t.rde = 70; } } else if (P.landT > 0) { const f = Math.sin(Math.PI * Math.min(1, P.landT / 0.3)) * P.landK; t.py -= 0.3 * f; t.bx += 22 * f; t.cx += 12 * f; }   /* off a ledge: the arms go wide, and the knees take the landing (heights.js) */
       if (P.ouch > ouchW + 0.05) ouchS = -ouchS; ouchW = P.ouch; ouchA += ((P.ouch > 0 ? soft(P.ouch / 0.2) : 0) - ouchA) * (1 - Math.exp(-32 * dt)); if (ouchA > 0.01) { const a = ouchA; const y = ouchS * a; t.bx -= 20 * a; t.cx -= 22 * a; t.by += 14 * y; t.cy += 24 * y; t.bz += 7 * y; t.gx += 18 * a; t.gy += 26 * y; t.pz -= 0.16 * a; t.px -= 0.05 * y; t.py -= 0.1 * a; t.rr -= 0.05 * a; t.ra -= 30 * a; t.re += 14 * a; t.la += 30 * a; t.le += 18 * a; }
       /* leaning into starts, stops and turns */
       if (!swing && !key.startsWith('dash')) { t.pz += az * 0.05; t.px += ax * 0.04; }
