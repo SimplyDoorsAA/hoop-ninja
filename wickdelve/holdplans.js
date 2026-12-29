@@ -3,36 +3,37 @@
    /   stairs, always a whole rectangle with walls along both sides      #   wall        T   tower        .   not part of it, wild ground
    a   an open archway      D E F   a gate that opens from one side only, and then stays open for good      v   a broken edge: one can drop down it, and never climb back
    o   a pillar    L   a brazier    B   the bonfire    C   a plain chest    R   a chained chest    P   a pack of monsters    G   the keeper, who guards the way
+   A stronghold marked high has no v: two floors of different height may lie side by side there, and one walks or rolls off the upper and falls (heights.js). K  a chest that came later, so that every save keeps its own   A  a lone archer on a ledge
    This file is only numbers, so the maps can draw a stronghold nobody stands in. holds.js builds it. */
 export const TILE = 2, STEP = 1.5, COLS = 46, ROWS = 26, HX = -46, HZ = 12, SHIFT = 50;   /* SHIFT: how much farther south everything else in the land lies, to make room */
 
 const MAPS = [
-  { ring: 5, gates: { D: ['n', 'the great doors'], E: ['e', 'the postern'] }, map: `
-.........#############55#############.........
-##########55555o555555555555555o55555#########
-#444444//a55555555555555555555555555a///33R33#
-#4P4444//a55L555555555G5555555555L55a///33333#
-#444444###555555555555555555555555######33333#
-#444444###55555o55555555555555o555####3P33333#
-#vv##//##############5555#############3333333#
-#22##//#############T////T############3333333#
-#22##//#############T////T############3333333#
-#222222222222#C2222##////#############vv##///#
-#2222o22o2222#22222##////##1111111111111##///#
-#222222P22222a22222##2222##1o11o11111111##///#
-#222222222222a22P22##2222##111111111111111111#
-#2222o22o2222#22222##////##111111P111111111C1#
-#222222222222#22222##////##1o11o1111111111111#
-#///##########22222##////##111111111111111111#
-#///##########22222##////###########///#######
-#///###########vv####0000###########///#######
-#000000000000#00000###DD############///#######
-#000000000000#000000L0000L000000#000000000000#
-#0o0000P00o00#0000000000000000o0#00o000000o00#
-#000000000000a0000B0000000000000E0000000P0000#
-#000000000000a000000000000000000E000000000000#
-#0o00000000o0#0o00000000000000o0#00o000000o00#
-#000000000000#000000000000000000#000000000000#
+  { ring: 5, high: true, gates: { D: ['n', 'the great doors'], E: ['e', 'the postern'] }, map: `
+######################55######################
+#66//8A5555555555555555555555555555##44444444#
+#66//88555o55555555o55555o55555o555//44444R44#
+#//TTK8555555P5555555G555555P555555//44444444#
+#//TT8855A55555555L555555L55555A555//444P4444#
+#44//22#555555555555555555555555555##44444444#
+#44//22#22222224444##5555##4C4442222#44444444#
+#####aa#22222224444#T////T#444442222#44A4#///#
+#222222222222222222##////##44444222222222#///#
+#222222222222222222##////##222222222222222222#
+#22o222222o222o2222##////##222o22222o222222o2#
+#2222222L2222222222##2222##2222222222222L2222#
+#222222222222P22222##2222##22222222P222222222#
+#22o222222o222o2222##////##222o22222o222222o2#
+#222222222222222222##////##222222222222222222#
+#///#22222222222222##////##22222222222222#///#
+#///#222A222#222222##////##22222#2222A222#///#
+#///#2222222#222222##0000##22222#22222222#///#
+#00000000000#000000###DD###00000#000000000000#
+#00o0000o000#0000000L0000L000000#00o000000o00#
+#00000000000#0o000000000000000o0#000000000000#
+#000000P0000a0000B00000000000000E000000P00000#
+#0L000000000a0000000000000000000E000000000000#
+#00o0000o000#0o000000000000000o0#00o000000o0C#
+#00000000000#0000000000000000000#000000000000#
 ######################aa######################` },
   { ring: 0, gates: { D: ['n', 'the choir doors'], E: ['e', 'the infirmary door'] }, map: `
 ######################00######################
@@ -173,13 +174,14 @@ const MAPS = [
 const cache = new Map();
 /* the stronghold of one land as numbers: every other time round the country it is the other way about */
 export function holdOf(band) {
-  if (cache.has(band)) return cache.get(band); const src = MAPS[band % MAPS.length], back = Math.floor(band / 6) % 2 === 1, rows = src.map.trim().split('\n').map(l => l.padEnd(COLS, '.').slice(0, COLS)), h = { band, ring: src.ring, rows: back ? rows.map(l => [...l].reverse().join('')) : rows, off: -src.ring * STEP, spots: [], gates: [], drops: [], back };
+  if (cache.has(band)) return cache.get(band); const src = MAPS[band % MAPS.length], back = Math.floor(band / 6) % 2 === 1, rows = src.map.trim().split('\n').map(l => l.padEnd(COLS, '.').slice(0, COLS)), h = { band, ring: src.ring, high: !!src.high, rows: back ? rows.map(l => [...l].reverse().join('')) : rows, off: -src.ring * STEP, spots: [], gates: [], drops: [], back };
   const at = (i, j) => (i < 0 || j < 0 || i >= COLS || j >= ROWS ? '.' : h.rows[j][i]); h.at = at; const lev = h.lev = new Float32Array(COLS * ROWS).fill(-1), todo = [];
   /* what stands on a floor has the height of the floor round it */
-  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) { const c = at(i, j); if (c >= '0' && c <= '9') lev[i + j * COLS] = +c; else if (/[aDEFoLBCRPG]/.test(c)) todo.push([i, j]); }
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) { const c = at(i, j); if (c >= '0' && c <= '9') lev[i + j * COLS] = +c; else if (/[aDEFoLBCRPGKA]/.test(c)) todo.push([i, j]); }
+  if (h.high) for (let t = 0; t < 6; t++) for (const [i, j] of todo) { if (lev[i + j * COLS] >= 0) continue; const n = {}; let best = -1; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b, v = x < 0 || y < 0 || x >= COLS || y >= ROWS ? -1 : lev[x + y * COLS]; if (v < 0) continue; n[v] = (n[v] || 0) + 1; if (best < 0 || n[v] > n[best] || (n[v] === n[best] && v > best)) best = v; } if (best >= 0) lev[i + j * COLS] = best; }   /* beside a ledge: the floor on most sides, and rather the upper one */
   for (let t = 0; t < 6; t++) for (const [i, j] of todo) { if (lev[i + j * COLS] >= 0) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue; const v = lev[x + y * COLS]; if (v >= 0) { lev[i + j * COLS] = v; break; } } }
   const X = h.X = i => HX + (i + 0.5) * TILE, Z = h.Z = j => HZ + (j + 0.5) * TILE, side = { n: [0, -1], s: [0, 1], e: [back ? -1 : 1, 0], w: [back ? 1 : -1, 0] };
-  for (const [i, j] of todo) { const c = at(i, j); if (/[LBCRPG]/.test(c)) h.spots.push({ c, x: X(i), z: Z(j), i, j, lev: lev[i + j * COLS] }); }
+  for (const [i, j] of todo) { const c = at(i, j); if (/[LBCRPGKA]/.test(c)) h.spots.push({ c, x: X(i), z: Z(j), i, j, lev: lev[i + j * COLS] }); }
   Object.keys(src.gates).forEach((c, k) => { const t = todo.filter(([i, j]) => at(i, j) === c); if (!t.length) return; const xs = t.map(q => X(q[0])), zs = t.map(q => Z(q[1])), [d, name] = src.gates[c]; h.gates.push({ k, c, name, tiles: t, x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2, dir: side[d], wide: t.length * TILE, lev: lev[t[0][0] + t[0][1] * COLS] }); });
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) if (at(i, j) === 'v') for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const u = i - a, v = j - b, p = i + a, q = j + b, hi = u < 0 || v < 0 || u >= COLS || v >= ROWS ? -1 : lev[u + v * COLS], lo = p < 0 || q < 0 || p >= COLS || q >= ROWS ? -1 : lev[p + q * COLS]; if (hi >= 0 && lo >= 0 && hi > lo) h.drops.push({ x: X(i), z: Z(j), i, j, dx: a, dz: b, hi, lo }); }
   h.walk = c => c !== '.' && c !== '#' && c !== 'T' && c !== 'v'; h.fire = h.spots.find(s => s.c === 'B'); cache.set(band, h); return h;
