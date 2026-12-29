@@ -118,7 +118,7 @@ export function makePrologue({ film, scene, signs, pell, P, R, world, sfx, hero,
   const rise0 = cues([[0.7, () => raise(0)]]), rise1 = cues([[0.5, () => raise(1)], [1.7, () => raise(2)]]);
   /* ================= sent on ================= */
   const sent = [
-    talk(FILM.sent[0], k => { const a = mix(0.5, 0.1, ease(k)); return at(-1 + Math.sin(a) * 1.8, 1.5, -0.45 + Math.cos(a) * 1.8); }, () => at(-0.9, 1.45, -0.45), { dip: [0.4, 0], start: () => { reads(); pellAt(); film.dim = 0.7; W.force = 0.5; } }),
+    talk(FILM.sent[0], k => { const a = mix(0.5, 0.1, ease(k)); return at(-1 + Math.sin(a) * 1.8, 1.5, -0.45 + Math.cos(a) * 1.8); }, () => at(-0.9, 1.45, -0.45), { dip: [0.4, 0], start: () => { reads(); pellAt(); film.dim = 1.8; W.force = 0.5; } }),
     { words: tell(FILM.sent[1], hero), len: 7.5, dip: [0, 1.1], fov: 46, hand: 0.5, eye: k => { const e = ease(k), q = at(mix(-0.6, 1.5, e), mix(1.9, 8, e), mix(-1.6, -7, e)); return [q[0], q[1] + Math.max(0, up(q[0], q[2])), q[2]]; }, at: k => { const e = ease(k * 1.3); return at(mix(0.3, 0, e), mix(1.4, 1.5, e), mix(2.4, 14, e)); }, start: () => { film.dim = 1; }, move: (s, dt) => { const [dx, , dz] = at(0, 0, 1).map((v, i) => v - at(0, 0, 0)[i]); P.face = t.turn; if (s > 1.2) { P.vx = dx * 1.7; P.vz = dz * 1.7; P.push = 0.6; P.x += P.vx * dt; P.z += P.vz * dt; } }, end: () => { P.vx = P.vz = P.push = 0; } }];
 
   /* ----- the fight. Nobody stays down in it for long ----- */

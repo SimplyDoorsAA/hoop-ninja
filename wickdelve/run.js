@@ -303,7 +303,7 @@ export function makeRun(g) {
     const fireside = () => { if (again) return home(); land.fade(() => { const p = pro; if (!p) return; for (const m of mobs) m.gone(); g.resetHero(); land.load(0, 0, true); rest(); paint(); land.hush(); p.camp(() => { save.story.open = true; save.story.new = false; keep(); past(); g.resetHero(); land.load(0, 0); rest(); paint(); say('Talk to the people at the fire, then follow any trail. Your flask heals you.'); }); }, '', 0, 0); };
     const start = () => { if (land.band !== 0) land.load(0, 0); land.packs.drop(); land.packs.off = true; for (const m of mobs) m.gone(); land.hush(); if (!signs.tomb) return home();
       const p = pro = run.pro = makePrologue({ film, scene, signs, pell: land.roads.all().figs.digger, P, R, world, sfx, hero: h, land, mobs, say, pop, folk: () => camp.folk, hpMul: () => run.hpMul(1), maxLife: () => run.maxLife(), prime: g.prime });
-      p.first(() => { if (film.skipped) { for (const m of mobs) m.gone(); return again ? home() : fireside(); } const on = () => p.second(fireside); if (again) { for (const m of mobs) m.gone(); on(); } else p.begin(on); }); };
+      p.first(() => { if (film.skipped) { for (const m of mobs) m.gone(); return again ? home() : fireside(); } const on = () => p.second(fireside); if (again) { for (const m of mobs) m.gone(); on(); } else { p.begin(on); paint(); } }); };
     if (land.band === 0) start(); else land.fade(start, '', 0, 0); }
   run.opening = opening; film.wait = () => land.fading;
   /* the brother or sister, met on the road (kin.js). life: how much a fight between the two takes, as a share of what a guardian of about 330 would take there */
