@@ -9,7 +9,7 @@ export function makeSpecials(I) {
   X.bind = r => { run = r; B = r.build.gems; B.landed = X.landed; }; const now = () => B.now(), still = () => calm || fx.calm, bossK = () => (P.weapon === 'bow' ? 1.8 : P.weapon === 'sword' ? 1.15 : 1);
   /* the colour of the magic: a stormheart's, the rod's, the brand's, or the pale gold of plain steel */
   const TY = () => world.EL.TYPES, hue = (plain = 0xffd9a0) => { const n = now(), b = run.save.brands && run.save.brands.on; return n.turn ? TY()[n.turn].hex : P.rod ? MAGIC[P.magic] || MAGIC.bolt : b ? TY()[b.t].hex : plain; };
-  const wait = s => { P.scool = s / now().quick; }, live = m => m.alive && m.on && m.state !== 'rise', foes = (x, z, r) => mobs.filter(m => live(m) && Math.hypot(m.x - x, m.z - z) < r + m.r), near = (x, z, r, not) => { let best = null, bd = r; for (const m of mobs) if (live(m) && !(not && not.has(m))) { const d = Math.hypot(m.x - x, m.z - z) - m.r; if (d < bd) { bd = d; best = m; } } return best; };
+  const wait = s => { P.scool = s / now().quick; }, live = m => m.alive && m.on && m.state !== 'rise', foes = (x, z, r) => mobs.filter(m => live(m) && (!I.level || I.level(m, x, z)) && Math.hypot(m.x - x, m.z - z) < r + m.r), near = (x, z, r, not) => { let best = null, bd = r; for (const m of mobs) if (live(m) && !(not && not.has(m)) && (r > 3 || !I.level || I.level(m, x, z))) { const d = Math.hypot(m.x - x, m.z - z) - m.r; if (d < bd) { bd = d; best = m; } } return best; };
   const shake = v => { if (!still()) I.shake(v); }, open = (x, z, r = 0.1) => !I.blocked(x, z, r);
 
   /* ----- a cast begins: what the supports need to know is set here, once ----- */
