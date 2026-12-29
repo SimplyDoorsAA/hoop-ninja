@@ -5,22 +5,42 @@ export const NAME = ['Wren', 'Sorrel'];
 const WORDS = [{ N: 'Wren', R: 'Sorrel', she: 'she', She: 'She', her: 'her', hers: 'her', Hers: 'Her', sis: 'sister', lad: 'lad', man: 'man', you: 'he', herself: 'herself' }, { N: 'Sorrel', R: 'Wren', she: 'he', She: 'He', her: 'him', hers: 'his', Hers: 'His', sis: 'brother', lad: 'lass', man: 'woman', you: 'she', herself: 'himself' }];
 export const tell = (t, hero) => (Array.isArray(t) ? t[hero] : t).replace(/\{(\w+)\}/g, (all, k) => WORDS[hero][k] ?? all);
 
-/* the opening at the grave. Each line stands alone on the dark or under the picture: grave.js */
+/* how it began, as Odda tells it at a fire. The opening itself is a film: FILM, and prologue.js */
 export const OPENING = {
-  dark: ['It is dark.', 'It is very small, and it smells of wood.', 'Somebody is breathing. You wish they would stop. It is you.'],
   up: 'Six feet of cold mud later, you fall out onto the moor.',
-  stone: ['{N}. STAY DOWN. You know the handwriting. It is your little sister\u2019s.', '{N}. STAY DOWN. PLEASE. You know the handwriting. It is your big brother\u2019s.'],
-  pell: '\u201cThat,\u201d says the gravedigger, round half a sandwich, \u201chas never happened before.\u201d' };
-export const PELL = { title: 'Pell Underhay, gravedigger', lines: [
-  '\u201cI would like it known that I do good work. Nobody has ever come back to complain. Not in person.\u201d',
-  ['\u201cA girl with bandaged hands pays me to keep that one tidy. Red cloak. Talks a great deal. I said, that is a funny thing to put on a stone. She said it was not a joke, it was an instruction.\u201d', '\u201cA fellow with bandaged hands pays me to keep that one tidy. Big. Says nothing. I said, that is a funny thing to put on a stone. He looked at me until I went away.\u201d'],
-  'He looks at the sky. There is no sun in it. There has not been one for forty days.',
-  '\u201cYou had better go down to the fire at Moorgate,\u201d says Pell. \u201cThey will know what to do with you. They will not like it, but they will know.\u201d'], go: 'Walk down to the fire' };
+  stone: ['{N}. STAY DOWN. You know the handwriting. It is your little sister\u2019s.', '{N}. STAY DOWN. PLEASE. You know the handwriting. It is your big brother\u2019s.'] };
 export const CAMP = { title: 'The fire at Moorgate', lines: [
   'Three people look up. Nobody screams, which is kind of them. Somebody moves over on the log.',
   '\u201cForty nights ago {R} walked down to the sea,\u201d says Odda, who is blind, and is looking straight at you. \u201cThe sun was going under. {She} took hold of it and broke it into ten pieces, and gave them to ten people on the shore. You would not know them for people now.\u201d',
   '\u201cYour {sis} put out the sun,\u201d says Brannoch the smith. \u201cI only mention it because nobody else was going to.\u201d',
   ['She buried you, she broke the sun, and she has a forty night start. You are going to get every piece back. Then you are going to have a word with her.', 'He buried you, he broke the sun, and he has a forty night start. You are going to get every piece back. Then you are going to have a word with him.']], go: 'Get up' };
+
+/* what is said in the film of the opening (prologue.js). A list of [second, line] is spoken over one long shot */
+const Q = s => '\u201c' + s + '\u201d';
+export const FILM = {
+  sun: [[1.2, 'There used to be a sun.'], [5.2, 'It went down behind the hills every night, and nobody thought anything of it.']],
+  crack: [[0.4, 'On the longest night of the year it got halfway, and stopped.'], [6.1, ''], [8.6, 'It made a noise like a dropped plate.']],
+  dark: [[0.8, 'It has been dark ever since. The dead have noticed.'], [5.2, 'This is about one of them.']],
+  under: [[0.6, 'It is you, by the way.'], [4.0, Q('{N}.')], [5.7, Q('{N}.')], [7.4, Q('{N}.')], [9.2, 'And then, one night, nobody says anything.']],
+  wake: [[0.2, ''], [3.0, 'Somebody is breathing. You wish they would stop. It is you.']],
+  lamp: 'Somebody has left you a lantern. That is thoughtful. It is also worrying.',
+  lid: [[['IF YOU CAN', 0.062], ['READ THIS,', 0.062], ['LIE', 0.12], ['DOWN.', 0.12], ['S.', 0.06]], [['LIE', 0.13], ['DOWN.', 0.13], ['W.', 0.07]]],
+  scratch: 'There is writing on the inside of the lid. That is an odd place to put it.',
+  hit: [[0.2, 'You do not lie down.']], cue: 'Tap to hit the lid', soil: [[0.3, 'Six feet of cold mud.']],
+  supper: [[1.0, 'Up above, Pell Underhay the gravedigger is having his supper.'], [5.0, '']],
+  chew: 'He stops chewing.', up: [[0.6, 'It takes a while. Nobody helps.']], rain: [[0.8, 'It is raining. You have never been so pleased to be rained on.']],
+  stone: [[0.6, 'There is a stone.'], [5.4, 'It has your name on it.']], hand: ['You know the handwriting. It is your little sister\u2019s.', 'You know the handwriting. It is your big brother\u2019s.'],
+  pell: [Q('That,') + ' says the gravedigger, round half a sandwich, ' + Q('has never happened before.'), ['\u201cA girl with bandaged hands pays me to keep that one tidy. I said, that is a funny thing to put on a stone. She said it was not a joke, it was an instruction.\u201d', '\u201cA big fellow with bandaged hands pays me to keep that one tidy. I said, that is a funny thing to put on a stone. He looked at me until I went away.\u201d'],
+    Q('I do good work, mind. Nobody has ever come back to complain. Not in person.'), 'Behind you, something else is coming up.'],
+  others: [[0.3, 'They have been down there a good deal longer than you.']], round: [[0.4, 'It looks at you. It looks for quite a while.'], [3.6, 'Then it goes round you, the way you would go round a friend.']],
+  help: Q('It is me it wants,') + ' says Pell. ' + Q('It is always the living it wants. Would you mind?'),
+  hints: ['Keep them off Pell. Hit them.', 'Roll out of the way when one swings at you.', 'They are slow. You are not.'], far: 'Pell is the other way.', again: 'You do not stay down.',
+  sent: [Q('Go down to the fire at Moorgate,') + ' says Pell. ' + Q('They will know what to do with you. They will not like it, but they will know.'), 'You go. It seems rude to get back in.'],
+  camp: [[1.0, 'Three people look up. Nobody screams, which is kind of them.'], [4.6, 'Somebody moves over on the log.']],
+  odda: ['\u201cForty nights ago {R} walked down to the sea,\u201d says Odda, who is blind, and is looking straight at you.', '\u201cTen people on the shore took a piece each. You would not know them for people now.\u201d'],
+  pieces: [[0.5, '\u201cThe sun was going under. {She} took hold of it,'], [4.6, 'and broke it into ten pieces.\u201d']],
+  brannoch: '\u201cYour {sis} put out the sun,\u201d says Brannoch the smith. \u201cI only mention it because nobody else was going to.\u201d',
+  vow: [[0.4, 'You are going to get every piece back.'], [4.6, ['Then you are going to have a word with her.', 'Then you are going to have a word with him.']]] };
 
 /* the pages, in the order they are lived. band: the land (0 to 9); at: 'road' any fire past the camp, 'hold' the fire inside the stronghold, or the guardian whose fall opens it. Pages of guardians bring something back */
 const B = (id, band, at, title, lines) => ({ id, band, at, title, lines });

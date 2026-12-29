@@ -48,7 +48,7 @@ void main() { liftMain(); if (liftP.w > 0.5 && abs(texelFetch(liftTex, ivec2(0, 
     try { draw(s, c); } finally { if (c.position.y !== y) { c.position.y = y; c.updateMatrixWorld(); } } };
   /* labels over heads, and "is it on the screen?", ask the same question in numbers */
   const proj = T.Vector3.prototype.project; T.Vector3.prototype.project = function (c) { if (c === cam && X.on) this.y += X.at(this.x, this.z); return proj.call(this, c); };
-  const hit = T.Frustum.prototype.intersectsSphere, wide = new T.Sphere(); T.Frustum.prototype.intersectsSphere = function (s) { if (!X.on || inShade) return hit.call(this, s); wide.center.copy(s.center); if (s.radius > 9) wide.radius = s.radius + 3; else { wide.center.y += X.at(s.center.x, s.center.z); wide.radius = s.radius + 0.5; } return hit.call(this, wide); };
+  const hit = T.Frustum.prototype.intersectsSphere, wide = new T.Sphere(); T.Frustum.prototype.intersectsSphere = function (s) { if (!X.on || inShade || X.flat) return hit.call(this, s); wide.center.copy(s.center); if (s.radius > 9) wide.radius = s.radius + 3; else { wide.center.y += X.at(s.center.x, s.center.z); wide.radius = s.radius + 0.5; } return hit.call(this, wide); };
   let inShade = false; const dark = renderer.shadowMap.render; renderer.shadowMap.render = function (...a) { inShade = true; try { return dark.apply(this, a); } finally { inShade = false; } };   /* the lamp's shadows know nothing of hills */   /* what is just under the edge of the picture may be lifted into it */
   X.set = v => { X.on = !!v && !X.dead; if (X.on) { send(); seen = 0; ask = [2, 90, 600]; X.sound(); } };   /* looked at at once, and again when it has been in use for a while */
   return X;

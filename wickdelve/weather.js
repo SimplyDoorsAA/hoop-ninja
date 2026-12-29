@@ -42,14 +42,15 @@ void main() { float t = max(0.0, uUp - aI.z * 0.55), fly = smoothstep(0.0, 0.18,
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` })); crows.frustumCulled = false; crows.visible = false; root.add(crows);
-  let spots = [], sat = null, L = 0, t0 = null, upAt = 0, boltAt = 0, boltDir = 0, last = 0;
+  let struck = [0, 1], spots = [], sat = null, L = 0, t0 = null, upAt = 0, boltAt = 0, boltDir = 0, last = 0;
   /* when a land is laid out: its weather, and a few spots of open ground where crows sit */
   W.land = (k, o) => { L = k; const A = AIR[k]; U.uMode.value = A.mode; U.uV.value.set(...A.vel); U.uS.value.set(...A.size); U.uC.value.setHex(A.c); U.uA.value = A.a; spots = []; sat = null; crows.visible = false; t0 = null; W.rain = 0; W.dim = 1; skies.U.uFlash.value.w = 0;
     if (k === 0 || k === 4) for (const q of o.rooms) if (q.type === 'fight') { for (let n = 0; n < 30; n++) { const a = o.r() * 6.283, d = q.rad * (0.35 + 0.4 * o.r()), x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d; if (Math.hypot(x, z) > 24 && o.turf(x, z) && o.turf(x + 2, z) && o.turf(x - 2, z) && o.turf(x, z + 2) && o.turf(x, z - 2)) { spots.push({ x, z, gone: -1e9 }); break; } } } };
   /* slow waves of different length: mostly little, now and then a lot. From 0 to 1 */
   W.level = t => { const a = Math.sin(t * 0.021 + L * 1.7) * 0.5 + Math.sin(t * 0.0083 + 2.1 + L) * 0.38 + Math.sin(t * 0.067) * 0.12; return Math.max(0, Math.min(1, a * 0.9 + (U.uMode.value ? 0.5 : 0.12))); };
-  W.force = null; W.spots = () => spots;   /* for tests */
-  W.tick = (t, x, z, calm) => { const A = AIR[L], k = W.force ?? W.level(t); if (calm) { air.visible = crows.visible = false; W.rain = A.mode ? 0 : k * 0.6; W.dim = 1; skies.U.uFlash.value.w = 0; return; }
+  W.force = null; W.near = 0; W.strike = (x, z, k = 1) => { W.near = k; boltDir = Math.atan2(x, z); struck = [Math.sin(boltDir), Math.cos(boltDir)]; };   /* lightning close by, for the films */ W.spots = () => spots;   /* for tests */
+  W.tick = (t, x, z, calm) => { sky(t, x, z, calm); if (W.near > 0.004) { const F = skies.U.uFlash.value; F.x = struck[0]; F.y = struck[1]; F.w = Math.max(F.w, W.near * 2.2); W.dim += W.near * (calm ? 0.25 : 0.9); W.near *= 0.9; } else W.near = 0; };
+  const sky = (t, x, z, calm) => { const A = AIR[L], k = W.force ?? W.level(t); if (calm) { air.visible = crows.visible = false; W.rain = A.mode ? 0 : k * 0.6; W.dim = 1; skies.U.uFlash.value.w = 0; return; }
     U.uT.value = t % 1200; const n = A.n[0] + (A.n[1] - A.n[0]) * k; U.uN.value = n; air.visible = n > 0.01; W.amount = n; W.rain = A.mode ? 0 : k; W.dim = 1 - 0.1 * W.rain;
     /* far lightning: the cloud swells with light and fades over two seconds */ const F = skies.U.uFlash.value; if (W.rain > 0.35) { if (t > boltAt + 9 + 14 * ((boltAt * 0.618) % 1)) { boltAt = t; boltDir = (t * 2.399) % 6.283; F.x = Math.sin(boltDir); F.y = Math.cos(boltDir); } const e = t - boltAt; F.w = e < 0 ? 0 : Math.min(1, e / 0.45) * Math.exp(-e * 1.5) * (0.9 + 0.1 * Math.sin(e * 9)) * 1.2; W.dim += F.w * 0.09; } else F.w = 0;
     if (!spots.length) return; if (sat && sat.up) { const e = t - upAt; CU.uUp.value = e; CU.uT.value = t; if (e > 9 || e < 0) { sat = null; crows.visible = false; } return; }

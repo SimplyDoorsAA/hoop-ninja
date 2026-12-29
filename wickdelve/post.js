@@ -45,7 +45,8 @@ export function makePost(renderer) {
   X.shot = (scene, cam) => { if (!X.on) { renderer.setRenderTarget(null); renderer.render(scene, cam); return; } make(); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(main); renderer.render(scene, cam); last.uniforms.t.value = main.texture; last.uniforms.a.value = small[0].texture; last.uniforms.b.value = small[2].texture; last.uniforms.k.value = 0; pass(last, null); renderer.shadowMap.autoUpdate = auto; };   /* a plain picture of one thing, without glow or dark edges */
   let at = null, beamed = false; const L3 = new T.Vector3(), FW = new T.Vector3();
   function eyes(cam) { const f = Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1); P4.value.set(cam.near, cam.far, f * cam.aspect, f); M.uM.value.copy(cam.matrixWorld); M.uAt.value.setFromMatrixPosition(cam.matrixWorld); }
-  X.render = (scene, cam) => {
+  /* bare: a stage of its own (a film under the ground), without the land's mist, beams and tone */ const T0 = [new T.Color(1, 1, 1), new T.Color(1, 1, 1), new T.Vector3(1.06, 1, 0)];
+  X.render = (scene, cam, bare) => {
     if (!X.on) { renderer.render(scene, cam); return; }
     try { make(); renderer.setRenderTarget(main); renderer.render(scene, cam); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
       eyes(cam); const amb = X.amb && !X.lite; let rays = 0; if (amb) { shut.uniforms.px.value.set(1 / half[0].width, 1 / half[0].height); pass(shut, half[0]); soft.uniforms.t.value = half[0].texture; soft.uniforms.d.value.set(1 / half[0].width, 0); pass(soft, half[1]); soft.uniforms.t.value = half[1].texture; soft.uniforms.d.value.set(0, 1 / half[0].height); pass(soft, half[0]); }
@@ -54,7 +55,7 @@ export function makePost(renderer) {
       if (!X.lite) { bright.uniforms.t.value = main.texture; bright.uniforms.px.value.set(1 / W, 1 / H); pass(bright, small[0]);
       const go = (from, tmp, to, s) => { blur.uniforms.t.value = from.texture; blur.uniforms.d.value.set(s / to.width, 0); pass(blur, tmp); blur.uniforms.t.value = tmp.texture; blur.uniforms.d.value.set(0, s / to.height); pass(blur, to); };
       go(small[0], small[1], small[0], 1); go(small[0], small[3], small[2], 1); go(small[2], small[3], small[2], 1.6); }
-      last.uniforms.t.value = main.texture; last.uniforms.a.value = small[0].texture; last.uniforms.b.value = small[2].texture; last.uniforms.k.value = 1; pass(last, null); renderer.shadowMap.autoUpdate = auto;
+      last.uniforms.t.value = main.texture; last.uniforms.a.value = small[0].texture; last.uniforms.b.value = small[2].texture; last.uniforms.k.value = 1; if (bare) { const f = M.uF.value.x, w = [M.uSh.value, M.uLt.value, M.uTn.value]; M.uF.value.x = 0; M.uE.value.y = 0; M.uSh.value = T0[0]; M.uLt.value = T0[1]; M.uTn.value = T0[2]; try { pass(last, null); } finally { M.uF.value.x = f; M.uSh.value = w[0]; M.uLt.value = w[1]; M.uTn.value = w[2]; } } else pass(last, null); renderer.shadowMap.autoUpdate = auto;
     } catch (e) { X.on = false; renderer.setRenderTarget(null); X.free(); renderer.render(scene, cam); } };
   /* some devices cannot draw into such a picture */
   { const gl = renderer.getContext(); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) X.on = false; }
