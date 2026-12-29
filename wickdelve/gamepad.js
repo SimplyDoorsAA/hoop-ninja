@@ -3,7 +3,13 @@
    Buttons (Xbox names; PlayStation and Switch pads have them in the same places):
    A swing or press · B roll or back · X special · Y Art · LB change magic · RB roll · Start pause · D-pad emotes, or move in menus. */
 export const gp = { menu: false, on: false, mask: 0 };
-const first = () => (navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected) : null);
+/* The controller in the player's hands. The iPad can list more than one (a second pad in a drawer, or one that has gone to sleep), so it is the one a button or stick was last pushed on, not simply the first */
+let mine = -1; const last = {};
+export function pad() {
+  const all = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected) : [];
+  for (const p of all) { let m = 0; p.buttons.forEach((b, i) => { if (b && b.pressed) m |= 1 << i; }); p.axes.forEach((a, i) => { if (Math.abs(a || 0) > 0.55) m |= 1 << (20 + i); }); if (m & ~(last[p.index] ?? 0)) mine = p.index; last[p.index] = m; }
+  return all.find(p => p.index === mine) || all[0] || null;
+}
 const seen = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 function modal() {   /* the box whose buttons the controller should drive, or null in a fight */
   for (const q of ['#padbox', '.sheet:not([hidden])', '#end:not([hidden])']) { const m = document.querySelector(q); if (seen(m)) return m; }
@@ -24,7 +30,7 @@ export function goBack(m) { const b = items(m).find(o => /^(Back|Resume|Done|Clo
 function drop() { if (cur) cur.classList.remove('gpf'); for (const o of document.querySelectorAll('.gpf')) o.classList.remove('gpf'); cur = null; }
 function tabs(m, d) { const t = [...m.querySelectorAll('[data-tab]')].filter(seen); if (!t.length) return; const i = t.findIndex(b => b.getAttribute('aria-pressed') === 'true'); t[(i + d + t.length) % t.length].click(); drop(); }
 function poll() {
-  requestAnimationFrame(poll); const p = first(); if (!p) { gp.menu = false; if (cur) drop(); return; }
+  requestAnimationFrame(poll); const p = pad(); if (!p) { gp.menu = false; if (cur) drop(); return; }
   const B = i => (p.buttons[i] && p.buttons[i].pressed ? 1 : 0); let bits = 0; for (let i = 0; i < 16; i++) bits |= B(i) << i; const hit = bits & ~was; was = bits;
   const m = modal(); gp.menu = !!m; if (m) gp.mask = bits; else gp.mask &= bits;   /* buttons held while a menu was up stay ignored in the fight until released */
   if (m !== lastM) { lastM = m; openAt = performance.now(); } const fresh = performance.now() - openAt < 800;   /* a screen that has only just appeared ignores A for half a second, so mashing in a fight cannot choose on it */
