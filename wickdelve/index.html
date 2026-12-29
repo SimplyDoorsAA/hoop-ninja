@@ -75,6 +75,8 @@ import { SKINS } from './skins.js';
 import { makeHerd, stub } from './herd.js';
 import { makeFx } from './fx.js';
 import { makeScuff } from './scuff.js';
+import { makeBits } from './bits.js';
+import { makeLastFall } from './lastfall.js';
 import { makeGemFx } from './fx.js';
 import { GEM_GLOSSARY, gemArt, gemsScreen } from './gems.js';
 import { itemIcon } from './gearlook.js';
@@ -164,11 +166,10 @@ function spell() {
   g.look = (hex, k, t) => { tm.color.setHex(hex); h.material.color.setHex(hex); heart.material.color.setHex(hex).lerp(WHITE, 0.6); g.scale.setScalar(k); g.rotation.z = t * 0.4; h.scale.setScalar(0.62 + (calm ? 0 : 0.07 * Math.sin(t * 1.7))); }; return g;
 }
 const WHITE = new T.Color(0xffffff);
-/* small puffs of dust */
+/* a soft round glow, for sparks and flashes */
 const puffTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.45, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
-const DUST = 28, dust = Array.from({ length: DUST }, () => { const o = new T.Mesh(new T.PlaneGeometry(0.5, 0.5), new T.MeshBasicMaterial({ map: puffTex, color: 0xb9a88c, transparent: true, opacity: 0, depthWrite: false })); o.visible = false; scene.add(o); return { o, t: 0 }; }); let dustAt = 0;
 const scuff = makeScuff(T, scene, calm), land = () => Math.floor((delve.R.floor - 1) / 5);   /* leaves, mud, ash or snow, whatever the hero rolls through */
-function puff(x, z, vx, vz, n) { for (let i = 0; i < n; i++) { const d = dust[dustAt++ % DUST]; d.t = d.life = 0.35 + Math.random() * 0.25; d.o.position.set(x + (Math.random() - 0.5) * 0.4, 0.08, z + (Math.random() - 0.5) * 0.4); d.o.material.color.setHex(scuff.tone(land())); d.vx = vx + (Math.random() - 0.5) * 1.6; d.vz = vz + (Math.random() - 0.5) * 1.6; } }
+function puff(x, z, vx, vz, n) { bits.dust(x, z, vx, vz, n > 4 ? Math.ceil(n * 0.75) : n, scuff.tone(land()), n > 7 ? 1.35 : 1); }
 /* The light follows the hero but doesn't swing with the arm, so shadows stay steady. */
 const lamp = new T.PointLight(0xffcf98, 17, 16, 1.5); lamp.castShadow = false; lamp.shadow.mapSize.set(768, 768); lamp.shadow.bias = -0.004; lamp.shadow.normalBias = 0.05; lamp.shadow.radius = 5; lamp.shadow.camera.near = 0.25; lamp.shadow.camera.far = 15; scene.add(lamp);
 
@@ -314,8 +315,9 @@ function popShow(x, y, z, text, col, big) { const q = pops[popAt++ % pops.length
 /* hit sparks: one cloud of points, so any number costs one draw */
 const SPK = 180, spk = { p: new Float32Array(SPK * 3).fill(-50), c: new Float32Array(SPK * 3), v: Array.from({ length: SPK }, () => [0, 0, 0, 0, 1, 1, 1]), at: 0 };
 { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(spk.p, 3)); g.setAttribute('color', new T.BufferAttribute(spk.c, 3)); spk.o = new T.Points(g, new T.PointsMaterial({ size: 0.13, map: puffTex, vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); spk.o.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vNear;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvNear = smoothstep(0.8, 2.2, -mvPosition.z); gl_PointSize *= mix(0.3, 1.0, vNear);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vNear;').replace('#include <opaque_fragment>', 'diffuseColor.a *= vNear;\n#include <opaque_fragment>'); }; spk.o.frustumCulled = false; scene.add(spk.o); }
-function spark(x, y, z, dx, dz, n, col) { const c = new T.Color(col); for (let i = 0; i < n; i++) { const k = spk.at++ % SPK, v = spk.v[k]; spk.p.set([x, y, z], k * 3); v[0] = dx * 3 + (Math.random() - 0.5) * 6; v[1] = 1 + Math.random() * 4; v[2] = dz * 3 + (Math.random() - 0.5) * 6; v[3] = 0.25 + Math.random() * 0.3; v[4] = c.r * 1.6; v[5] = c.g * 1.6; v[6] = c.b * 1.6; } }
-const trailC = new T.Color(); const fx = makeFx(T, scene, puffTex); fx.calm = calm; const gore = makeGore(T, scene); gore.on = true; gore.calm = calm; gore.open = (x, z) => !blocked(x, z, 0.05); { const fc = fx.clear; fx.clear = () => { fc(); gore.clear(); }; }
+const bits = makeBits(scene, maps.drift.noise); bits.calm = calm; bits.gust = (x, z, k, far, go) => maps.drift.gust(x, z, k, far, go); bits.earth = () => scuff.earth(land()); const lastFall = makeLastFall({ mobs, bits, fx: { get calm() { return calm || fx.calm; } }, tone: () => scuff.tone(land()) });
+function spark(x, y, z, dx, dz, n, col) { bits.sparks(x, y, z, dx, dz, n, col); }
+const trailC = new T.Color(); const fx = makeFx(T, scene, puffTex); fx.calm = calm; const gore = makeGore(T, scene); gore.on = true; gore.calm = calm; gore.open = (x, z) => !blocked(x, z, 0.05); { const fc = fx.clear; fx.clear = () => { fc(); gore.clear(); bits.clear(); lastFall.clear(); }; }
 let gem = null, heights = null; fx.gems = makeGemFx(T, scene, puffTex); { const fc = fx.clear; fx.clear = () => { fc(); if (gem) gem.clear(); }; }   /* gems.js, gemfight.js: what the special move does */
 let warm = null;   /* warm.js: readies everything before it is needed */
 const world = {
@@ -362,8 +364,9 @@ const world = {
   shield(from) { let best = null, bd = 7; for (const o of mobs) if (o !== from && o.alive && !o.boss && o.kind !== 'chant' && !o.shield && o.state !== 'rise') { const d = Math.hypot(o.x - from.x, o.z - from.z); if (d < bd) { bd = d; best = o; } } if (best) best.shield = 1; return !!best; },
   growl(m) { if (Math.hypot(m.x - P.x, m.z - P.z) < 16) sfx('growl', 0, m); },   /* you hear an attack coming before it lands */
   toll(m) { if (Math.hypot(m.x - P.x, m.z - P.z) < (m.boss ? 40 : 16)) sfx(m.boss ? 'knell' : 'toll', 0, m); },
-  snd: sfx, thud(x, z) { sfx('slam', 0, { x, z }); shake = 0.3; puff(x, z, 0, 0, 9); },   /* something heavy lands: the ground shakes and dust rises, nothing glows */
-  slam(x, z) { sfx('slam', 0, { x, z }); shake = 0.34; puff(x, z, 0, 0, 9); spark(x, 0.8, z, 0, 0, 16, 0xffd9a0); fx.ring(x, z, 2.6, 0xffd9a0, 0.4); fx.ring(x, z, 1.5, 0xff9a5a, 0.3); fx.flash(x, 0.5, z, 0xffc890, 2.6); fx.scorch(x, z, 1); fx.kick(x, 1.2, z, 0xffb070, 18); },
+  snd: sfx, thud(x, z) { sfx('slam', 0, { x, z }); shake = 0.3; puff(x, z, 0, 0, 9); bits.roll(x, z, 0.5, 3.2, 9, scuff.tone(land()), 1.1); bits.chips(x, 0.1, z, 0, 0, 7, scuff.earth(land()), 1.1, 1.1); },   /* something heavy lands: the ground shakes and dust rises, nothing glows */
+  struck(m, nx, nz, kb, front, dead) { bits.struck(m, nx, nz, kb, front, dead); },   /* what a blow knocks off it: bits.js */
+  slam(x, z) { sfx('slam', 0, { x, z }); shake = 0.34; puff(x, z, 0, 0, 9); bits.chips(x, 0.1, z, 0, 0, 8, scuff.earth(land()), 1.1, 1.2); spark(x, 0.8, z, 0, 0, 16, 0xffd9a0); fx.ring(x, z, 2.6, 0xffd9a0, 0.4); fx.ring(x, z, 1.5, 0xff9a5a, 0.3); fx.flash(x, 0.5, z, 0xffc890, 2.6); fx.scorch(x, z, 1); fx.kick(x, 1.2, z, 0xffb070, 18); },
   onScreen(m, y = 0.8, edge = 1) { const v = Va.set(m.x, y, m.z).project(cam); return Math.abs(v.x) < edge && Math.abs(v.y) < edge && v.z < 1; },
   /* no attack starts from off the screen, unless you have kept your back to it for a while: a guardian waits 2.5 seconds, anything else 5. You hear it coming all the same */
   dared(m) { return (m.unseen || 0) > (m.boss ? 2.5 : 5); },
@@ -422,7 +425,7 @@ function fight(dt) {
       if (!m.alive || m.state === 'rise' || m.cut === P.cut || !heights.level(m)) continue; const d2 = Math.hypot(m.x - cx, m.z - cz), dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz) || 1; if (d2 > reach + m.r || (!spin && Math.abs(turnTo(Math.atan2(dx, dz), P.face)) > 1.15)) continue;
       m.cut = P.cut; delve.R.src = spin && !ax && gem.plain() ? 'special' : 'attack'; const r = m.hit(WPN[P.weapon].dmg[P.hit] * (P.sup ? 2 : 1) * (m.boss && P.weapon !== 'bow' ? GRIT.big : 1), P.x, P.z, P.weapon === 'bow' ? 5.5 : spin ? (ax ? 5 : 4.5) : ax ? 2.2 : 2.6), hx = m.x - dx / d * 0.6, hz = m.z - dz / d * 0.6; hold = Math.max(hold, r.dead ? 0.16 : spin ? 0.125 : 0.09); knock(dx, dz, r.front ? -0.5 : r.dead ? 1.1 : spin ? 0.95 : 0.5); if (!calm) shake = Math.max(shake, r.dead ? 0.24 : spin ? 0.2 : 0.12);   /* every blow lands with weight */
       if (P.weapon !== 'bow' && !r.front && P.grit !== P.cut) { P.grit = P.cut; const top = delve.maxLife(); if (P.hp < top) P.hp = Math.min(top, P.hp + Math.max(1, Math.round(top * GRIT.mend))); }
-      pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(hx, 0.75, hz, -dx / d * (r.front ? 1 : -0.6), -dz / d * (r.front ? 1 : -0.6), r.front ? 8 : 14, r.front ? 0xbfd0ff : 0xffb050); fx.flash(hx, 0.9, hz, r.front ? 0xbfd0ff : 0xffc878, r.dead ? 2 : spin ? 1.6 : 1.1); if (P.sup) fx.ring(m.x, m.z, 1.6, 0xffe08a, 0.3);
+      pop(m.x, 1.5, m.z, r.front ? (r.dmg ? `Shell! ${r.dmg}` : '') : String(r.dmg), r.front ? '#b9cbf2' : '#ffe08a', !r.front); spark(hx, 0.75, hz, -dx / d * (r.front ? 1 : -0.6), -dz / d * (r.front ? 1 : -0.6), r.front ? 8 : 5, r.front ? 0xbfd0ff : 0xffb050); fx.flash(hx, 0.9, hz, r.front ? 0xbfd0ff : 0xffc878, r.dead ? 2 : spin ? 1.6 : 1.1); if (P.sup) fx.ring(m.x, m.z, 1.6, 0xffe08a, 0.3);
     }
   }
   flight(dt); fly(dt);
@@ -623,7 +626,7 @@ function pose(dt) {
   slashRibL.step((ax && arc && P.hit > 0) || (bow && q > 0.27 && q < 0.58), Va, Vb, dt); castLight();
   if (K.fly.visible) K.fly.updateMatrixWorld(true); K.fly.low.getWorldPosition(Va); K.fly.tip.getWorldPosition(Vb); flyRib.step(K.fly.visible && !calm, Va, Vb, dt);
   scuff.step(dt);
-  for (const d of dust) { d.t -= dt; d.o.visible = d.t > 0; if (d.t > 0) { const a = 1 - d.t / d.life; d.o.position.x += d.vx * dt; d.o.position.z += d.vz * dt; d.o.position.y += dt * 0.5; d.o.scale.setScalar(0.6 + a * 1.8); d.o.material.opacity = 0.32 * (1 - a); d.o.quaternion.copy(cam.quaternion); } }
+  bits.calm = calm || fx.calm; bits.step(hold > 0 ? dt * 0.3 : dt); lastFall.step(dt); renderer.toneMappingExposure = 1.38 * lastFall.light;
   for (const m of mobs) { if (m.on && !m.alive && m.D && m.D.still > 3) { m.root.visible = true; continue; }   /* a body at rest costs nothing more than being drawn */ if (!(m.on && !m.alive && !m.D && FALL[m.kind])) m.pose(hold > 0 ? 0 : dt, cam);   /* a body begins to fall from exactly where the last blow found it */ if (m.D || (m.on && !m.alive)) dying(m, hold > 0 ? 0 : dt); if (m.jolt > 0) { m.jolt -= dt; if (m.on && m.alive && m.root) m.root.position.x += Math.sin(m.jolt * 130) * 0.3 * Math.max(0, m.jolt); }   /* a struck foe shivers with the blow */ if (m.stag > 0 && m.alive && m.root) { if (m.open && P.t - (m.openT || 0) > 0.4) { m.openT = P.t; fx.ring(m.x, m.z, m.r + 0.7, 0xff6a3a, 0.4); } const w = Math.sin(P.t * 9) * 0.06; m.root.rotation.x = -0.2 + w; m.root.rotation.z = Math.cos(P.t * 7) * 0.09; } } world.EL.pose(hold > 0 ? 0 : dt, K, cam); { let n = 0; for (const o of mobs) if (o.on && o.alive && o.shield > 0 && n < bubbles.length) { const b = bubbles[n++]; b.visible = true; b.position.set(o.x, 0.75, o.z); b.scale.setScalar(o.r * 2.1 + 0.25); } for (; n < bubbles.length; n++) bubbles[n].visible = false; }
   for (let i = 0; i < SPK; i++) { const v = spk.v[i], k = i * 3; if (v[3] <= 0) continue; v[3] -= dt; if (v[3] <= 0) { spk.p[k + 1] = -50; continue; } v[1] -= 13 * dt; for (let c = 0; c < 3; c++) { spk.p[k + c] += v[c] * dt; spk.c[k + c] = v[4 + c] * Math.min(1, v[3] * 5); } if (spk.p[k + 1] < 0.04) { spk.p[k + 1] = 0.04; v[1] *= -0.4; } }
   spk.o.geometry.attributes.position.needsUpdate = spk.o.geometry.attributes.color.needsUpdate = true;
