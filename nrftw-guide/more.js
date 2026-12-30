@@ -13,7 +13,7 @@
   function row(id, html, d, tag) { return '<li id="s-' + id + '"><label><input type="checkbox" data-step="' + id + '"' + (S.done[id] ? ' checked' : '') + '><span class="t">' + (tag ? '<b class="tagk">' + tag + '</b> ' : '') + html + '</span></label>' + (d ? W.arrow({ d: d, far: 0 }) : '') + W.flag(id) + '</li>'; }
   function flat(o) { return [].concat.apply([], o); }
   var STORY = flat(D.path.map(function (c) { return c.steps; })), SIDES = Object.keys(H.side).filter(function (k) { return H.side[k].sure > 0; }), FINDS = flat(Object.keys(H.areas).map(function (k) { return H.areas[k]; })), SYS = flat(H.systems.map(function (s) { return s[2]; }));
-  function sums() { return [['The story and its extras', got(STORY), 'path'], ['Side quests', got(flat(SIDES.map(function (k) { return H.side[k].steps; }))), 'quests'], ['Things written down area by area', got(FINDS), 'full'], ['Lists to finish', got(SYS), 'full'], ['Treasure on the map', W.treasure(), 'places']]; }
+  function sums() { return [['The story and its extras', got(STORY), 'road'], ['Side quests', got(flat(SIDES.map(function (k) { return H.side[k].steps; }))), 'quests'], ['Things written down area by area', got(FINDS), 'full'], ['Lists to finish', got(SYS), 'full'], ['Treasure on the map', W.treasure(), 'places']]; }
   W.sideSteps = function (q) { var s = H.side['q-' + q.id] || H.side[q.id]; return s ? [got(s.steps), '<h3>Step by step</h3><ol class="steps">' + s.steps.map(function (x) { return row(x[0], md(x[1])); }).join('') + '</ol>'] : null; };
   function ring(n, big) { var p = pct(n); return '<span class="ring' + (big ? ' big' : '') + '" role="img" aria-label="' + p + ' percent done" style="--p:' + p + '"><b>' + p + '<i>%</i></b></span>'; }
   function areaCount(id) { return add(got(H.areas[id]), W.treasure(id)); }
@@ -21,7 +21,7 @@
   PAGES.full = function (id) {
     if (Object.prototype.hasOwnProperty.call(H.areas, id)) return area(id);
     var s = sums(), all = add.apply(null, s.map(function (x) { return x[1]; }));
-    return W.hero('view-rookery', 'The 100% walkthrough', 'Everything we found to do on the island, area by area', { up: ['path', 'Guide'], tall: 1, more: '<div class="all">' + ring(all, 1) + '<p>' + all[0].toLocaleString('en-US') + ' of ' + all[1].toLocaleString('en-US') + ' things done</p></div>' }) +
+    return W.hero('view-rookery', 'The 100% walkthrough', 'Everything we found to do on the island, area by area', { up: ['road', 'Story'], tall: 1, more: '<div class="all">' + ring(all, 1) + '<p>' + all[0].toLocaleString('en-US') + ' of ' + all[1].toLocaleString('en-US') + ' things done</p></div>' }) +
       '<div class="page"><ul class="sums">' + s.map(function (x) { return '<li><b>' + x[0] + '</b><span>' + x[1][0] + ' of ' + x[1][1] + '</span>' + W.meter(x[1][0], x[1][1], x[0] + ': ' + x[1][0] + ' of ' + x[1][1]) + '</li>'; }).join('') + '</ul>' +
       '<h2>Sweep each area</h2><p class="lead">Follow the story first, then come back and clear each area before you move on.</p><div class="chaps">' + Object.keys(H.areas).map(function (k) { var n = areaCount(k); return '<a class="chap" href="#full/' + k + '"><img src="art/place-' + k + '.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>' + esc(P(k).name) + '</b><span>' + n[0] + ' of ' + n[1] + ' found</span></span>' + ring(n) + '</a>'; }).join('') + '</div>' +
       W.box('warnbox', 'Easy to miss', W.list(H.missable.map(function (m) { return m[0]; }))) +

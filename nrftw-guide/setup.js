@@ -86,6 +86,8 @@
   W.peek = function () { var h = E.me(), n = h && E.nextPoints(h); return h ? '<div class="peek"><h2>' + esc(E.title(h)) + ', level ' + h.level + '</h2><p>' + (n.now ? 'To place: ' + E.words(n.now) + '.' : n.next ? 'Next level: ' + E.words(n.next) + '.' : 'Every point is placed.') + '</p>' + two(h, 1) + '</div>'
     : '<div class="peek"><h2>Make your character</h2><p>Pick a class and answer five short questions. Then these two screens show you, not an example.</p>' + two(example()) + '<a class="btn main" href="#me/pick">Pick a class</a></div>'; };
 
+  W.welcome = function () { return W.hero('view-camp', 'Where to go, what to wear', 'Tell the guide who you play and how far you are. It shows your next step, your gear and your points.', { tall: 0, more: '<div class="row" id="welcome"><a class="btn main" href="#me/pick">Make your character</a><a class="btn" href="#road">Only show me the story</a></div>' }) + '<div class="page"><h2 class="pk1">What you get</h2>' + two(example()) + '</div>'; };
+
   W.setup = function (h, fresh, at, x) { start(h, fresh); if (x) { T.old = x.old; T.a = x.a; T.add = x.add; keep(); } W.go('me/setup-' + (at || 'lv')); };
   W.setupLink = function () { return '<p class="supd"><a class="btn" href="#me/setup-lv">Update where I am</a></p>'; };
   var page = W.PAGES.me; W.PAGES.me = function (id) { var m = /^setup-?(\w*)$/.exec(id || ''), h = E.me(); if (!m) return page(id); if (!h) return W.pickPage(h); sync(h); return m[1] === 'done' ? done(h) : ask(h, Q[m[1]] ? m[1] : 'lv'); };

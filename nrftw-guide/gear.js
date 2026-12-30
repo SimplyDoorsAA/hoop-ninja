@@ -59,7 +59,7 @@
   /* ---- bosses ---- */
   function poster(b) { var d = W.S.done['boss-' + b.id]; return '<a class="poster' + (d ? ' done' : '') + '" href="#bosses/' + b.id + '"><img src="art/boss-' + b.id + '.jpg" alt="" loading="lazy" width="1200" height="675"><span class="tx"><b>' + esc(b.name) + '</b><span>' + (d ? 'Beaten' : esc(b.where)) + '</span></span></a>'; }
   W.bossPage = function (id) {
-    var b = id && W.by(D.bosses, id); if (!b) return '<div class="page"><h1>Bosses</h1><p class="lead">In the order you meet them. Each has a fight plan and a practice round.</p><div class="bosses">' + D.bosses.map(poster).join('') + '</div></div>';
+    var b = id && W.by(D.bosses, id); if (!b) return '<div class="page">' + W.sub3('bosses') + '<h1>Bosses</h1><p class="lead">In the order you meet them. Each has a fight plan and a practice round.</p><div class="bosses">' + D.bosses.map(poster).join('') + '</div></div>';
     var k = 'boss-' + b.id, l = B.loadouts[b.id], mine = W.by(B.builds, W.S.build), best = W.S.drill[b.id];
     return W.hero('boss-' + b.id, b.name, b.where, { up: ['bosses', 'Bosses'], tall: 1, w: 'width="1200" height="675"', more: '<label class="tick"><input type="checkbox" data-step="' + k + '"' + (W.S.done[k] ? ' checked' : '') + '> I beat this boss</label>' }) + '<div class="page">' + W.dl([['When', b.when], ['Weak to', b.weak], ['Drops', b.drops]]) +
       '<section class="plan"><h2>Before you go in</h2><ul class="bring">' + l.bring.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' + W.dl([['Wear', l.wear], ['Stand', l.range], ['Avoid', l.avoid], ['Your build', mine ? mine.name + ': ' + mine.stages[stage()].weapon : '']]) + W.sure(l.sure) + '</section>' + W.bossSet(b.id) +
