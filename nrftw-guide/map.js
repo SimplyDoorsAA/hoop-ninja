@@ -1,7 +1,7 @@
 /* Wicked Guide maps: the painted island (zoom, layers, how to get there) and a route map for each walk. */
 (function () {
   'use strict';
-  var W = window.WG, A = window.NRFTW_ATLAS, R = window.NRFTW_ROUTES, D = W.D, esc = W.esc;
+  var W = window.WG, A = window.NRFTW_ATLAS, M = window.NRFTW_MARKS, R = window.NRFTW_ROUTES, D = W.D, esc = W.esc;
   var DEG = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 }, FULL = { N: 'North', NE: 'North-east', E: 'East', SE: 'South-east', S: 'South', SW: 'South-west', W: 'West', NW: 'North-west', up: 'Climb', down: 'Go down' };
   W.arrow = function (s, big) { // the little direction badge
     if (!s.d) return big ? '' : '<span class="dir none"></span>';
@@ -61,8 +61,29 @@
   W.routes = function () { [].forEach.call(document.querySelectorAll('[data-route]'), draw); };
   document.addEventListener('click', function (e) { var g = e.target.closest('[data-stop]'), t = g && W.$('s-' + g.getAttribute('data-stop')); if (!t) return; t.scrollIntoView({ block: 'center' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); });
 
-  /* ---- the island ---- */
-  var on = { w: true, l: true, e: true, fog: false, road: true }, st = null, from = '', to = '', pick = '', byHand = false;
+  /* ---- the island ----
+     The painting is one 1024 picture, with 8 x 8 sharper tiles laid over it when you zoom in. About 2,000 small marks (marks.js) are drawn on one canvas.
+     Place names, bosses, Whispers, landmarks and ways in are real buttons in #pins. Found marks are saved in S.found as {id: 1}. */
+  var MARKS = M.marks.map(function (m) { var w = M.words[m[1]]; return { id: m[0], k: M.kinds[w[0]], t: w[1], x: m[2], y: m[3], h: m[4], p: M.areas[m[5]] }; }), BYID = Object.create(null), KIND = {};
+  A.marks.forEach(function (m) { if (m[2] === 'w') BYID[m[0]] = { id: m[0], k: 'w', t: m[1] + ' Whisper', name: m[1], x: m[4], y: m[5], h: M.whispers[m[0]], p: m[3], own: 1 }; });
+  MARKS.forEach(function (m) { if (m.k === 'whisper') { m.k = 'w'; m.t = 'A Whisper with no name in our list'; } BYID[m.id] = m; });
+  var G = { t: '#f5c95f', w: '#ffb27a', r: '#9ccbea', g: '#a5d58c', f: '#83d3d6', n: '#f0e6cf', b: '#ff8573' };
+  /* kind: [name in the filter list, colour, drawing, filled?] */
+  var K = {
+    w: ['Whispers', G.w, 'M12 2.500c4.500 5 6 7.500 6 11a6 6 0 0 1-12 0c0-2.200 1.200-3.600 2.400-4.700.4 1.500 1 2.200 1.800 2.200 1.300-1.700 1.800-4.500 1.800-8.500z', 1], fire: ['Campfires', G.w, 'M4 21l16-5M4 16l16 5M12 2.500c3.500 4 4.500 5.500 4.500 8a4.500 4.500 0 0 1-9 0c0-2.500 2-4 4.500-8z'], l: ['Landmarks', G.n, 'M6 21V4M6 4h12l-3 4.500 3 4.500H6'], e: ['Ways in', G.r, 'M5 21V11a7 7 0 0 1 14 0v10M9.500 21v-9.500a2.500 2.500 0 0 1 5 0V21M3 21h18'], b: ['Bosses', G.b, 'M5 11a7 7 0 0 1 14 0c0 3-1 4-2 5v4H7v-4c-1-1-2-2-2-5zM9 12h.01M15 12h.01'],
+    big: ['Large and special chests', G.t, 'M3 11c0-5 3-7 9-7s9 2 9 7v9H3zM3 11h18M10 9h4v5h-4z'], chest: ['Medium and small chests', G.t, 'M4.500 8h15v11h-15zM4.500 12h15M10.500 11h3v3.500h-3z'], shiny: ['Shinies', G.t, 'M12 2l2.800 7.200L22 12l-7.200 2.800L12 22l-2.800-7.200L2 12l7.200-2.800z', 1], key: ['Keys and tools', G.t, 'M8 7.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 11.500h9.500v4M17.500 11.500v3'], dig: ['Digging spots', G.t, 'M14 10l5-5M16.500 2.500l5 5M14 10l-1.500 0-7 4c-3 3-2 7-1.500 7s4 1 7-2l3-7.500z'],
+    lift: ['Ladders, levers and lifts', G.r, 'M8 2.500v19M16 2.500v19M8 6.500h8M8 11h8M8 15.500h8M8 20h8'], door: ['Doors and walls to open', G.r, 'M6 21V3.500h12V21M3.500 21h17M14.500 12h.01'], note: ['Things to read', G.n, 'M6 2.500h8.500L19 7v14.500H6zM9.500 11h6M9.500 14.500h6M9.500 18h4'], elite: ['Elite enemies', G.b, 'M4 3.500l12.500 12.500M20 3.500L7.500 16M4 16l4 4M20 16l-4 4M6 18l-3 3M18 18l3 3'],
+    copper: ['Copper ore', '#ee9a68', 'M3 18.500l3.500-9L13 5l6.500 5L22 18.500zM6.500 9.500l5 4L19.500 10M11.500 13.500l-1 5'], iron: ['Iron ore', '#c3c9cf', 'M3 18.500l3.500-9L13 5l6.500 5L22 18.500zM6.500 9.500l5 4L19.500 10M11.500 13.500l-1 5'], silver: ['Silver ore', '#eef6ff', 'M12 2.500l7 7-7 12-7-12zM5 9.500h14M12 2.500l-2.500 7 2.500 12 2.500-12z'], wood: ['Trees to cut', G.g, 'M12 2.500l5.500 7.500H15l4.500 7h-15L9 10H6.500zM12 17v4.500'],
+    bass: ['Bass', G.f, 'M2.500 12c4-6.500 11-6.500 15 0-4 6.500-11 6.500-15 0zM17.500 12l4-4v8zM7 11h.01'], trout: ['Trout', '#8fb8f0', 'M2.500 12c4-6.500 11-6.500 15 0-4 6.500-11 6.500-15 0zM17.500 12l4-4v8zM7 11h.01M11 9.500v5'], carp: ['Carp', '#f0b98a', 'M2.500 12c4-6.500 11-6.500 15 0-4 6.500-11 6.500-15 0zM17.500 12l4-4v8zM7 11h.01M10.500 9v6M13.500 10v4'],
+    herb: ['Herbs', G.g, 'M4.500 20.500C4 10 10 4 20.500 3.500 20.500 14 15 20 7 18.500M4.500 20.500c2-6 6-9.500 10.500-11.500'], mush: ['Mushrooms', '#e0a98a', 'M3 12.500a9 8.500 0 0 1 18 0zM9.500 12.500V18a2.500 2.500 0 0 0 5 0v-5.500'], food: ['Food', '#f09a8a', 'M12 8c-4-3-8.500 0-7.500 5.500 1 5 4.500 8 7.500 6 3 2 6.500-1 7.500-6 1-5.500-3.500-8.500-7.500-5.500zM12 8c0-3 1-4.500 3.500-5']
+  };
+  var GROUPS = [['Treasure', ['big', 'chest', 'shiny', 'key', 'dig']], ['Getting around', ['w', 'fire', 'lift', 'door', 'e', 'l']], ['Gathering', ['copper', 'iron', 'silver', 'wood', 'bass', 'trout', 'carp', 'herb', 'mush', 'food']], ['Other', ['b', 'note', 'elite']]], TREASURE = GROUPS[0][1];
+  var PRE = { Essentials: ['w', 'b', 'l', 'e', 'fire', 'big', 'key'], Treasure: ['w', 'b'].concat(TREASURE), Gathering: ['w', 'fire'].concat(GROUPS[2][1]), 'All off': [] };
+  var on = {}, st = null, from = '', to = '', pick = '', byHand = false, drawer = false, full = false; PRE.Essentials.forEach(function (k) { on[k] = true; });
+  MARKS.forEach(function (m) { (KIND[m.k] = KIND[m.k] || []).push(m); }); A.marks.forEach(function (m) { if (m[2] !== 'w') return; (KIND.w = KIND.w || []).push(BYID[m[0]]); });
+  function F() { var s = W.S; if (!s.found || typeof s.found !== 'object' || Array.isArray(s.found)) s.found = {}; return s.found; }
+  function calm() { return matchMedia('(prefers-reduced-motion:reduce)').matches; }
+  function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (K[k][3] ? ' class="fl"' : '') + ' style="color:' + K[k][1] + '"><path d="' + K[k][2] + '"/></svg>'; }
   function name(id) { return W.by(D.places, id).name; }
   function reached(p) { return D.path.some(function (c) { return R[c.id].legs.some(function (l) { return l.place === p && l.stops.some(function (s) { return W.S.done[s.id]; }); }); }) || p === 'shallows'; }
   function now() { var n = W.nextStep(), s = n && W.stop(n[1][0]); return s ? s.leg.place : 'sacrament'; }
@@ -70,84 +91,229 @@
     var Q = [[a, []]], seen = {}; seen[a] = 1; while (Q.length) { var c = Q.shift(); if (c[0] === b) return c[1]; A.roads.forEach(function (r) { [0, 1].forEach(function (k) { if (r[k] === c[0] && !seen[r[1 - k]]) { seen[r[1 - k]] = 1; Q.push([r[1 - k], c[1].concat([{ to: r[1 - k], say: r[3 + k], pts: k ? r[2].slice().reverse() : r[2], sure: r[5] }])]); } }); }); } return [];
   }
   function bearing(p) { var a = p[0], b = p[p.length - 1], g = (Math.atan2(b[0] - a[0], a[1] - b[1]) * 180 / Math.PI + 360) % 360; return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(g / 45) % 8]; }
+  function gap(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function closest(a, list) { var best = null, d = 1e9; list.forEach(function (m) { var g = gap(a, m); if (m !== a && g < d) { d = g; best = m; } }); return best; }
+  function rough(d) { d *= .88; return d < 8 ? 'a few steps' : 'about ' + (d < 100 ? Math.round(d / 10) * 10 : Math.round(d / 50) * 50) + ' metres'; }   /* one map unit is about .88 of a metre in the game's files */
+  function level(d) { var a = Math.abs(d), s = d > 0 ? ' above' : ' below'; return a < 3 ? 'about level with' : (a < 9 ? 'a little' : a < 25 ? 'well' : 'far') + s; }
+  var WHISP = KIND.w.filter(function (w) { return w.name; });
+  function whereIs(m) { var w = closest(m, WHISP); return { w: w, say: gap(m, w) < 6 ? 'It is right by the ' + w.name + ' Whisper and ' + level(m.h - w.h) + ' it.' : 'The nearest Whisper is ' + w.name + '. From there it is ' + rough(gap(m, w)) + ' to the ' + FULL[bearing([[w.x, w.y], [m.x, m.y]])].toLowerCase() + ', and ' + level(m.h - w.h) + ' it.' }; }
+  function tally(list) { var f = F(); return [list.reduce(function (n, m) { return n + (f[m.id] ? 1 : 0); }, 0), list.length]; }
+
   W.atlasPage = function () {
     var sub = W.sub(), m = /^to-(.+)/.exec(sub); if (m && W.by(D.places, m[1])) { to = m[1]; from = now() === to ? 'sacrament' : now(); if (from === to) from = 'glades'; } else if (!byHand || !from) from = now(); if (from === to) to = '';
     var opt = function (v, none) { return (none ? '<option value="">Pick a place</option>' : '') + D.places.map(function (p) { return '<option value="' + p.id + '"' + (p.id === v ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join(''); };
-    return '<div class="page wide"><h1>Isola Sacra</h1><p class="lead">Drag to move, pinch or use the buttons to zoom. Tap a place to see what is there.</p>' +
-      '<div class="deck"><div class="atlas" id="atlas" tabindex="0" role="group" aria-label="Map of the island. Arrow keys move it, plus and minus zoom."><div class="land" id="land"><img src="art/atlas.jpg" alt="Painted map of the island: beach and keep in the south-west, woods in the middle west, the walled city in the centre, forest to the north, snowy mountains to the north-east and farmland to the south." width="1600" height="1600" draggable="false"><svg viewBox="0 0 1000 1000" aria-hidden="true" id="over"></svg></div><div id="pins"></div>' +
-      '<div class="zoom"><button type="button" data-z="1.6" aria-label="Zoom in">+</button><button type="button" data-z=".625" aria-label="Zoom out">−</button><button type="button" data-z="0" aria-label="Show the whole island"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div><div class="side"><div id="pick" role="status"></div>' +
-      '<div class="chips" role="group" aria-label="Show on the map">' + [['w', 'Whispers'], ['l', 'Landmarks'], ['e', 'Ways in'], ['fog', 'Fog of war']].map(function (c) { return '<button type="button" data-layer="' + c[0] + '" aria-pressed="' + on[c[0]] + '">' + c[1] + '</button>'; }).join('') + '</div><p class="small">With fog on, the island clears as you tick steps.</p>' +
-      '<section class="ways" id="ways"><h2>How do I get there?</h2><div class="ft"><label>From<select id="wfrom">' + opt(from) + '</select></label><label>To<select id="wto">' + opt(to, 1) + '</select></label></div><div id="wout" role="status"></div></section></div></div>' +
-      '<h2>Every place</h2><div class="tiles">' + D.places.map(function (p) { return '<a class="tile" href="#places/' + p.id + '"><img src="art/place-' + p.id + '.jpg" alt="" loading="lazy" width="1280" height="640"><b>' + esc(p.name) + '</b><span>' + esc(p.under) + '</span></a>'; }).join('') + '</div><p class="covers">The painting is ours and not to scale. The positions come from a community map made from the game’s files.</p></div>';
+    return '<div class="page wide"><h1>Isola Sacra</h1><p class="lead">Drag to move, pinch or use the buttons to zoom. Tap anything to see what it is, then mark it as found.</p>' +
+      '<div class="deck"><div class="stage" id="stage"><div class="atlas" id="atlas" tabindex="0" role="group" aria-label="Map of the island. Arrow keys move it, plus and minus zoom. Every mark is also in the lists under the map."><div class="land" id="land"><img src="art/atlas.jpg" alt="Painted map of the island: beach and keep in the south-west, woods in the middle west, the walled city in the centre, autumn forest to the north, snowy mountains to the north-east and farmland to the south." width="1024" height="1024" draggable="false"><div id="sharp" aria-hidden="true"></div><svg viewBox="0 0 1000 1000" aria-hidden="true" id="over"></svg></div><canvas id="dots" aria-hidden="true"></canvas><div id="pins"></div>' +
+      '<div class="zoom"><button type="button" data-z="1.8" aria-label="Zoom in">+</button><button type="button" data-z=".555" aria-label="Zoom out">−</button><button type="button" data-z="0" aria-label="Show the whole island"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 9.500V20h12V9.500"/></svg></button></div></div>' +
+      '<div class="mtop"><button type="button" class="mbtn" id="filtb" data-map="filter" aria-expanded="' + drawer + '" aria-controls="filt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter</button><button type="button" class="mbtn sq" data-map="full" id="fullb" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>' +
+      '<div class="filt" id="filt" role="region" aria-label="What to show on the map"' + (drawer ? '' : ' hidden') + '></div><div id="pick"></div></div>' +
+      '<div class="side"><section class="ways" id="ways"><h2>How do I get there?</h2><div class="ft"><label>From<select id="wfrom">' + opt(from) + '</select></label><label>To<select id="wto">' + opt(to, 1) + '</select></label></div><div id="wout" role="status"></div></section><section class="prog"><h2>Treasure found</h2><div id="prog"></div></section></div></div>' +
+      '<section class="lists"><h2>Everything as a list</h2><p>The same marks in words, area by area. Tick what you have found.</p>' + M.areas.map(function (p) { return '<details data-area="' + p + '" id="l-' + p + '"><summary>' + esc(name(p)) + '<span></span></summary><div></div></details>'; }).join('') + '<details data-area="under" id="l-under"><summary>Under the ground<span></span></summary><div></div></details></section>' +
+      '<h2>Every place</h2><div class="tiles">' + D.places.map(function (p) { return '<a class="tile" href="#places/' + p.id + '"><img src="art/place-' + p.id + '.jpg" alt="" loading="lazy" width="1280" height="640"><b>' + esc(p.name) + '</b><span>' + esc(p.under) + '</span></a>'; }).join('') + '</div>' +
+      '<p class="covers">The painting is ours. The hills and the marks follow positions read from the game’s files in early 2026, collected by the open map <a href="https://github.com/seroperson/nrftw-interactive-map" rel="noopener">seroperson/nrftw-interactive-map</a> under the GPL-2.0 licence. A few marks may not appear in your game, or may have moved. The Black Trench and the Crucible lie under the island, so their chests are not shown.</p></div>';
   };
+  function filters() {
+    var h = '<div class="fhead"><b>Show on the map</b><button type="button" class="mbtn sq" data-map="filter" aria-label="Close the filter list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div class="pre">' + Object.keys(PRE).map(function (n) { var a = PRE[n]; return '<button type="button" data-pre="' + n + '" aria-pressed="' + (Object.keys(K).every(function (k) { return !!on[k] === (a.indexOf(k) >= 0); })) + '">' + n + '</button>'; }).join('') + '</div>';
+    GROUPS.forEach(function (g) {
+      h += '<h3>' + g[0] + '</h3><div class="kinds">' + g[1].map(function (k) {
+        var l = KIND[k], n = l ? tally(l) : k === 'b' ? [Object.keys(A.bosses).filter(function (b) { return W.S.done['boss-' + b]; }).length, Object.keys(A.bosses).length] : [0, A.marks.filter(function (m) { return m[2] === k; }).length];
+        return '<button type="button" data-layer="' + k + '" aria-pressed="' + !!on[k] + '">' + svg(k) + '<span>' + K[k][0] + '</span><em>' + (n[0] ? n[0] + ' of ' : '') + n[1] + '</em></button>'; }).join('') + '</div>';
+    });
+    h += '<h3>Options</h3><div class="kinds"><button type="button" data-layer="hide" aria-pressed="' + !!on.hide + '"><span>Hide what I found</span></button><button type="button" data-layer="fog" aria-pressed="' + !!on.fog + '"><span>Fog of war. It clears as you tick steps</span></button></div>';
+    var f = W.$('filt'); if (f) { var y = f.scrollTop, a = document.activeElement, q = a && f.contains(a) && ['data-layer', 'data-pre'].filter(function (n) { return a.hasAttribute(n); })[0], v = q && a.getAttribute(q); f.innerHTML = h; f.scrollTop = y; if (q) f.querySelector('[' + q + '="' + v + '"]').focus({ preventScroll: true }); }
+  }
+  function progress() {
+    var o = W.$('prog'); if (!o) return;
+    o.innerHTML = '<ul class="regs">' + M.areas.map(function (p) { var n = tally(MARKS.filter(function (m) { return m.p === p && TREASURE.indexOf(m.k) >= 0; })); return '<li><button type="button" data-area-go="' + p + '"><b>' + esc(name(p)) + '</b><span>' + n[0] + ' of ' + n[1] + ' treasures</span><i><i style="width:' + (100 * n[0] / n[1]).toFixed(1) + '%"></i></i></button></li>'; }).join('') + '</ul><p class="small">Chests, shinies, keys and digging spots count as treasures.</p>';
+    [].forEach.call(document.querySelectorAll('.lists>details'), function (d) { if (d.dataset.area === 'under') return; var n = tally(area(d.dataset.area)); d.querySelector('summary span').textContent = n[0] + ' of ' + n[1] + ' found'; });
+  }
+  function area(p) { return MARKS.concat(KIND.w.filter(function (w) { return w.own; })).filter(function (m) { return m.p === p; }); }
+  function listOf(box, items, p) { // one kind in one area, 40 at a time
+    var k = +box.dataset.n || 40, f = F(); items.sort(function (a, b) { return a.y - b.y; });
+    box.innerHTML = '<ul>' + items.slice(0, k).map(function (m) { return '<li><label><input type="checkbox" data-found="' + m.id + '"' + (f[m.id] ? ' checked' : '') + '><span><b>' + esc(m.t) + '</b> ' + esc(m.own ? '' : whereIs(m).say) + '</span></label><button type="button" class="btn" data-show="' + m.id + '" aria-label="Show on the map: ' + esc(m.t) + '. ' + esc(m.own ? name(m.p) : whereIs(m).say) + '">Show</button></li>'; }).join('') + '</ul>' + (items.length > k ? '<button type="button" class="btn" data-more="' + p + '">Show ' + Math.min(40, items.length - k) + ' more</button>' : '');
+  }
+  var BOSSAT = { warrick: 'glades', twins: 'pass', brood: 'pass', huntress: 'meadows', caretaker: 'marin', egg: 'marin', echo: 'crucible' };
+  function sights(p) { // landmarks, ways in and bosses of one area, as buttons
+    var here = function (x) { return p === 'under' ? M.areas.indexOf(x) < 0 : x === p; }, l = A.marks.filter(function (m) { return here(m[3]) && !BYID[m[0]]; }).map(function (m) { return [m[0], m[1], K[m[2]][0]]; }).concat(Object.keys(A.bosses).filter(function (b) { return here(BOSSAT[b]); }).map(function (b) { return ['boss-' + b, W.by(D.bosses, b).name, 'Boss']; }));
+    return '<ul>' + l.map(function (x) { return '<li><span><b>' + esc(x[1]) + '</b> ' + esc(x[2]) + '</span><button type="button" class="btn" data-spot="' + x[0] + '" aria-label="Show on the map: ' + esc(x[1]) + '">Show</button></li>'; }).join('') + '</ul>';
+  }
+  W.fill = function (d) { // lists are only built when they are opened
+    var b = d.lastElementChild; if (!d.open || !d.dataset) return;
+    if (d.dataset.area === 'under') { if (!b.innerHTML) b.innerHTML = sights('under'); return; }
+    if (d.dataset.area && !b.innerHTML) { var all = area(d.dataset.area); b.innerHTML = '<details id="l-' + d.dataset.area + '-see"><summary>Landmarks, ways in and bosses<span></span></summary><div>' + sights(d.dataset.area) + '</div></details>' + Object.keys(K).filter(function (k) { return all.some(function (m) { return m.k === k; }); }).map(function (k) { return '<details data-kind="' + k + '" id="l-' + d.dataset.area + '-' + k + '"><summary>' + svg(k) + K[k][0] + '<span>' + all.filter(function (m) { return m.k === k; }).length + '</span></summary><div></div></details>'; }).join(''); }
+    if (d.dataset.kind && !b.innerHTML) { var p = d.parentNode.closest('[data-area]').dataset.area; listOf(b, area(p).filter(function (m) { return m.k === d.dataset.kind; }), p); }
+  };
+  document.addEventListener('toggle', function (e) { if (e.target.dataset) W.fill(e.target); }, true);
+
   function ways(fit) {
     var o = W.$('wout'), v = W.$('over'); if (!o) return; var w = to && from !== to ? way(from, to) : []; st.way = w;
     o.innerHTML = !to ? '' : from === to ? '<p>You are already there.</p>' : '<ol class="hops">' + w.map(function (h) { return '<li>' + W.arrow({ d: bearing(h.pts) }) + '<p><b>' + esc(name(h.to)) + '</b>' + esc(h.say) + '</p></li>'; }).join('') + '</ol><p class="small">Quicker: from any Whisper you can travel to Sacrament once its Marketplace Whisper is awake.</p>' + W.sure(Math.min.apply(0, w.map(function (h) { return h.sure; })));
     over(); if (fit && w.length) { var spot = function (i) { return LAB[i] || A.places[i]; }, p = [].concat.apply([spot(from), spot(to)], w.map(function (h) { return h.pts; })), x = p.map(function (q) { return q[0]; }), y = p.map(function (q) { return q[1]; }); frame(Math.min.apply(0, x), Math.min.apply(0, y), Math.max.apply(0, x), Math.max.apply(0, y)); }
   }
+  /* the edge of an area: a soft line round everything in it */
+  var HULL = {};
+  function hull(p) {
+    if (HULL[p]) return HULL[p]; var q = MARKS.filter(function (m) { return m.p === p && !(p === 'pass' && m.y < 60); }).map(function (m) { return [m.x, m.y]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }), half = function (l) { var o = []; l.forEach(function (c) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (c[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (c[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(c); }); o.pop(); return o; };
+    if (q.length < 3) return ''; var h = half(q).concat(half(q.reverse())), cx = h.reduce(function (s, c) { return s + c[0]; }, 0) / h.length, cy = h.reduce(function (s, c) { return s + c[1]; }, 0) / h.length;
+    h = h.map(function (c) { var d = Math.hypot(c[0] - cx, c[1] - cy) || 1; return [c[0] + (c[0] - cx) / d * 13, c[1] + (c[1] - cy) / d * 13]; }); var mid = h.map(function (c, i) { var n = h[(i + 1) % h.length]; return [(c[0] + n[0]) / 2, (c[1] + n[1]) / 2]; });
+    return HULL[p] = 'M' + mid[mid.length - 1].map(Math.round).join(' ') + h.map(function (c, i) { return 'Q' + c.map(Math.round).join(' ') + ' ' + mid[i].map(Math.round).join(' '); }).join('') + 'Z';
+  }
   function over() {
     var v = W.$('over'); if (!v) return; var h = '';
-    if (on.fog) { h += '<defs><radialGradient id="fg"><stop offset="0" stop-color="#1b2427" stop-opacity=".97"/><stop offset=".62" stop-color="#1b2427" stop-opacity=".9"/><stop offset="1" stop-color="#1b2427" stop-opacity="0"/></radialGradient></defs>'; var F = { keep: [205, 605, 175, 80], glades: [350, 560, 145, 105], sacrament: [548, 488, 190, 150], pass: [810, 270, 215, 330], meadows: [470, 800, 225, 220], marin: [510, 205, 185, 215] }; for (var k in F) if (!reached(k)) h += '<ellipse cx="' + F[k][0] + '" cy="' + F[k][1] + '" rx="' + F[k][2] + '" ry="' + F[k][3] + '" fill="url(#fg)"/>'; }
+    if (on.fog) { h += '<defs><radialGradient id="fg"><stop offset="0" stop-color="#1b2427" stop-opacity=".93"/><stop offset=".62" stop-color="#1b2427" stop-opacity=".84"/><stop offset="1" stop-color="#1b2427" stop-opacity="0"/></radialGradient></defs>'; var F2 = { keep: [205, 605, 175, 90], glades: [350, 560, 145, 115], sacrament: [548, 488, 200, 160], pass: [820, 285, 215, 330], meadows: [470, 800, 225, 220], marin: [510, 205, 195, 220] }; for (var k in F2) if (!reached(k)) h += '<ellipse cx="' + F2[k][0] + '" cy="' + F2[k][1] + '" rx="' + F2[k][2] + '" ry="' + F2[k][3] + '" fill="url(#fg)"/>'; }
+    var p = pick.indexOf('p-') === 0 && M.areas.indexOf(pick.slice(2)) >= 0 && hull(pick.slice(2)); if (p) h += '<path class="rg" d="' + p + '"/>';
     if (st.way && st.way.length) { var d = 'M' + st.way.map(function (w) { return w.pts.map(function (p) { return p.join(' '); }).join('L'); }).join('L'); h += '<path class="wy b" d="' + d + '"/><path class="wy" d="' + d + '"/>'; }
     v.innerHTML = h;
   }
   var LAB = { keep: [195, 612], shallows: [215, 712], glades: [350, 540], pass: [812, 408], marin: [512, 300], meadows: [450, 810], trench: [330, 640], iona: [372, 618], crucible: [470, 400], sacrament: [530, 500] };   /* where a name sits without covering its neighbour */
   function pins() {
-    var P = W.$('pins'), h = '', here = now(); if (!P) return;
-    A.marks.forEach(function (m) { if (m[0] === pick || on[m[2]] && !(on.fog && !reached(m[3]))) h += '<button type="button" class="pin k' + m[2] + '" data-pin="' + m[0] + '" data-x="' + m[4] + '" data-y="' + m[5] + '" aria-label="' + esc(m[1]) + '" tabindex="-1"><i></i><span>' + esc(m[1]) + '</span></button>'; });
-    Object.keys(A.bosses).forEach(function (b) { var m = A.bosses[b], pl = { warrick: 'glades', twins: 'pass', brood: 'pass', huntress: 'meadows', caretaker: 'marin', egg: 'marin', echo: 'crucible' }[b]; if (!(on.fog && !reached(pl))) h += '<button type="button" class="pin kb' + (W.S.done['boss-' + b] ? ' ok' : '') + '" data-pin="boss-' + b + '" data-x="' + m[0] + '" data-y="' + m[1] + '" aria-label="Boss: ' + esc(W.by(D.bosses, b).name) + '" tabindex="-1"><i></i><span>' + esc(W.by(D.bosses, b).name) + '</span></button>'; });
+    var P = W.$('pins'), h = '', here = now(), f = F(); if (!P) return;
+    A.marks.forEach(function (m) { var got = m[2] === 'w' && f[m[0]]; if (m[0] === pick || on[m[2]] && !(on.hide && got) && !(on.fog && !reached(m[3]))) h += '<button type="button" class="pin k' + m[2] + (got ? ' got' : '') + '" data-pin="' + m[0] + '" data-x="' + m[4] + '" data-y="' + m[5] + '" aria-label="' + esc(m[1]) + '" tabindex="-1"><i>' + svg(m[2]) + '</i><span>' + esc(m[1]) + '</span></button>'; });
+    if (on.b || pick.indexOf('boss-') === 0) Object.keys(A.bosses).forEach(function (b) { var m = A.bosses[b], pl = BOSSAT[b]; if (pick === 'boss-' + b || on.b && !(on.fog && !reached(pl))) h += '<button type="button" class="pin kb' + (W.S.done['boss-' + b] ? ' ok' : '') + '" data-pin="boss-' + b + '" data-x="' + m[0] + '" data-y="' + m[1] + '" aria-label="Boss: ' + esc(W.by(D.bosses, b).name) + '" tabindex="-1"><i>' + svg('b') + '</i><span>' + esc(W.by(D.bosses, b).name) + '</span></button>'; });
     D.places.forEach(function (p) { var a = A.places[p.id]; if (LAB[p.id]) a = LAB[p.id]; h += '<button type="button" class="plc' + (p.id === here ? ' here' : '') + (p.id === 'trench' || p.id === 'crucible' || p.id === 'iona' ? ' und' : '') + '" data-pin="p-' + p.id + '" data-x="' + a[0] + '" data-y="' + a[1] + '">' + esc({ marin: 'Marin Woods', crucible: 'The Crucible' }[p.id] || p.name) + (p.id === here ? '<em>You are here</em>' : '') + '</button>'; });
-    P.innerHTML = h; var c = pick && P.querySelector('[data-pin="' + pick + '"]'); if (c) c.classList.add('sel'); put();
+    var fo = P.contains(document.activeElement) && document.activeElement.dataset.pin; P.innerHTML = h; if (fo && (fo = P.querySelector('[data-pin="' + fo + '"]'))) fo.focus({ preventScroll: true }); st.pins = [].slice.call(P.children).map(function (e) { return { e: e, x: +e.dataset.x, y: +e.dataset.y }; }); var c = pick && P.querySelector('[data-pin="' + pick + '"]'); if (c) c.classList.add('sel'); st.bucket = null; put();
+  }
+
+  /* ---- the canvas of small marks ---- */
+  var SPR = {};
+  function sprite(k, got) { // each icon is drawn once, then copied
+    var r = st.dpr, id = k + (got ? '-' : '+') + r; if (SPR[id]) return SPR[id]; var c = document.createElement('canvas'), g = c.getContext('2d'), s = 34; c.width = c.height = s * r; g.scale(r, r);
+    g.save(); g.shadowColor = '#000b'; g.shadowBlur = 4 * r; g.shadowOffsetY = 1.5 * r; g.beginPath(); g.arc(17, 17, 12.5, 0, 7); g.fillStyle = '#151d20'; g.fill(); g.restore();
+    g.beginPath(); g.arc(17, 17, 12.5, 0, 7); g.lineWidth = 1.6; g.strokeStyle = K[k][1]; g.stroke(); g.save(); g.translate(8.600, 8.600); g.scale(.7, .7); var p = new Path2D(K[k][2]); g.lineWidth = 2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = K[k][1]; if (K[k][3]) g.fill(p); g.stroke(p); g.restore();
+    if (got) { g.beginPath(); g.arc(26, 9, 6, 0, 7); g.fillStyle = '#8accb4'; g.fill(); g.beginPath(); g.moveTo(23, 9); g.lineTo(25.3, 11.300); g.lineTo(29, 6.800); g.lineWidth = 2; g.strokeStyle = '#10201b'; g.stroke(); } return SPR[id] = c;
+  }
+  function gather() { // marks closer than a fingertip join into one seal with a count
+    var z = st.z, b = Math.round(Math.log(z / st.min) / Math.LN2 * 3) / 3; if (st.bucket === b) return; st.bucket = b; var zz = st.min * Math.pow(2, b), rad = (b < .8 ? 62 : 46) / zz, last = zz >= st.max * .82, f = F(), grid = {}, out = [];
+    if (last) rad = 7 / zz;
+    MARKS.forEach(function (m) {
+      if (!on[m.k] || m.id === pick || on.hide && f[m.id] || on.fog && !reached(m.p)) return; var i = Math.floor(m.x / rad), j = Math.floor(m.y / rad), best = null, bd = rad;
+      for (var a = i - 1; a <= i + 1; a++) for (var c = j - 1; c <= j + 1; c++) (grid[a + ',' + c] || []).forEach(function (q) { var d = Math.hypot(q.sx - m.x, q.sy - m.y); if (d < bd) { bd = d; best = q; } });
+      if (best) { best.all.push(m); best.x += (m.x - best.x) / best.all.length; best.y += (m.y - best.y) / best.all.length; } else { best = { sx: m.x, sy: m.y, x: m.x, y: m.y, all: [m] }; out.push(best); (grid[i + ',' + j] = grid[i + ',' + j] || []).push(best); }
+    });
+    out.forEach(function (q) { if (q.all.length > 1) { var n = {}; q.all.forEach(function (m) { n[K[m.k][1]] = (n[K[m.k][1]] || 0) + 1; }); q.ring = Object.keys(n).map(function (c) { return [c, n[c] / q.all.length]; }); q.got = q.all.filter(function (m) { return f[m.id]; }).length; } }); st.dots = out;
+  }
+  function paint() {
+    var c = W.$('dots'); if (!c) return; if (st.canv !== c || c.width !== Math.round(st.w * st.dpr) || c.height !== Math.round(st.h * st.dpr)) { st.canv = c; c.width = Math.round(st.w * st.dpr); c.height = Math.round(st.h * st.dpr); }
+    gather(); var g = c.getContext('2d'), f = F(), r = st.dpr; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(r, 0, 0, r, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
+    function one(m, x, y) { var got = f[m.id]; g.globalAlpha = got && m.id !== pick ? .5 : 1; g.drawImage(sprite(m.k, got), x - 17, y - 17, 34, 34); g.globalAlpha = 1; }
+    var names = labels(), near = /z2/.test(W.$('atlas').className);
+    st.dots.forEach(function (q) {
+      var x = st.x + q.x * st.z, y = st.y + q.y * st.z, n = q.all.length; if (n > 1 || !near) names.forEach(function (b) { if (Math.abs(x - b[0]) < b[2] && Math.abs(y - b[1]) < 25) y = b[1] + (y < b[1] ? -25 : 25); }); /* a count steps aside for a name */ q.px = x; q.py = y; if (x < -24 || y < -24 || x > st.w + 24 || y > st.h + 24) return; if (n === 1) { one(q.all[0], x, y); return; }
+      var s = n < 10 ? 13 : n < 100 ? 16 : 19, a = -Math.PI / 2; g.globalAlpha = q.got === n ? .55 : 1; g.beginPath(); g.arc(x, y, s + 2.500, 0, 7); g.fillStyle = '#0d1416d9'; g.fill(); g.lineWidth = 3; q.ring.forEach(function (o) { var e = a + o[1] * Math.PI * 2; g.beginPath(); g.arc(x, y, s, a, e); g.strokeStyle = o[0]; g.stroke(); a = e; }); g.fillStyle = '#fff6e2'; g.font = '700 ' + (n < 100 ? 14 : 15) + 'px AlegS,sans-serif'; g.fillText(n, x, y + .5); g.globalAlpha = 1;
+    });
+    var m = BYID[pick]; if (m && !m.own) { var x = st.x + m.x * st.z, y = st.y + m.y * st.z; g.beginPath(); g.arc(x, y, 20, 0, 7); g.lineWidth = 3; g.strokeStyle = '#ffe08a'; g.stroke(); g.beginPath(); g.arc(x, y, 22.500, 0, 7); g.lineWidth = 1.500; g.strokeStyle = '#0d1416'; g.stroke(); one(m, x, y); }
+  }
+  function labels() { return st.pins.filter(function (p) { return /plc/.test(p.e.className) && !/und/.test(p.e.className); }).map(function (p) { p.w = p.w || p.e.offsetWidth; return [st.x + p.x * st.z, st.y + p.y * st.z, p.w / 2 + 14, p.e]; }); }
+  function touch(x, y) { var best = null, d = 26; (st.dots || []).forEach(function (q) { var g = Math.hypot(q.px - x, q.py - y); if (g < d) { d = g; best = q; } }); return best; }
+  function tiles() { // sharper squares, only the ones in view and only when they help
+    if (st.z * st.dpr < 1.15) return; var o = W.$('sharp'), a = 125 * st.z, x0 = Math.max(0, Math.floor(-st.x / a)), x1 = Math.min(7, Math.floor((st.w - st.x) / a)), y0 = Math.max(0, Math.floor(-st.y / a)), y1 = Math.min(7, Math.floor((st.h - st.y) / a));
+    for (var j = y0; j <= y1; j++) for (var i = x0; i <= x1; i++) { var k = i + '-' + j; if (st.tiles[k]) continue; st.tiles[k] = 1; var e = new Image(); e.alt = ''; e.draggable = false; e.decoding = 'async'; e.style.left = i * 125 + 'px'; e.style.top = j * 125 + 'px'; e.onload = function () { this.className = 'in'; }; e.src = 'art/map/' + k + '.webp'; o.appendChild(e); }
   }
   function put() { // pins keep their size, only their spot moves
-    if (!st) return; var L = W.$('land'), z = st.z / st.min; L.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.z + ')'; var a = W.$('atlas'); a.className = 'atlas' + (z > 1.35 ? ' z2' : '') + (z > 2.3 ? ' z3' : '') + (st.drag ? ' drag' : '') + (a.classList.contains('glide') ? ' glide' : '');
-    [].forEach.call(W.$('pins').children, function (e) { var x = st.x + e.dataset.x * st.z, y = st.y + e.dataset.y * st.z; e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; e.style.visibility = x < 0 || y < 0 || x > st.w || y > st.h ? 'hidden' : ''; });
-    if (z > 1.35) tidy(z > 2.3);
+    if (!st) return; var L = W.$('land'), z = st.z * 1000 / Math.min(560, st.min * 1000), a = W.$('atlas'); z = Math.max(st.z / st.min, z / 1.6); L.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.z + ')'; var c = 'atlas' + (z > 1.35 ? ' z2' : '') + (z > 2.6 ? ' z3' : '') + (st.drag ? ' drag' : ''); if (a.className !== c) a.className = c;
+    var nm = z > 1.35 ? [] : labels();
+    st.pins.forEach(function (p) { var x = st.x + p.x * st.z, y = st.y + p.y * st.z; if (nm.length && !/plc/.test(p.e.className)) nm.forEach(function (b) { if (Math.abs(x - b[0]) < b[2] && Math.abs(y - b[1]) < 26) y = b[1] + (y < b[1] ? -26 : 26); }); p.py = y; var off = x < 0 || y < 0 || x > st.w || y > st.h; p.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; if (p.off !== off) { p.off = off; p.e.style.visibility = off ? 'hidden' : ''; } });
+    paint(); tiles(); if (z > 1.35) { if (st.moving) { clearTimeout(st.tt); st.tt = setTimeout(function () { if (st) tidy(z > 2.6); }, 60); } else tidy(z > 2.6); }
   }
-  function clamp() { st.z = Math.max(st.min, Math.min(st.min * 7, st.z)); var s = 1000 * st.z; st.x = s < st.w ? (st.w - s) / 2 : Math.min(0, Math.max(st.w - s, st.x)); st.y = s < st.h ? (st.h - s) / 2 : Math.min(0, Math.max(st.h - s, st.y)); }
-  function zoom(k, cx, cy) { var z = st.z; st.z = Math.max(st.min, Math.min(st.min * 7, z * k)); k = st.z / z; st.x = cx - (cx - st.x) * k; st.y = cy - (cy - st.y) * k; clamp(); put(); }
+  function clamp(t) { t = t || st; t.z = Math.max(st.min, Math.min(st.max, t.z)); var s = 1000 * t.z; t.x = s < st.w ? (st.w - s) / 2 : Math.min(0, Math.max(st.w - s, t.x)); t.y = s < st.h ? (st.h - s) / 2 : Math.min(0, Math.max(st.h - s, t.y)); return t; }
+  function halt() { cancelAnimationFrame(halt.f); if (st) st.moving = false; }
+  function fly(t, now_) { // move the camera there, or jump when motion is off
+    halt(); clamp(t); if (now_ || calm()) { st.x = t.x; st.y = t.y; st.z = t.z; put(); return; } var a = { x: st.x, y: st.y, z: st.z }, t0 = performance.now(), T = Math.abs(Math.log(t.z / a.z)) > 1 || Math.hypot(t.x - a.x, t.y - a.y) > st.w ? 520 : 300, me = st; st.moving = true;
+    function step(n) { if (st !== me) return; var p = Math.min(1, Math.max(.05, (n - t0) / T)), e = 1 - Math.pow(1 - p, 3), z = a.z * Math.pow(t.z / a.z, e), q = t.z === a.z ? e : (z - a.z) / (t.z - a.z), k0 = [(st.w / 2 - a.x) / a.z, (st.h / 2 - a.y) / a.z], k1 = [(st.w / 2 - t.x) / t.z, (st.h / 2 - t.y) / t.z], f = t.z === a.z ? e : q * t.z / z; st.z = z; st.x = st.w / 2 - (k0[0] + (k1[0] - k0[0]) * f) * z; st.y = st.h / 2 - (k0[1] + (k1[1] - k0[1]) * f) * z; if (p >= 1) { st.x = t.x; st.y = t.y; st.z = t.z; st.moving = false; put(); return; } put(); halt.f = requestAnimationFrame(step); }
+    step(t0);
+  }
+  function aim(k, cx, cy) { var z = Math.max(st.min, Math.min(st.max, st.z * k)); k = z / st.z; return { z: z, x: cx - (cx - st.x) * k, y: cy - (cy - st.y) * k }; }
+  function zoom(k, cx, cy) { var t = clamp(aim(k, cx, cy)); st.x = t.x; st.y = t.y; st.z = t.z; put(); }
   /* close together, names cover each other: places and bosses keep theirs first */
   function tidy(all3) {
-    var all = [].slice.call(W.$('pins').children), rank = function (e) { var c = e.className; return /sel/.test(c) ? 1 : /und/.test(c) ? 2 : /plc/.test(c) ? 0 : /kb/.test(c) ? 3 : /kw/.test(c) ? 4 : /ke/.test(c) ? 5 : 6; }, at = function (e) { return [st.x + e.dataset.x * st.z, st.y + e.dataset.y * st.z]; };
-    var box = [[st.w - 64, st.h - 178, st.w, st.h]]; all.forEach(function (e) { if (/kb|sel/.test(e.className) && !/plc/.test(e.className)) { var p = at(e); box.push([p[0] - 9, p[1] - 9, p[0] + 9, p[1] + 9]); } });
-    all.sort(function (a, b) { return rank(a) - rank(b); }).forEach(function (e) {
-      var k = rank(e), p = at(e), name = /plc/.test(e.className), w = e.textContent.length * 7.8 + 8, r = name ? [p[0] - w / 2, p[1] - 12, p[0] + w / 2, p[1] + 12] : [p[0] + 10, p[1] - 9, p[0] + 14 + w, p[1] + 9]; if (k > 3 && !all3) return;
-      var hit = r[2] > st.w - 2 || r[0] < 2 || box.some(function (q) { return r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; }); e.classList.toggle('nl', hit && k > 1); if (!hit || k < 2) box.push(r);
+    var all = st.pins.slice(), rank = function (e) { var c = e.className; return /sel/.test(c) ? 1 : /und/.test(c) ? 2 : /plc/.test(c) ? 0 : /kb/.test(c) ? 3 : /kw/.test(c) ? 4 : /ke/.test(c) ? 5 : 6; }, at = function (p) { return [st.x + p.x * st.z, st.y + p.y * st.z]; };
+    var box = [[st.w - 64, st.h - 178, st.w, st.h], [0, 0, 120, 60], [st.w - 64, 0, st.w, 60]]; all.forEach(function (p) { if (/kb|sel/.test(p.e.className) && !/plc/.test(p.e.className)) { var q = at(p); box.push([q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]); } });
+    var icons = st.dots.filter(function (q) { return q.all.length > 1 && q.px != null; }).map(function (q) { return [q.px - 17, q.py - 17, q.px + 17, q.py + 17]; }).concat(all.filter(function (p) { return !/plc/.test(p.e.className); }).map(function (p) { var q = at(p); return [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]; }));
+    all.sort(function (a, b) { return rank(a.e) - rank(b.e); }).forEach(function (o) {
+      if (o.off) return; var e = o.e, k = rank(e), p = at(o), plc = /plc/.test(e.className); if (!o.w) o.w = (plc ? e : e.lastChild).offsetWidth; var w = o.w || e.textContent.length * 8.2, r = plc ? [p[0] - w / 2, p[1] - 12, p[0] + w / 2, p[1] + 12] : [p[0] + 14, p[1] - 10, p[0] + 20 + w, p[1] + 10]; if (k > 3 && !all3) return;
+      var hit = r[2] > st.w - 2 || r[0] < 2 || (k > 1 ? box.concat(icons) : box).some(function (q) { return r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; }); e.classList.toggle('nl', hit && k > 1); if (!hit || k < 2) box.push(r);
     });
   }
-  function frame(x0, y0, x1, y1) { var p = Math.min(80, st.w * .17), v = Math.min(80, st.h * .17); st.z = Math.min((st.w - p * 2) / Math.max(120, x1 - x0), (st.h - v * 2) / Math.max(120, y1 - y0)); st.z = Math.max(st.min, Math.min(st.min * 4, st.z)); st.x = st.w / 2 - (x0 + x1) / 2 * st.z; st.y = st.h / 2 - (y0 + y1) / 2 * st.z; clamp(); glide(); put(); }
-  function glide() { var a = W.$('atlas'); a.classList.add('glide'); clearTimeout(glide.t); glide.t = setTimeout(function () { a.classList.remove('glide'); }, 450); }
-  function side(m, id) { var a = A.places[id], b = [m[4], m[5]]; return Math.hypot(a[0] - b[0], a[1] - b[1]) < 18 ? ', near the middle' : ', on its ' + FULL[bearing([a, b])].toLowerCase() + ' side'; }
-  function choose(id) {
-    var o = W.$('pick'), m, pl, t, u, k; pick = id; if (!document.querySelector('[data-pin="' + id + '"]')) pins(); [].forEach.call(document.querySelectorAll('.pin.sel,.plc.sel'), function (e) { e.classList.remove('sel'); }); var e = document.querySelector('[data-pin="' + id + '"]'); if (e) e.classList.add('sel'); if (st) put();
-    if (id.indexOf('p-') === 0) { pl = W.by(D.places, id.slice(2)); t = pl.name; u = pl.what; k = 'places/' + pl.id; }
-    else if (id.indexOf('boss-') === 0) { var b = W.by(D.bosses, id.slice(5)); t = b.name; u = 'Boss. ' + b.where + '.'; k = 'bosses/' + b.id; }
-    else { m = A.marks.filter(function (x) { return x[0] === id; })[0]; if (!m) return; pl = W.by(D.places, m[3]); t = m[1]; u = (m[2] === 'w' ? 'Whisper (checkpoint) in ' : m[2] === 'e' ? 'Way in, ' : 'Landmark in ') + pl.name + side(m, pl.id) + '.' + (m[6] < 2 ? ' The spot is right, but the name is a best guess.' : ''); k = 'places/' + pl.id; }
-    o.innerHTML = '<div class="picked"><div><b>' + esc(t) + '</b><p>' + esc(u) + '</p></div><div class="row"><a class="btn" href="#' + k + '">Open the page</a>' + (pl ? '<button type="button" class="btn" data-to="' + pl.id + '">Directions</button>' : '') + '</div></div>';
+  function fit(x0, y0, x1, y1, low) { var H = st.h - (low || 0), p = Math.min(80, st.w * .17), v = Math.min(80, H * .17), z = Math.min((st.w - p * 2) / Math.max(120, x1 - x0), (H - v * 2) / Math.max(120, y1 - y0)); z = Math.max(st.min, Math.min(st.max, z)); return { z: z, x: st.w / 2 - (x0 + x1) / 2 * z, y: H / 2 - (y0 + y1) / 2 * z }; }
+  function frame(x0, y0, x1, y1, jump) { fly(fit(x0, y0, x1, y1), jump); }
+  function side(m, id) { var a = A.places[id], b = [m.x, m.y]; return Math.hypot(a[0] - b[0], a[1] - b[1]) < 18 ? ', near the middle' : ', on its ' + FULL[bearing([a, b])].toLowerCase() + ' side'; }
+  var NEAR = [['big', 'large chest', ['big']], ['chest', 'small chest', ['chest']], ['shiny', 'shiny', ['shiny']], ['w', 'Whisper', ['w']], ['fire', 'campfire', ['fire']], ['iron', 'ore', ['copper', 'iron', 'silver']]];
+  var opener = null;
+  function toCard() { var a = document.activeElement, b = W.$('pick').querySelector('b'); if (!b) return; if (a && a !== document.body && !W.$('pick').contains(a)) opener = a.dataset.pin ? '[data-pin="' + a.dataset.pin + '"]' : a.dataset.show ? '[data-show="' + a.dataset.show + '"]' : a.dataset.spot ? '[data-spot="' + a.dataset.spot + '"]' : a.dataset.areaGo ? '[data-area-go="' + a.dataset.areaGo + '"]' : '#atlas'; b.focus({ preventScroll: true }); }
+  function backTo() { var e = opener && document.querySelector(opener); if (e && e.dataset.pin && e.style.visibility === 'hidden') e = null; opener = null; (e || W.$('atlas')).focus({ preventScroll: !e || !!e.dataset.pin }); }
+  function shut() { var o = W.$('pick'); pick = ''; if (o) o.innerHTML = ''; [].forEach.call(document.querySelectorAll('.pin.sel,.plc.sel'), function (e) { e.classList.remove('sel'); }); if (st) { st.bucket = null; over(); pins(); } }
+  function zone(v) { var m = MARKS.filter(function (z) { return z.p === v; }), xs = m.map(function (z) { return z.x; }), ys = m.map(function (z) { return z.y; }); choose('p-' + v, 1); fly(fit(Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys), st.w > 700 ? 0 : W.$('pick').offsetHeight)); }
+  function choose(id, quiet) {
+    var o = W.$('pick'), m, pl, t, u, k, near, ico = ''; pick = id; st.bucket = null; if (!BYID[id] || BYID[id].own) { if (!document.querySelector('[data-pin="' + id + '"]')) pins(); } [].forEach.call(document.querySelectorAll('.pin.sel,.plc.sel'), function (e) { e.classList.remove('sel'); }); var e = document.querySelector('[data-pin="' + id + '"]'); if (e) e.classList.add('sel'); over();
+    if (id.indexOf('p-') === 0) { pl = W.by(D.places, id.slice(2)); t = pl.name; u = pl.what; k = 'places/' + pl.id; m = { x: A.places[pl.id][0], y: A.places[pl.id][1] }; var n = tally(MARKS.filter(function (q) { return q.p === pl.id && TREASURE.indexOf(q.k) >= 0; })); if (n[1]) u += ' You have found ' + n[0] + ' of ' + n[1] + ' treasures here.'; }
+    else if (id.indexOf('boss-') === 0) { var b = W.by(D.bosses, id.slice(5)); t = b.name; u = 'Boss. ' + b.where + '.'; k = 'bosses/' + b.id; m = { x: A.bosses[b.id][0], y: A.bosses[b.id][1] }; ico = svg('b'); }
+    else if (BYID[id] && !BYID[id].own) { m = BYID[id]; pl = W.by(D.places, m.p); t = m.t; u = pl.name + side(m, pl.id) + '. ' + whereIs(m).say; near = 1; ico = svg(m.k); }
+    else { var a = A.marks.filter(function (x) { return x[0] === id; })[0]; if (!a) return; pl = W.by(D.places, a[3]); m = { x: a[4], y: a[5] }; t = a[1]; ico = svg(a[2]); near = a[2] === 'w'; u = (a[2] === 'w' ? 'Whisper (checkpoint) in ' : a[2] === 'e' ? 'Way in, ' : 'Landmark in ') + pl.name + side(m, pl.id) + '.' + (a[6] < 2 ? ' The spot is right, but the name is a best guess.' : ''); k = 'places/' + pl.id; }
+    var got = F()[id]; o.innerHTML = '<div class="picked"><div class="ph">' + ico + '<b tabindex="-1">' + esc(t) + '</b><button type="button" class="mbtn sq" data-map="shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><p>' + esc(u) + '</p><div class="row">' + (near ? '<button type="button" class="btn got" data-got="' + id + '" aria-pressed="' + !!got + '">' + (got ? 'Found' : 'Mark as found') + '</button>' : '') + (k ? '<a class="btn" href="#' + k + '">Open the page</a>' : '') + (pl ? '<button type="button" class="btn" data-to="' + pl.id + '">Directions</button>' : '') + '</div>' + (id.indexOf('p-') === 0 ? '' :
+      '<div class="near"><span>Nearest to here</span>' + NEAR.map(function (n) { return '<button type="button" data-near="' + n[0] + '" aria-label="Nearest ' + n[1] + '" title="Nearest ' + n[1] + '">' + svg(n[0]) + '</button>'; }).join('') + '</div>') + '</div>'; st.at = m;
+    if (quiet) { put(); return; } var h = o.offsetHeight + 12, x = st.x + m.x * st.z, y = st.y + m.y * st.z, wide = st.w > 700, low = wide ? st.h - 40 : Math.max(90, st.h - h - 34), r = { z: st.z, x: st.x, y: st.y }; if (y > low && (!wide || x < 420)) r.y -= y - Math.min(low, st.h * .4); if (y < 60) r.y += 90 - y; if (x < 40) r.x += 70 - x; if (x > st.w - 70) r.x -= x - st.w + 110; clamp(r); if (Math.abs(r.x - st.x) + Math.abs(r.y - st.y) > 2) fly(r); else put();
   }
+  function spot(id) { var a = id.indexOf('boss-') === 0 ? A.bosses[id.slice(5)] : A.marks.filter(function (m) { return m[0] === id; })[0].slice(4), z = Math.max(st.z, Math.min(st.max, 2.200)); choose(id, 1); var h = W.$('pick').offsetHeight, cy = st.w > 700 ? st.h / 2 : Math.max(80, (st.h - h) / 2); fly({ z: z, x: st.w / 2 - a[0] * z, y: cy - a[1] * z }); }
+  function goTo(id) { var m = BYID[id]; if (!on[m.k]) { on[m.k] = true; filters(); if (m.own) pins(); } var z = Math.max(st.z, Math.min(st.max, 2.600)); st.bucket = null; choose(id, 1); var h = W.$('pick').offsetHeight, cy = st.w > 700 ? st.h / 2 : Math.max(80, (st.h - h) / 2); fly({ z: z, x: st.w / 2 - m.x * z, y: cy - m.y * z }); }
+  function nearest(k) { var n = NEAR.filter(function (q) { return q[0] === k; })[0], f = F(), a = st.at || { x: (st.w / 2 - st.x) / st.z, y: (st.h / 2 - st.y) / st.z }, list = [].concat.apply([], n[2].map(function (q) { return KIND[q]; })).filter(function (m) { return !f[m.id] && m.id !== pick; }), m = closest(a, list); if (m) goTo(m.id); else W.toast('You have found every one of those.'); }
+  function found(id, yes) { var f = F(), m = BYID[id]; if (yes) f[id] = 1; else delete f[id]; W.save(); st.bucket = null; if (m.own) pins(); else put(); progress(); if (drawer) filters(); [].forEach.call(document.querySelectorAll('[data-found="' + id + '"]'), function (c) { c.checked = !!yes; }); var b = document.querySelector('[data-got="' + id + '"]'); if (b) { b.setAttribute('aria-pressed', !!yes); b.textContent = yes ? 'Found' : 'Mark as found'; } }
+  function size(a) { st.w = a.clientWidth; st.h = a.clientHeight; st.min = Math.min(st.w, st.h) / 1000; st.max = Math.max(st.min * 7, 5.500); st.dpr = Math.min(3, window.devicePixelRatio || 1); }
+  function refit() { var a = W.$('atlas'); if (!a || !st || a.clientWidth === st.w && a.clientHeight === st.h) return; halt(); var r = st.z / st.min, cx = (st.w / 2 - st.x) / st.z, cy = (st.h / 2 - st.y) / st.z; size(a); st.z = st.min * r; st.x = st.w / 2 - cx * st.z; st.y = st.h / 2 - cy * st.z; st.bucket = null; clamp(); put(); }
+  function screen(yes) { full = yes; var s = W.$('stage'), b = W.$('fullb'); document.documentElement.classList.toggle('mapfull', yes); if (s) { s.classList.toggle('full', yes); [].concat.call([], W.$('top'), W.$('tabs'), [].slice.call(document.querySelectorAll('.v-places .page>:not(.deck),.v-places .side'))).forEach(function (e) { e.inert = yes; }); } if (b) { b.setAttribute('aria-pressed', yes); b.setAttribute('aria-label', yes ? 'Leave full screen' : 'Full screen'); } refit(); }
   function setup() {
-    var a = W.$('atlas'); pick = ''; if (!a) { st = null; return; } st = { w: a.clientWidth, h: a.clientHeight, x: 0, y: 0, way: [] }; st.min = Math.min(st.w, st.h) / 1000; st.z = st.min; clamp(); pins(); ways(false);
-    var sub = W.sub(), m = /^at-(.+)/.exec(sub), pt = {}, d0 = 0, moved = 0;
-    if (m) { var k = A.marks.filter(function (x) { return x[0] === m[1]; })[0]; if (k) { frame(k[4] - 90, k[5] - 90, k[4] + 90, k[5] + 90); choose(k[0]); if (innerHeight < 700) a.scrollIntoView({ block: 'start', behavior: 'instant' }); } }
-    else if (/^to-/.test(sub)) { ways(true); W.$('ways').scrollIntoView({ block: 'nearest', behavior: 'instant' }); }
-    a.onpointerdown = function (e) { if (e.target.closest('.zoom')) return; pt[e.pointerId] = [e.clientX, e.clientY]; moved = 0; d0 = 0; };
+    halt(); var a = W.$('atlas'); pick = ''; if (full) screen(false); if (!a) { st = null; return; } st = { x: 0, y: 0, way: [], tiles: {}, pins: [], dots: [] }; size(a); st.z = st.min; clamp(); pins(); ways(false); progress(); if (drawer) filters();
+    var sub = W.sub(), m = /^at-(.+)/.exec(sub), pt = {}, d0 = 0, moved = 0, trail = [], tap = null;
+    if (m && m[1].indexOf('p-') === 0 && M.areas.indexOf(m[1].slice(2)) >= 0) { zone(m[1].slice(2)); }
+    else if (m) { var k = A.marks.filter(function (x) { return x[0] === m[1]; })[0], q = k ? { x: k[4], y: k[5] } : BYID[m[1]]; if (q) { if (!k) on[q.k] = true; frame(q.x - 90, q.y - 90, q.x + 90, q.y + 90, 1); choose(m[1], 1); if (st.w <= 700) { st.y -= Math.min(st.h * .22, W.$('pick').offsetHeight / 2); clamp(); put(); } } }
+    else if (/^to-/.test(sub)) ways(true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (st) { st.pins.forEach(function (p) { p.w = 0; }); put(); } });
+    a.onpointerdown = function (e) { if (e.target.closest('.zoom')) return; halt(); pt[e.pointerId] = [e.clientX, e.clientY]; if (Object.keys(pt).length === 1) moved = 0; d0 = 0; trail = []; };
     a.onpointermove = function (e) {
       var p = pt[e.pointerId]; if (!p) return; if (e.pointerType === 'mouse' && !e.buttons) { a.onpointerup(e); return; } var ids = Object.keys(pt), dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); if (moved > 6 && !a.hasPointerCapture(e.pointerId)) try { a.setPointerCapture(e.pointerId); } catch (x) {}
-      pt[e.pointerId] = [e.clientX, e.clientY]; var r = a.getBoundingClientRect(); st.drag = moved > 6;
-      if (ids.length === 2) { var q = pt[ids[0]], s = pt[ids[1]], d = Math.hypot(q[0] - s[0], q[1] - s[1]), cx = (q[0] + s[0]) / 2 - r.left, cy = (q[1] + s[1]) / 2 - r.top; if (d0) zoom(d / d0, cx, cy); d0 = d; } else if (moved > 6) { st.x += dx; st.y += dy; clamp(); put(); }
+      pt[e.pointerId] = [e.clientX, e.clientY]; var r = a.getBoundingClientRect(); st.drag = moved > 6; st.moving = moved > 6;
+      if (ids.length === 2) { var q = pt[ids[0]], s = pt[ids[1]], d = Math.hypot(q[0] - s[0], q[1] - s[1]), cx = (q[0] + s[0]) / 2 - r.left, cy = (q[1] + s[1]) / 2 - r.top; if (d0) zoom(d / d0, cx, cy); d0 = d; trail = []; } else if (moved > 6) { st.x += dx; st.y += dy; clamp(); put(); trail.push([e.timeStamp, e.clientX, e.clientY]); if (trail.length > 6) trail.shift(); }
     };
-    a.onpointerup = a.onpointercancel = function (e) { delete pt[e.pointerId]; d0 = 0; st.drag = false; a.classList.remove('drag'); setTimeout(function () { moved = 0; }, 0); };
-    a.addEventListener('click', function (e) { if (moved > 6) { e.stopPropagation(); e.preventDefault(); } }, true);
-    a.onwheel = function (e) { if (!e.ctrlKey && !e.metaKey && document.activeElement !== a) return; if (!e.ctrlKey && (e.deltaY > 0 ? st.z <= st.min * 1.001 : st.z >= st.min * 6.99)) return; e.preventDefault(); var r = a.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), e.clientX - r.left, e.clientY - r.top); };
-    a.onkeydown = function (e) { if (e.target !== a) return; var k = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (k) { st.x += k[0]; st.y += k[1]; clamp(); put(); e.preventDefault(); } else if (e.key === '+' || e.key === '=') zoom(1.5, st.w / 2, st.h / 2); else if (e.key === '-') zoom(1 / 1.5, st.w / 2, st.h / 2); };
+    a.onpointerup = a.onpointercancel = function (e) {
+      delete pt[e.pointerId]; d0 = 0; st.drag = false; st.moving = false; a.classList.remove('drag'); setTimeout(function () { moved = 0; }, 0); var u = trail[0], v = trail[trail.length - 1];
+      if (e.type === 'pointerup' && u && v[0] > u[0] && e.timeStamp - v[0] < 60 && !calm()) { // let go while moving and the map glides on
+        var vx = (v[1] - u[1]) / (v[0] - u[0]), vy = (v[2] - u[2]) / (v[0] - u[0]), t = performance.now(), me = st; if (Math.hypot(vx, vy) > .12) { st.moving = true; halt.f = requestAnimationFrame(function run(n) { if (st !== me) return; var dt = Math.min(40, Math.max(0, n - t)); t = n; st.x += vx * dt; st.y += vy * dt; var f = Math.pow(.995, dt); vx *= f; vy *= f; clamp(); if (Math.hypot(vx, vy) < .02) { st.moving = false; put(); return; } put(); halt.f = requestAnimationFrame(run); }); } }
+      trail = [];
+    };
+    a.addEventListener('click', function (e) {
+      if (moved > 6) { e.stopPropagation(); e.preventDefault(); return; } if (e.target.closest('.zoom')) return; var r = a.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, b = e.target.closest('[data-pin]');
+      if (!b && tap && e.timeStamp - tap[0] < 320 && Math.hypot(x - tap[1], y - tap[2]) < 30) { tap = null; fly(aim(2.200, x, y)); return; }
+      var on1 = (!b || /kb|plc/.test(b.className)) && labels().filter(function (l) { return Math.abs(x - l[0]) < l[2] - 8 && Math.abs(y - l[1]) < 13; })[0], q = touch(x, y); if (on1 && !(b && /kb/.test(b.className) && Math.hypot(x - b.getBoundingClientRect().left + r.left - 22, y - b.getBoundingClientRect().top + r.top - 22) < 15) && !(q && Math.hypot(q.px - x, q.py - y) < 13)) { e.stopPropagation(); tap = null; choose(on1[3].dataset.pin); toCard(); return; }
+      if (q && (!b || b.classList.contains('plc'))) { e.stopPropagation(); tap = null; if (q.all.length === 1) { choose(q.all[0].id); toCard(); } else { var xs = q.all.map(function (m) { return m.x; }), ys = q.all.map(function (m) { return m.y; }), t = fit(Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)), far = st.z >= st.max * .99; if (far) { choose(q.all[0].id); toCard(); } else { t.z = Math.min(st.max, Math.max(st.z * 1.8, Math.min(t.z, st.z * 4))); t.x = st.w / 2 - q.x * t.z; t.y = st.h / 2 - q.y * t.z; fly(t); } } return; }
+      if (!b) tap = [e.timeStamp, x, y];
+    }, true);
+    a.onwheel = function (e) { if (!e.ctrlKey && !e.metaKey && document.activeElement !== a && !full) return; if (!e.ctrlKey && !full && (e.deltaY > 0 ? st.z <= st.min * 1.001 : st.z >= st.max * .999)) return; e.preventDefault(); halt(); var r = a.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), e.clientX - r.left, e.clientY - r.top); };
+    a.onkeydown = function (e) { if (e.target !== a) return; var k = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] }[e.key]; if (k) { fly({ z: st.z, x: st.x + k[0], y: st.y + k[1] }); e.preventDefault(); } else if (e.key === '+' || e.key === '=') fly(aim(1.6, st.w / 2, st.h / 2)); else if (e.key === '-') fly(aim(1 / 1.6, st.w / 2, st.h / 2)); };
   }
+  function open(yes) { drawer = yes; var f = W.$('filt'), b = W.$('filtb'); if (yes) filters(); f.hidden = !yes; b.setAttribute('aria-expanded', yes); if (yes) f.querySelector('button').focus({ preventScroll: true }); else b.focus({ preventScroll: true }); }
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !st) return; if (drawer) open(false); else if (pick) { shut(); backTo(); } else if (full) screen(false); });
   document.addEventListener('click', function (e) {
-    var z = e.target.closest('[data-z]'); if (z && st) { var k = +z.getAttribute('data-z'); glide(); if (k) zoom(k, st.w / 2, st.h / 2); else { st.z = st.min; clamp(); put(); } return; }
-    var l = e.target.closest('[data-layer]'); if (l && st) { k = l.getAttribute('data-layer'); on[k] = !on[k]; l.setAttribute('aria-pressed', on[k]); over(); pins(); return; }
-    var p = e.target.closest('[data-pin]'); if (p) { choose(p.getAttribute('data-pin')); return; }
-    var t = e.target.closest('[data-to]'); if (t) { to = t.getAttribute('data-to'); if (from === to) from = to === 'sacrament' ? 'glades' : 'sacrament'; W.$('wfrom').value = from; W.$('wto').value = to; ways(true); W.$('ways').scrollIntoView({ block: 'nearest' }); }
+    if (!st) return; var q = function (n) { var t = e.target.closest('[' + n + ']'); return t && t.getAttribute(n); }, v;
+    if (v = q('data-z')) { v = +v; if (v) fly(aim(v, st.w / 2, st.h / 2)); else fly({ z: st.min, x: 0, y: 0 }); return; }
+    if (v = q('data-map')) { if (v === 'filter') open(!drawer); else if (v === 'full') screen(!full); else { shut(); backTo(); } return; }
+    if (v = q('data-pre')) { Object.keys(K).forEach(function (k) { on[k] = PRE[v].indexOf(k) >= 0; }); filters(); pins(); return; }
+    if (v = q('data-layer')) { on[v] = !on[v]; filters(); over(); pins(); return; }
+    if (v = q('data-got')) { found(v, !F()[v]); return; }
+    if (v = q('data-near')) { nearest(v); toCard(); return; }
+    if (v = q('data-show')) { goTo(v); W.$('stage').scrollIntoView({ block: 'center', behavior: 'instant' }); toCard(); return; }
+    if (v = q('data-spot')) { spot(v); W.$('stage').scrollIntoView({ block: 'center', behavior: 'instant' }); toCard(); return; }
+    if (v = q('data-more')) { var b = e.target.closest('[data-kind]>div'), k = b.parentNode.dataset.kind; b.dataset.n = (+b.dataset.n || 40) + 40; listOf(b, area(v).filter(function (m) { return m.k === k; }), v); return; }
+    if (v = q('data-area-go')) { zone(v); W.$('stage').scrollIntoView({ block: 'nearest' }); toCard(); return; }
+    if (v = q('data-pin')) { choose(v); toCard(); return; }
+    if (v = q('data-to')) { if (full) screen(false); to = v; if (from === to) from = to === 'sacrament' ? 'glades' : 'sacrament'; W.$('wfrom').value = from; W.$('wto').value = to; ways(true); W.$('ways').scrollIntoView({ block: 'nearest' }); }
   });
-  document.addEventListener('change', function (e) { if (e.target.id === 'wfrom') { from = e.target.value; byHand = true; } else if (e.target.id === 'wto') to = e.target.value; else return; ways(true); });
-  var rs; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { W.routes(); var a = W.$('atlas'); if (!a || !st || a.clientWidth === st.w && a.clientHeight === st.h) return; var r = st.z / st.min, cx = (st.w / 2 - st.x) / st.z, cy = (st.h / 2 - st.y) / st.z; st.w = a.clientWidth; st.h = a.clientHeight; st.min = Math.min(st.w, st.h) / 1000; st.z = st.min * r; st.x = st.w / 2 - cx * st.z; st.y = st.h / 2 - cy * st.z; clamp(); put(); }, 120); });
+  document.addEventListener('change', function (e) { var f = e.target.getAttribute && e.target.getAttribute('data-found'); if (f && st) { found(f, e.target.checked); return; } if (e.target.id === 'wfrom') { from = e.target.value; byHand = true; } else if (e.target.id === 'wto') to = e.target.value; else return; ways(true); });
+  var rs; window.addEventListener('resize', function () { clearTimeout(rs); rs = setTimeout(function () { W.routes(); refit(); }, 120); });
+  W.treasure = function (p) { return tally(MARKS.filter(function (m) { return (!p || m.p === p) && TREASURE.indexOf(m.k) >= 0; })); };
+  /* the core asks for these: where the map was, for Back; and a quiet refresh when another tab saves */
+  W.mapState = function () { return st && { z: st.z / st.min, x: (st.w / 2 - st.x) / st.z, y: (st.h / 2 - st.y) / st.z, pick: pick, n: [].map.call(document.querySelectorAll('.lists [data-n]'), function (b) { return [b.parentNode.id, b.dataset.n]; }) }; };
+  W.mapBack = function (s) { if (!st || !s) return; (s.n || []).forEach(function (x) { var d = W.$(x[0]); if (d && d.dataset.kind) { var b = d.lastElementChild, p = d.parentNode.closest('[data-area]').dataset.area; b.dataset.n = x[1]; listOf(b, area(p).filter(function (m) { return m.k === d.dataset.kind; }), p); } }); if (s.pick) { if (BYID[s.pick]) on[BYID[s.pick].k] = true; choose(s.pick, 1); } halt(); st.z = st.min * s.z; st.x = st.w / 2 - s.x * st.z; st.y = st.h / 2 - s.y * st.z; clamp(); st.bucket = null; put(); };
+  W.mapFresh = function () { if (!st) return false; st.bucket = null; pins(); progress(); over(); if (drawer) filters(); var f = F(); [].forEach.call(document.querySelectorAll('[data-found]'), function (c) { c.checked = !!f[c.dataset.found]; }); return true; };
+  W.landed = function () { var s = W.$('stage'); if (!st || !/^at-/.test(W.sub())) return; if (s.getBoundingClientRect().bottom > innerHeight - (W.$('tabs').offsetWidth > W.$('tabs').offsetHeight ? 66 : 0)) s.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+  W.marks = MARKS;   /* for the search page */
   W.after = function () { W.routes(); setup(); if (W.after2) W.after2(); };
 })();
