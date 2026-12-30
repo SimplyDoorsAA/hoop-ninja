@@ -78,7 +78,7 @@
       if (hit & 1 << 12) move(0, -1); else if (hit & 1 << 13) move(0, 1); else if (hit & 1 << 14) move(-1, 0); else if (hit & 1 << 15) move(1, 0);
       if (hit & 1) { if (cur && cur.isConnected) { cur.click(); if (!cur.isConnected || P) { cur = null; if (document.activeElement && (P ? P.el : view).contains(document.activeElement) && document.activeElement !== view) mark(document.activeElement); } } else move(0, 1); }
       if (hit & 2) { if (P) P.el.close(); else history.back(); }
-      if (!P && hit & (1 << 4 | 1 << 5)) { var i = TABS.map(function (t) { return t[0]; }).indexOf(W.tab()) + (hit & 1 << 5 ? 1 : -1); W.go(TABS[(i + TABS.length) % TABS.length][0]); cur = null; }
+      if (!P && hit & (1 << 4 | 1 << 5)) { var i = TABS.map(function (t) { return t[0]; }).indexOf(W.top()) + (hit & 1 << 5 ? 1 : -1); W.go(TABS[(i + TABS.length) % TABS.length][0]); cur = null; }
     }
     window.addEventListener('gamepadconnected', function () { if (!raf) tick(); });
     if ([].some.call(navigator.getGamepads(), Boolean)) tick();

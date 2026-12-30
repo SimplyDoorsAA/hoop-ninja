@@ -19,4 +19,14 @@ ok(!/TODO|undefined|\?\?\?|lorem/i.test(raw), 'nothing half-written'); ok(!/—/
 // ticks already saved must keep their names: this list only ever grows
 const kept = JSON.parse(fs.readFileSync(new URL('./guide-steps.json', import.meta.url), 'utf8')); ok(kept.every(s => steps.includes(s)), 'no saved tick lost its step ' + kept.filter(s => !steps.includes(s)));
 ok(steps.every(s => kept.includes(s)), 'new steps are in guide-steps.json ' + steps.filter(s => !kept.includes(s)));
+// version 3: classes, the 100% walkthrough and the marks on the map
+{ const w = {}; for (const f of ['classes', 'hundred', 'marks']) { const t = fs.readFileSync(new URL('../nrftw-guide/' + f + '.js', import.meta.url), 'utf8'); new Function('window', t)(w); ok(!/undefined|TODO|lorem|—/.test(t) && (t.match(/\*\*/g) || []).length % 2 === 0, f + ' is clean'); }
+  const C = w.NRFTW_CLASSES.list, H = w.NRFTW_FULL, M = w.NRFTW_MARKS, ids = C.map(c => c.id), facs = ['born', 'hunters', 'guard', 'scuttlers', 'severed', 'unspoken'];
+  ok(C.length === 24 && facs.every(f => C.filter(c => c.faction === f).length === 4), '24 classes, four in each faction');
+  ok(C.every(c => c.traits.length >= 12 && c.runes.length >= 3 && c.how.length >= 3 && c.traits.every(t => t.length === 5 && 'foduafirst'.includes(t[2]) && [1, 11, 17, 21].includes(t[3]) && t[4])), 'every class is filled in');
+  ok(C.every(c => c.pairs.every(p => ids.includes(p[0]))) && w.NRFTW_CLASSES.tier.every(t => t[1].every(i => ids.includes(i))), 'class links lead somewhere');
+  const ticks = [].concat(...Object.values(H.areas).map(a => a.map(x => x[0])), ...Object.values(H.side).map(s => s.steps.map(x => x[0])), ...H.systems.map(s => s[2].map(x => x[0]))), all = ticks.concat(C.flatMap(c => c.traits.map(t => c.id + '/' + t[0])), M.marks.map(m => 'm:' + m[0]));
+  ok(new Set(all).size === all.length && !ticks.some(t => steps.includes(t)), 'every extra id is used once'); ok(Object.keys(H.areas).every(a => D.places.some(p => p.id === a)) && Object.keys(H.side).every(q => D.quests.some(x => x.id === q)), 'areas and side quests exist');
+  ok(M.marks.length > 1500 && M.marks.every(m => m[3] >= 0 && m[3] <= 1000 && m[2] >= 0 && m[2] <= 1000), 'marks lie on the map');
+  const f = new URL('./guide-extras.json', import.meta.url), keep = JSON.parse(fs.readFileSync(f, 'utf8')); ok(keep.every(i => all.includes(i)), 'no saved extra lost its id'); ok(all.every(i => keep.includes(i)), 'new extras are in guide-extras.json'); }
 process.exit(bad ? 1 : 0);

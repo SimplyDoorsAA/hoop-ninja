@@ -43,7 +43,7 @@
     return '<div class="page"><h1>Gear strategy</h1><p class="lead">' + esc(D.gear.lead) + '</p>' +
       (mine ? '<a class="mine" href="#gear/' + mine.id + '">' + crest(mine.id) + '<span class="tx"><span>Your build</span><b>' + esc(mine.name) + '</b><span>Now: ' + esc(mine.stages[stage()].weapon) + '</span></span></a>' : '<section class="quiz" id="quiz" aria-live="polite">' + quiz() + '</section>') +
       '<h2>Six ways to play</h2><div class="builds">' + B.builds.map(function (x) { return '<a class="bd" href="#gear/' + x.id + '">' + crest(x.id) + '<b>' + esc(x.name) + '</b><p>' + esc(x.line) + '</p><span class="meta">' + dots(x.ease) + (x.ease === 3 ? 'Easiest' : x.ease === 2 ? 'Some practice' : 'Hardest') + ', ' + RANGE[x.range].toLowerCase() + '</span></a>'; }).join('') + '</div>' +
-      '<h2>What to bring to each boss</h2><div class="bosses sm">' + D.bosses.map(poster).join('') + '</div>' + weapons() + '<h2>How gear works</h2><div class="list">' + D.gear.parts.map(function (s) { return W.fold('g-' + s.id, s.name, s.under, W.blocks(s.blocks) + W.sure(s.sure)); }).join('') + '</div></div>';
+      '<a class="banner" href="#classes"><img src="art/class-guard.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 24 classes</b><span>From the Steam test version, with a trait planner</span></span></a><h2>What to bring to each boss</h2><div class="bosses sm">' + D.bosses.map(poster).join('') + '</div>' + weapons() + '<h2>How gear works</h2><div class="list">' + D.gear.parts.map(function (s) { return W.fold('g-' + s.id, s.name, s.under, W.blocks(s.blocks) + W.sure(s.sure)); }).join('') + '</div></div>';
   };
   function build(b) {
     var now = stage(), mine = W.S.build === b.id;
