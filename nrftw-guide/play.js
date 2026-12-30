@@ -9,7 +9,7 @@
   function show() {
     var a = steps(), x = a[P.i], c = x[0], s = x[1], t = W.stop(s[0]), n = c.steps.indexOf(s) + 1, done = W.S.done[s[0]], o = P.el, art = W.artOf(s[0], c);
     var im = o.querySelector('.pi'); if (im.dataset.a !== art) { im.dataset.a = art; im.src = 'art/' + art + '.jpg'; }
-    o.querySelector('.pc').innerHTML = '<p class="lab">' + esc(c.title) + '<span>Step ' + n + ' of ' + c.steps.length + (s[2] ? ', extra' : '') + '</span></p>' + (t && t.stop.d ? '<div class="pd">' + W.arrow(t.stop, 1) + '</div>' : '') + '<p class="pt" tabindex="-1">' + md(s[1]) + '</p>' + (done ? '<p class="good">Already done</p>' : '');
+    o.querySelector('.pc').innerHTML = '<p class="lab">' + esc(c.title) + '<span>Step ' + n + ' of ' + c.steps.length + (s[2] ? ', extra' : '') + '</span></p>' + (t && t.stop.d ? '<div class="pd">' + W.arrow(t.stop, 1) + '</div>' : '') + '<p class="pt" tabindex="-1">' + md(s[1]) + '</p>' + (done ? '<p class="good">Already done</p>' : '') + W.flag(s[0], 1);
     o.querySelector('[data-p="prev"]').disabled = P.i === 0; o.querySelector('[data-p="next"]').disabled = P.i === a.length - 1; o.querySelector('[data-p="done"]').textContent = done ? 'Next' : 'Done'; var f = document.activeElement; if (o.open && (!o.contains(f) || f.disabled || f === o)) o.querySelector('[data-p="done"]').focus();
   }
   function open() {
@@ -23,7 +23,7 @@
   function shut() { if (!P) return; ['toast', 'said'].forEach(function (i) { document.body.appendChild(W.$(i)); }); P.el.remove(); P = null; fire(false); if (lock) { lock.release().catch(function () {}); lock = null; } W.redraw(); var b = document.querySelector('[data-play]'); if (b) b.focus({ preventScroll: true }); else if (back && back.isConnected) back.focus(); }
   function awake() { if (navigator.wakeLock && P) navigator.wakeLock.request('screen').then(function (l) { if (P) lock = l; else l.release(); }).catch(function () {}); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) awake(); else fire(false); });
-  document.addEventListener('keydown', function (e) { if (!P || P.pick) return; if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
+  document.addEventListener('keydown', function (e) { if (!P || P.pick || document.querySelector('#sheet')) return; if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
 
   /* ---- a campfire made of noise ---- */
   var ac = null, fo = null;

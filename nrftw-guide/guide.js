@@ -5,10 +5,10 @@
   var D = window.NRFTW, KEY = 'nrftwguide_v1', $ = function (i) { return document.getElementById(i); };
   var S = load(), view = $('view'), tab = 'path', sub = '', noStore = false;
 
-  function load() {
-    var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  function load() { var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return fix(s); }
+  function fix(s) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
-    ['done', 'stats', 'extra', 'drill', 'found'].forEach(function (k) { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
+    ['done', 'stats', 'extra', 'drill', 'found', 'flags'].forEach(function (k) { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
     ['traits', 'heroes', 'run'].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; }); if (typeof s.hero !== 'string') s.hero = '';
     if (typeof s.notes !== 'string') s.notes = ''; if (typeof s.build !== 'string') s.build = '';
     s.v = 1; return s;
@@ -65,7 +65,7 @@
     var n = nextStep(); if (!n) return hero('place-pass', 'The road is walked', 'Every step is ticked.', { tall: 1, more: '<div class="row"><a class="btn main" href="#more/endgame">What to do now</a><a class="btn" href="#more/journal">Open your journal</a></div>' });
     var c = n[0], id = n[1][0], s = stop(id), r = rest(c, id), k = count(c);
     return '<section class="hero tall now" id="nextbox" aria-label="Do this next"><img src="art/' + artOf(id, c) + '.jpg" alt="" width="1280" height="640" fetchpriority="high"><div class="embers" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div><div class="in"><p class="lab">Do this next</p><h1>' + esc(c.title) + '</h1>' +
-      '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : '') + '<p class="big">' + md(n[1][1]) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button><a class="btn" href="#path/' + c.id + '">See the route</a><button type="button" class="btn" data-play>Play mode</button></div>' +
+      '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : '') + '<p class="big">' + md(n[1][1]) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button><a class="btn" href="#path/' + c.id + '">See the route</a><button type="button" class="btn" data-play>Play mode</button>' + WG.flag(id, 2) + '</div>' +
       '<p class="stop">' + (r ? (r[0] === 1 ? 'This step ends at a safe place to stop.' : r[0] + ' steps to the next safe place to stop: ' + esc(r[1]) + '.') : k[1] - k[0] + ' steps left in this chapter.') + '</p></div></section>';
   }
   function card(c, i) {
@@ -74,7 +74,7 @@
 
   /* ---- a chapter: a route map for each walk, and its steps beside it ---- */
   function step(s, st, n) {
-    var nx = nextStep(), on = nx && nx[1][0] === s[0]; return '<li id="s-' + s[0] + '"' + (on ? ' class="on" aria-current="step"' : '') + '><label><input type="checkbox" data-step="' + s[0] + '"' + (S.done[s[0]] ? ' checked' : '') + '><span class="t">' + (n ? '<b class="k">' + n + '</b>' : '') + (on ? '<span class="opt nxt">Next</span> ' : '') + md(s[1]) + (s[2] ? ' <span class="opt">Extra</span>' : '') + '</span></label>' + (st ? WG.arrow(st) : '') + '</li>';
+    var nx = nextStep(), on = nx && nx[1][0] === s[0]; return '<li id="s-' + s[0] + '"' + (on ? ' class="on" aria-current="step"' : '') + '><label><input type="checkbox" data-step="' + s[0] + '"' + (S.done[s[0]] ? ' checked' : '') + '><span class="t">' + (n ? '<b class="k">' + n + '</b>' : '') + (on ? '<span class="opt nxt">Next</span> ' : '') + md(s[1]) + (s[2] ? ' <span class="opt">Extra</span>' : '') + '</span></label>' + (st ? WG.arrow(st) : '') + WG.flag(s[0]) + '</li>';
   }
   function chapter(c) {
     var i = D.path.indexOf(c), n = count(c), R = window.NRFTW_ROUTES[c.id], P = D.path[i - 1], N = D.path[i + 1], b = c.boss && by(D.bosses, c.boss), seen = {};
@@ -97,7 +97,7 @@
   var PAGES = {
     path: function (id) {
       var c = id && by(D.path, id); if (c) return chapter(c);
-      return nextBox() + '<div class="page">' + WG.meCard() + '<h2>The whole road</h2><p class="lead">Nine chapters, in the order that works best.</p><div class="chaps">' + D.path.map(card).join('') + '</div><h2>More to explore</h2><div class="trio"><a class="banner" href="#me/town"><img src="art/view-smithy.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Rebuild Sacrament</b><span>What to build first, and your house layout</span></span></a><a class="banner" href="#me/crucible"><img src="art/place-crucible.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The Crucible</b><span>Room by room, with an Echo helper</span></span></a><a class="banner" href="#me/craft"><img src="art/view-camp.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Crafting plan</b><span>What to make first for your build</span></span></a><a class="banner" href="#full"><img src="art/view-rookery.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 100% walkthrough</b><span>Every chest, secret and list we found</span></span></a><a class="banner" href="#classes"><img src="art/class-born.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 24 classes</b><span>From the Steam test version</span></span></a><a class="banner" href="#sights"><img src="art/view-temple.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Sights of the island</b><span>24 paintings, full screen</span></span></a></div><p class="covers">' + esc(D.meta.covers) + ' <a href="#more/about">What’s checked and what isn’t</a></p></div>';
+      return nextBox() + '<div class="page">' + WG.quickRow() + WG.meCard() + '<h2>The whole road</h2><p class="lead">Nine chapters, in the order that works best.</p><div class="chaps">' + D.path.map(card).join('') + '</div><h2>More to explore</h2><div class="trio"><a class="banner" href="#me/town"><img src="art/view-smithy.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Rebuild Sacrament</b><span>What to build first, and your house layout</span></span></a><a class="banner" href="#me/crucible"><img src="art/place-crucible.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The Crucible</b><span>Room by room, with an Echo helper</span></span></a><a class="banner" href="#me/craft"><img src="art/view-camp.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Crafting plan</b><span>What to make first for your build</span></span></a><a class="banner" href="#full"><img src="art/view-rookery.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 100% walkthrough</b><span>Every chest, secret and list we found</span></span></a><a class="banner" href="#classes"><img src="art/class-born.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 24 classes</b><span>From the Steam test version</span></span></a><a class="banner" href="#sights"><img src="art/view-temple.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Sights of the island</b><span>24 paintings, full screen</span></span></a></div><p class="covers">' + esc(D.meta.covers) + ' <a href="#more/about">What’s checked and what isn’t</a></p></div>';
     },
     quests: function () {
       var f = { all: 'All', main: 'Main story', side: 'Side quests', left: 'Not finished' };
@@ -118,7 +118,7 @@
     gear: function (id) { return WG.gearPage(id); },
     more: function (id) {
       if (id === 'journal') return WG.journal();
-      return '<div class="page"><h1>More</h1>' + (WG.stayBtn ? WG.stayBtn('btn') : '') + '<a class="banner" href="#more/journal"><img src="art/place-sacrament.jpg" alt="" width="1280" height="640"><span class="tx"><b>Your journal</b><span>Seals you have earned, and how far you are</span></span></a><a class="banner" href="#sights"><img src="art/view-temple.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Sights of the island</b><span>24 paintings, full screen</span></span></a><div class="list">' + D.more.map(function (s) { return fold('m-' + s.id, s.name, s.under, blocks(s.blocks) + sure(s.sure)); }).join('') +
+      return '<div class="page"><h1>More</h1>' + (WG.stayBtn ? WG.stayBtn('btn') : '') + WG.moreRow() + '<a class="banner" href="#more/journal"><img src="art/place-sacrament.jpg" alt="" width="1280" height="640"><span class="tx"><b>Your journal</b><span>Seals you have earned, and how far you are</span></span></a><a class="banner" href="#sights"><img src="art/view-temple.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Sights of the island</b><span>24 paintings, full screen</span></span></a><div class="list">' + D.more.map(function (s) { return fold('m-' + s.id, s.name, s.under, blocks(s.blocks) + sure(s.sure)); }).join('') +
         fold('m-notes', 'My notes', 'Kept on this device', '<label for="notes">Write anything you want to remember.</label><textarea id="notes">' + esc(S.notes) + '</textarea>') +
         fold('m-reset', 'Start a new run', 'Clears the ticks, keeps your notes', '<p>Use this for a new character. Every ticked step, beaten boss and find on the map is cleared.</p><button type="button" class="btn warn" id="reset">Clear all ticks</button>') + '</div></div>';
     }
@@ -156,7 +156,7 @@
   }
 
   /* ---- moving around: the address remembers where you are, so Back works ---- */
-  var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'path', classes: 'gear', me: 'gear', sights: 'more' };
+  var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'path', classes: 'gear', me: 'gear', sights: 'more', tonight: 'path', stuck: 'path', after: 'path', coop: 'more', move: 'more', flags: 'more' };
   var pend = null; try { history.scrollRestoration = 'manual'; } catch (e) {}
   function keep() { try { history.replaceState({ y: window.scrollY, q: $('q').value.trim(), open: [].map.call(view.querySelectorAll('details[open]'), function (d) { return d.id; }), map: tab === 'places' && WG.mapState ? WG.mapState() : null }, ''); } catch (e) {} }
   function reopen(l) { (l || []).forEach(function (i) { var d = $(i); if (d) { d.open = true; if (WG.fill) WG.fill(d); } }); }
@@ -205,12 +205,13 @@
     if (e.target.id === 'q') { var q = e.target.value.trim(); if (q) { find(); window.scrollTo({ top: 0, behavior: 'instant' }); say($('found').textContent); } else draw(); keep(); }
   });
   function find() { view.innerHTML = results($('q').value.trim()); view.className = 'v-search'; tabs(); }
+  function swap(n) { for (var k in S) delete S[k]; for (k in n) S[k] = n[k]; }   /* a whole new save, in the same object everybody holds */
   document.addEventListener('click', keep, true); var kt; window.addEventListener('scroll', function () { clearTimeout(kt); kt = setTimeout(keep, 200); }, { passive: true }); window.addEventListener('popstate', function (e) { clearTimeout(kt); pend = e.state; });
   document.querySelector('.skip').addEventListener('click', function (e) { e.preventDefault(); view.focus(); });
   $('find').addEventListener('submit', function (e) { e.preventDefault(); $('q').blur(); });
   window.addEventListener('hashchange', route);
-  window.addEventListener('storage', function (e) { if (e.key === KEY) { var n = load(); for (var k in S) delete S[k]; for (k in n) S[k] = n[k]; if (!$('q').value && document.activeElement.id !== 'notes') { var typing = document.activeElement; if (view.contains(typing) && typing.matches('textarea,input:not([type=checkbox]):not([type=range])')) { typing.addEventListener('blur', function () { setTimeout(redraw, 300); }, { once: true }); return; } if (tab === 'places' && WG.mapFresh()) bar(); else redraw(); } } }); // ticked in another tab
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { swap(load()); if (!$('q').value && document.activeElement.id !== 'notes') { var typing = document.activeElement; if (view.contains(typing) && typing.matches('textarea,input:not([type=checkbox]):not([type=range])')) { typing.addEventListener('blur', function () { setTimeout(redraw, 300); }, { once: true }); return; } if (tab === 'places' && WG.mapFresh()) bar(); else redraw(); } } }); // ticked in another tab
 
-  var WG = window.WG = { PAGES: PAGES, top: function () { return UNDER[tab] || tab; }, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, keyed: function () { return keys; }, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route };
+  var WG = window.WG = { PAGES: PAGES, top: function () { return UNDER[tab] || tab; }, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, keyed: function () { return keys; }, fix: fix, swap: swap, KEY: KEY, stored: function () { return !noStore; }, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
 })();

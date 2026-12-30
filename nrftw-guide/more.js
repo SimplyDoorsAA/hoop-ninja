@@ -10,7 +10,7 @@
   function got(l) { return [l.filter(function (x) { return S.done[x[0]]; }).length, l.length]; }
   function pct(n) { return n[1] ? n[0] === n[1] ? 100 : Math.min(99, Math.floor(n[0] / n[1] * 100)) : 0; }
   function add() { var a = [0, 0]; [].forEach.call(arguments, function (n) { a[0] += n[0]; a[1] += n[1]; }); return a; }
-  function row(id, html, d, tag) { return '<li id="s-' + id + '"><label><input type="checkbox" data-step="' + id + '"' + (S.done[id] ? ' checked' : '') + '><span class="t">' + (tag ? '<b class="tagk">' + tag + '</b> ' : '') + html + '</span></label>' + (d ? W.arrow({ d: d, far: 0 }) : '') + '</li>'; }
+  function row(id, html, d, tag) { return '<li id="s-' + id + '"><label><input type="checkbox" data-step="' + id + '"' + (S.done[id] ? ' checked' : '') + '><span class="t">' + (tag ? '<b class="tagk">' + tag + '</b> ' : '') + html + '</span></label>' + (d ? W.arrow({ d: d, far: 0 }) : '') + W.flag(id) + '</li>'; }
   function flat(o) { return [].concat.apply([], o); }
   var STORY = flat(D.path.map(function (c) { return c.steps; })), SIDES = Object.keys(H.side).filter(function (k) { return H.side[k].sure > 0; }), FINDS = flat(Object.keys(H.areas).map(function (k) { return H.areas[k]; })), SYS = flat(H.systems.map(function (s) { return s[2]; }));
   function sums() { return [['The story and its extras', got(STORY), 'path'], ['Side quests', got(flat(SIDES.map(function (k) { return H.side[k].steps; }))), 'quests'], ['Things written down area by area', got(FINDS), 'full'], ['Lists to finish', got(SYS), 'full'], ['Treasure on the map', W.treasure(), 'places']]; }
