@@ -115,7 +115,7 @@
     gear: function (id) { return WG.gearPage(id); },
     more: function (id) {
       if (id === 'journal') return WG.journal();
-      return '<div class="page"><h1>More</h1><a class="banner" href="#more/journal"><img src="art/place-sacrament.jpg" alt="" width="1280" height="640"><span class="tx"><b>Your journal</b><span>Seals you have earned, and how far you are</span></span></a><a class="banner" href="#sights"><img src="art/view-temple.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Sights of the island</b><span>24 paintings, full screen</span></span></a><div class="list">' + D.more.map(function (s) { return fold('m-' + s.id, s.name, s.under, blocks(s.blocks) + sure(s.sure)); }).join('') +
+      return '<div class="page"><h1>More</h1>' + (WG.stayBtn ? WG.stayBtn('btn') : '') + '<a class="banner" href="#more/journal"><img src="art/place-sacrament.jpg" alt="" width="1280" height="640"><span class="tx"><b>Your journal</b><span>Seals you have earned, and how far you are</span></span></a><a class="banner" href="#sights"><img src="art/view-temple.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Sights of the island</b><span>24 paintings, full screen</span></span></a><div class="list">' + D.more.map(function (s) { return fold('m-' + s.id, s.name, s.under, blocks(s.blocks) + sure(s.sure)); }).join('') +
         fold('m-notes', 'My notes', 'Kept on this device', '<label for="notes">Write anything you want to remember.</label><textarea id="notes">' + esc(S.notes) + '</textarea>') +
         fold('m-reset', 'Start a new run', 'Clears the ticks, keeps your notes', '<p>Use this for a new character. Every ticked step, beaten boss and find on the map is cleared.</p><button type="button" class="btn warn" id="reset">Clear all ticks</button>') + '</div></div>';
     }
@@ -165,7 +165,7 @@
     if (was) { reopen(was.open); if (tab === 'places') WG.mapBack(was.map); window.scrollTo({ top: was.y || 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); route.on = 1; name(); return; }
     var t = sub && PRE[tab] && $(PRE[tab] + sub);
     if (t && t.tagName === 'DETAILS') { t.open = true; t.scrollIntoView({ block: 'start', behavior: 'instant' }); t.querySelector('summary').focus({ preventScroll: true }); }
-    else { window.scrollTo({ top: 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); var w = (tab === 'gear' && (sub === 'weapons' || sub.indexOf('w-') === 0) || tab === 'me' && /^(echo|mat|rec)-/.test(sub)) && $(sub); if (w) { var wd = w.closest('details'); if (wd) wd.open = true; w.scrollIntoView({ block: 'start', behavior: 'instant' }); if (sub !== 'weapons') { w.classList.add('flash'); w.focus({ preventScroll: true }); } } }
+    else { window.scrollTo({ top: 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); var w = (tab === 'gear' && (sub === 'weapons' || sub.indexOf('w-') === 0) || tab === 'me' && /^(echo|mat|rec)-/.test(sub)) && $(sub); if (w) { for (var wd = w.closest('details'); wd; wd = wd.parentNode.closest('details')) wd.open = true; w.scrollIntoView({ block: 'start', behavior: 'instant' }); if (sub !== 'weapons') { w.classList.add('flash'); w.focus({ preventScroll: true }); } } }
     if (tab === 'places') WG.landed(); name(); route.on = 1;
   }
   function name() { var h1 = view.querySelector('h1'); document.title = (h1 && tab + sub !== 'path' ? h1.textContent + ' · ' : '') + 'Wicked Guide';

@@ -41,7 +41,11 @@
   function txt(t, n) { return typeof t === 'string' ? t.slice(0, n) : ''; }
   /* what a saved piece may hold. o gets the fields, x is what was saved, s the slot kind */
   function fit(l, n) { l = Array.isArray(l) ? l : []; return (l.length > n ? l.filter(Boolean) : l).slice(0, n); }   /* fewer slots: what is left moves up */
+  function mats(l, n) { /* a list of [what, how many]: what an upgrade asks for, or what you carry */
+    var seen = [], out = []; (Array.isArray(l) ? l : []).forEach(function (y) { if (!Array.isArray(y) || typeof y[0] !== 'string') return; var w = y[0].trim().slice(0, 40), c = int(y[1], 1, 99999); if (w && c && seen.indexOf(w) < 0 && out.length < n) { seen.push(w); out.push([w, c]); } }); return out;
+  }
   function clean(x, s, o) {
+    if (/^p[a-z0-9]{1,16}$/.test(x.i)) o.i = x.i; if (s !== 'r' && mats(x.m, 8).length) o.m = mats(x.m, 8);   /* i: a mark that saved sets use to find this very piece */
     var M = window.NRFTW_ME, c = COL.hasOwnProperty(x.c) && (x.c !== 'g' || !/[haglr]/.test(s)) ? x.c : 'w', L = COL[c], seen = {}; if (c !== 'w') o.c = c; if (s === 'r') { if (txt(x.t, 160)) o.t = txt(x.t, 160); return o; }
     if (FACET.hasOwnProperty(x.f) && facets(s).indexOf(x.f) >= 0) o.f = x.f; if (int(x.u, 1, 9)) o.u = int(x.u, 1, 9); if (int(x.x, 1, 4)) o.x = int(x.x, 1, 4);
     var g = fit(x.g, L[1]).map(function (n) { return M.gems.some(function (y) { return y[0] === n; }) ? n : ''; }); if (g.some(Boolean)) o.g = g;
@@ -49,5 +53,5 @@
     var e = (Array.isArray(x.e) ? x.e : []).filter(function (y) { return Array.isArray(y) && E.hasOwnProperty(y[0]) && on(y[0], s) && !seen[y[0]] && (seen[y[0]] = 1); }).slice(0, L[2]).map(function (y) { return [y[0], int(y[1], 1, 300)]; }); if (e.length) o.e = e;
     if (c === 'p' && BAD.hasOwnProperty(x.b)) o.b = x.b; if (txt(x.t, 160)) o.t = txt(x.t, 160); return o;
   }
-  window.NRFTW_GEAR = { E: E, BAD: BAD, COL: COL, SLOT: SLOT, FACET: FACET, facets: facets, on: on, range: range, clean: clean };
+  window.NRFTW_GEAR = { E: E, BAD: BAD, COL: COL, SLOT: SLOT, FACET: FACET, facets: facets, on: on, range: range, clean: clean, mats: mats };
 })();
