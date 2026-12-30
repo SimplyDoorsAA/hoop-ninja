@@ -6,7 +6,7 @@ One main page where you pick a game. Everything is saved on the device, so it al
 - `hoop-ninja/` Hoop Ninja (the offline copy of the claude.ai game, v83). How it is built: `tools/README.md`.
 - `lanternfall/` Lanternfall, which began as a tab in the PoE 2 leveling companion. Design notes: `docs/LANTERNFALL_DESIGN.md`.
 - `wickdelve/` Wickdelve, the 3D game that grew out of the Lanternfall 3D room test. Its own save: `wickdelve_save_v1`. `run.js` holds floors, levels, blessings and the save.
-- `nrftw-guide/` Wicked Guide, an unofficial guide to No Rest for the Wicked (not a game). `data.js` is all the words, `guide.js` draws them. Its save (ticks and notes) is `nrftwguide_v1`.
+- `nrftw-guide/` Wicked Guide, an unofficial guide to No Rest for the Wicked (not a game). `data.js` is the words, `routes.js` the directions for each step, `atlas.js` the positions on the island, `builds.js` the gear plans. `guide.js` is the core, `map.js` the maps, `gear.js` gear and bosses, `play.js` Play mode, seals and the controller. The paintings are made by `tools/guide-art/*.py`. Its save (ticks, notes, build, stats, practice scores) is `nrftwguide_v1`.
   Never change or reuse a step id in `data.js`: ticks are saved under it. After a game patch, update `meta` and the `sure` marks. Tests: `tests/guidetest.mjs`, and `tests/guidebrowser.mjs` by hand.
 - `sw.js` the one offline helper for every game. **Never edit it by hand**: run `python3 tools/build_sw.py` after any change.
 - `VERSION` the number shown under "For grown-ups". Raise it for each release.

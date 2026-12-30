@@ -26,7 +26,7 @@ path: [
   ['sac1-sage', 'Talk to the two hunters at the fire pit, then go east and wake the **Sage Road** Whisper.'],
   ['sac1-glades', 'Explore Orban Glades. Fight, gather and cook until you are level 4 or higher with a full stack of meals.'],
   ['sac1-warrick', 'Beat **Warrick the Torn** at the end of the glades.'],
-  ['sac1-watcher', 'Enter the city. Go to the **Rookery**, the tall tower in the north, and meet Roan and the Watcher. After the scene you wake in your own lodgings, and the quest ends.']],
+  ['sac1-watcher', 'Enter the city. Go to the **Rookery**, the tall tower near the middle, and meet Roan and the Watcher. After the scene you wake in your own lodgings, and the quest ends.']],
   tips: ['You can swim, but it uses stamina. Turn back before the bar is half empty.'] },
 
 { id: 'town', title: 'Set up in Sacrament', under: 'Do this before leaving the city again', sure: 2,
@@ -55,7 +55,7 @@ path: [
   why: 'Side quest: **Spoken and Unspoken**. The Crucible is a run of fights that gives gear, Gloamseed and Fallen Embers. It is also where you reset your stats.',
   steps: [
   ['cruc-elsa', 'Talk to **Elsa** in the market, up the stairs north of the Whisper.'],
-  ['cruc-altar', 'Meet her below the stone mason’s shop, by the cemetery in the north-east. Make an offering at the altar facing the statue.'],
+  ['cruc-altar', 'Meet her below the stone mason’s shop, by the cemetery on the north side. Make an offering at the altar facing the statue.'],
   ['cruc-pool', 'Go in, touch the Whisper, then make an offering at the inner altars. Step into the pool to start a run.'],
   ['cruc-first', 'Play one run. Dying is expected and moves the quest on.'],
   ['cruc-roan', 'Talk to Elsa, then ask **Roan** about her inscription. Carry on with other quests until he has an answer.'],
@@ -64,13 +64,13 @@ path: [
   tips: ['Traces are spent during a run. Gloamseed is kept, and you spend it with the Seneschal in the Crucible.'] },
 
 { id: 'servant', title: 'Servant of God', under: 'Nameless Pass, north-east of Sacrament', sure: 3, boss: 'twins',
-  why: 'Main quest. This and the next chapter open at about the same time and can be done in either order. I put this one first because the sewers in the next one are a level 15 area.',
+  why: 'Main quest. This and the next chapter open at about the same time and can be done in either order. I put this one first because the sewers in the next one are harder.',
   info: [['Starts with', 'Caretaker Alden, then Speaker Lucian, in Sacrament']],
   steps: [
   ['serv-church', 'If the church is boarded up, talk to **Orison Haley**, clear the church and ring its bell.', 1],
   ['serv-lucian', 'Talk to **Speaker Lucian** in Sacrament.'],
   ['serv-pass', 'From the Rookery cross the bridge, turn right, go up the slope and over the next bridge to **Nameless Pass**. Wake the Whisper.'],
-  ['serv-cottage', 'Take the **Old Cottage Key** beside the ladder shortcut above that first Whisper. The cottage is at the south-east end of the quarry and holds the Ring of Broken Promises.', 1],
+  ['serv-cottage', 'Take the **Old Cottage Key** beside the ladder shortcut above that first Whisper. The cottage is in the valley south-west of the quarry and holds the Ring of Broken Promises.', 1],
   ['serv-ashen', 'Climb the locked wooden fence and go up **Ashen Road**. Open the ladder shortcut on the left bridge.'],
   ['serv-quarry', 'Ride the wooden lift down to the **Quarry**. Wake the Whisper at the bottom.'],
   ['serv-crane', 'Solve the two cranes. Turn the first to the south platform and drop the ladder. Point the second north-west, then turn the first towards it. Climb and jump north.'],
@@ -84,15 +84,15 @@ path: [
   tips: ['The Twins are weak to fire. Put a Ruby in your weapon or buy a fire oil from Markos.', 'Bring a torch. The cave west of the quarry is dark and full of wolves.'] },
 
 { id: 'rats', title: 'Of Rats and Raiders', under: 'Orban Glades, then the Black Trench sewers', sure: 3, boss: 'darak',
-  why: 'Main quest. The first half is easy. The sewers are a level 15 area, so stop before them if you are lower.',
-  info: [['Starts with', 'Winnick, up the stairs from Danos'], ['Level', 'About 15 for the sewers']],
+  why: 'Main quest. The first half is easy. Guides disagree on the sewers: one says level 8 is enough, another says about 15. If you die a lot there, come back later.',
+  info: [['Starts with', 'Winnick, up the stairs from Danos'], ['Level', '8 to 15 for the sewers. Guides disagree.']],
   steps: [
   ['rats-winnick', 'Talk to **Winnick** in Sacrament.'],
   ['rats-darak1', 'Travel to the **Forgotten Bridge** Whisper in Orban Glades and go west past the burning gate. Kill the soldiers first, then fight **Falstead Darak**. He runs away part-way.'],
   ['rats-report', 'Report to Winnick, listen to him and Odessa argue, then talk to Odessa.'],
   ['rats-guards', 'Talk to **Rattigan** in his cage in the south of the city. Listen to the guards nearby.'],
   ['rats-key', 'Go down to the fountain on the lower level, to the west. Search the drunk guard by the bench for the **cage key**, then free Rattigan.'],
-  ['rats-drain', 'Go to the sewer mouth on the coast, north of the Shallows. Rattigan drains it.'],
+  ['rats-drain', 'Go to the sewer mouth in the cove at the north-east end of the Shallows. Rattigan drains it. If he isn’t there, one guide says to come back at night.'],
   ['rats-whisper1', 'In the **Black Trench** go left to a locked door, north, then down the stairs to the first Whisper.'],
   ['rats-cellar', 'Go down the stairs and north. The blue chest has the **Drainage Cellars Key**. Unlock the door and go west.'],
   ['rats-bridge1', 'Drop down and pull the lever to extend the south bridge. Cross it, go south and jump into the water.'],
@@ -192,40 +192,25 @@ quests: [
 { id: 'q-harvest', kind: 'side', name: 'Foul Harvest', where: 'The Black Trench', giver: 'A note in Sacrament about the farmer Willem', needs: 'A way into the sewers, and the class test version', gets: 'Willem comes back to Sacrament', sure: 0, note: 'Found in the files of the class test version. I couldn’t confirm it is in the live game.' }
 ],
 
-map: {
-  lines: [['M95 420 L175 300'], ['M175 300 L325 330'], ['M325 330 L425 215'], ['M425 215 L610 105'], ['M425 215 L300 105', 1], ['M425 215 L613 295'], ['M325 330 L330 455', 1], ['M95 420 C200 500 420 520 500 440', 1], ['M425 215 L500 440', 1], ['M425 215 L170 130', 1]],
-  nodes: [
-  { id: 'shallows', name: 'The Shallows', sub: 'start here', x: 95, y: 420 },
-  { id: 'keep', name: 'Mariner’s Keep', x: 175, y: 290 },
-  { id: 'glades', name: 'Orban Glades', x: 325, y: 330 },
-  { id: 'iona', name: 'Iona’s Cavern', x: 310, y: 455, kind: 'dark' },
-  { id: 'sacrament', name: 'Sacrament', sub: 'main town', x: 425, y: 205, kind: 'safe' },
-  { id: 'crucible', name: 'The Crucible', sub: 'below the city', x: 300, y: 85, kind: 'dark' },
-  { id: 'pass', name: 'Nameless Pass', sub: 'to the Mountain Gate', x: 625, y: 95 },
-  { id: 'meadows', name: 'Lowland Meadows', x: 630, y: 300 },
-  { id: 'trench', name: 'Black Trench', sub: 'sewers, enter by the coast', x: 510, y: 445, kind: 'dark' },
-  { id: 'marin', name: 'Marin Woods', sub: 'and Marin Village', x: 120, y: 95 }]
-},
-
 places: [
-{ id: 'shallows', name: 'The Shallows', under: 'The beach where you start', what: 'Beaches, caves and tide pools on the west coast. Gather food here, and find the axe and fishing rod.', whispers: ['Saltborn Tower (greater)'],
-  find: ['Woodcutter’s Axe, by the water near a caged cave', 'Fishing rod, on the beach south-west of Mariner’s Keep', 'Chests in the cave behind the waterfall, behind a breakable wooden wall, and under the bridge', 'Gordon, stuck on the broken bridge at the far west', 'The sewer mouth, to the north. You use it in Of Rats and Raiders.'], sure: 2 },
-{ id: 'keep', name: 'Mariner’s Keep', under: 'Ruined fort north-east of the beach', what: 'Your first real fights. The right-hand path goes straight on, and the left one is a long detour. Use ladders to make shortcuts.', whispers: ['Ramparts (lesser)'],
+{ id: 'shallows', name: 'The Shallows', under: 'The beach where you start', what: 'Beaches, caves and tide pools on the south-west coast. Gather food here, and find the axe and fishing rod.', whispers: ['Saltborn Tower (greater)'],
+  find: ['Woodcutter’s Axe, by the water near a caged cave', 'Fishing rod, on the beach south-west of Mariner’s Keep', 'Chests in the cave behind the waterfall, behind a breakable wooden wall, and under the bridge', 'Gordon, stuck on the broken bridge at the far west', 'The sewer mouth, in the cove to the north-east. You use it in Of Rats and Raiders.'], sure: 2 },
+{ id: 'keep', name: 'Mariner’s Keep', under: 'Ruined fort just north of the beach', what: 'Your first real fights. The right-hand path goes straight on, and the left one is a long detour. Use ladders to make shortcuts.', whispers: ['Ramparts (lesser)'],
   find: ['Copper Pickaxe, on a body off the north-west tower', 'Storage Room Key and Copper Shovel, near the gate watchtower', 'Mess Hall Key, on a guard’s body by the boardwalk', 'A secret area: use the lift lever twice', 'The west door opens with the Western Bridge Key'], sure: 2 },
 { id: 'glades', name: 'Orban Glades', under: 'Woods and water before the city', what: 'The first open area. It is good for wood, copper and practice. The raiders’ camp in the west belongs to a later quest.', whispers: ['Sage Road (greater)', 'Forgotten Bridge (lesser)', 'Iona’s Cavern (lesser)'],
   find: ['Chest behind the waterfall. Swim west to reach it.', 'Chest among the four statues', 'The Caretaker and Marin’s Might can appear here as bounty targets, in the test version’s map data'], sure: 2 },
 { id: 'iona', name: 'Iona’s Cavern', under: 'Cave below Orban Glades', what: 'One short trip for The Potion Seller. The ladder down is just south of where you first meet the two hunters.', whispers: ['Iona’s Cavern (lesser), by the flower'], sure: 3 },
-{ id: 'sacrament', name: 'Sacrament', under: 'The main town', what: 'Shops, houses, crafting and most quests. The marketplace is the middle of everything. The Rookery is the tall tower in the north, and Beggar’s Alley is below.', whispers: ['Marketplace (greater), your travel hub', 'Crucible Atrium (greater), below the stone mason’s shop'],
+{ id: 'sacrament', name: 'Sacrament', under: 'The main town', what: 'Shops, houses, crafting and most quests. The marketplace is the middle of everything. The Rookery is the tall tower near the middle, and Beggar’s Alley is below.', whispers: ['Marketplace (greater), your travel hub', 'Crucible Atrium (greater), below the stone mason’s shop'],
   find: ['Captain Randolph, for bounties and challenges', 'The War Room and Caroline’s inn', 'Finley’s stall, once you free him from the quarry', 'House signs. See More, then Houses.'], sure: 2 },
 { id: 'crucible', name: 'The Cerim Crucible', under: 'Below the cemetery side of Sacrament', what: 'A run of fight rooms with a boss at the end. See More, then The Crucible.', sure: 2 },
 { id: 'pass', name: 'Nameless Pass', under: 'Mountains north-east of Sacrament', what: 'The biggest area. The lower part is for Servant of God, and the lava and the gate are for Faith and Flame.', whispers: ['Ashen Road (greater)', 'Quarry Elevator', 'Quarry Dungeon', 'Shrouded Cavern', 'Cerim Chamber', 'The Cauldron', 'Mountain Gate'],
-  find: ['Old Cottage Key, beside the ladder shortcut above the first Whisper', 'Ring of Broken Promises, in the Old Cottage at the south-east end of the quarry. It raises the damage you deal and the damage you take.', 'Quarry Guard Key, in a small hanging cage. It frees Finley.', 'Glowing pond near the lava. You can fish in it.', 'Weak wall on the first landing of the last stairs, with ore behind it'], danger: 'The wolf cave west of the quarry is dark. Bring a torch.', sure: 2 },
-{ id: 'trench', name: 'The Black Trench', under: 'Sewers below Sacrament', what: 'A long maze of levers and water levels, for enemies around level 15. You enter from the coast, not from the city.', whispers: ['Central Chamber (greater)', 'Fungal Shrine (lesser)', 'The Depths (lesser)'],
+  find: ['Old Cottage Key, beside the ladder shortcut above the first Whisper', 'Ring of Broken Promises, in the Old Cottage, in the valley south-west of the quarry. It raises the damage you deal and the damage you take.', 'Quarry Guard Key, in a small hanging cage. It frees Finley.', 'Glowing pond near the lava. You can fish in it.', 'Weak wall on the first landing of the last stairs, with ore behind it'], danger: 'The wolf cave west of the quarry is dark. Bring a torch.', sure: 2 },
+{ id: 'trench', name: 'The Black Trench', under: 'Sewers below Sacrament', what: 'A long maze of levers and water levels, for enemies around level 8 to 15. You enter from the coast, not from the city.', whispers: ['Central Chamber (greater)', 'Fungal Shrine (lesser)', 'The Depths (lesser)'],
   find: ['Drainage Cellars Key, in a blue chest north of the first Whisper', 'Water Channel Key, up the stairs past the timed bridge', 'Sewer Lever Handle, across the wooden path. It works several machines.'], sure: 3 },
-{ id: 'meadows', name: 'Lowland Meadows', under: 'Farmland south of Sacrament', what: 'Sunflower fields, a poisoned marsh and a raiders’ lumber mill. The hunters’ camp is only safe until the quest moves on.', whispers: ['Lumber Mill (greater)', 'Hunters Vale (lesser)', 'Windmill (lesser)', 'Weeping Sisters (lesser)'],
+{ id: 'meadows', name: 'Lowland Meadows', under: 'Farmland south of the city', what: 'Sunflower fields, a poisoned marsh and a raiders’ lumber mill. The hunters’ camp is only safe until the quest moves on.', whispers: ['Lumber Mill (greater)', 'Hunters Vale (lesser)', 'Windmill (lesser)', 'Weeping Sisters (lesser)'],
   find: ['Chest on the back wall of the lumber mill. Climb the vines.', 'Boar Tusk, on a roof ledge near the lookout tower', 'Meadows Gate, a dark cave'], danger: 'The green water poisons you.', sure: 2 },
 { id: 'marin', name: 'Marin Woods and Marin Village', under: 'Forest, village and treetop temple', what: 'Living roots block the paths. Only Dire Nettle Spores clear them, and each spore is a small climbing puzzle. The village is a safe place with its own shops.', whispers: ['Harvest Road (greater)', 'Marin Village (greater)', 'Seeker’s Rest (lesser)', 'Winged Door (lesser)', 'Balak Taw Roost (lesser)', 'Temple of Day and Night (lesser)'],
-  find: ['Shops: Cyriel (materials), Dolan (tools and arms), Trelo (brews) and Irmgard (trades hunting parts)', 'The Unbreakable Egg, a hidden boss above the treetops'], danger: 'I couldn’t confirm exactly where the road into Marin Woods leaves from, so its place on the sketch is approximate. Follow the quest marker after you talk to Will.', sure: 2 }
+  find: ['Shops: Cyriel (materials), Dolan (tools and arms), Trelo (brews) and Irmgard (trades hunting parts)', 'The Unbreakable Egg, a hidden boss above the treetops'], danger: 'The road there leaves the north side of the city. That comes from map data, not from a written guide, so follow the quest marker too.', sure: 2 }
 ],
 
 bosses: [
@@ -256,34 +241,9 @@ bosses: [
 ],
 
 gear: { lead: 'The live game has no classes. Your weapon decides your build, so pick one you enjoy and raise the stats it asks for.', parts: [
-{ id: 'pick', name: 'Which build should I play?', under: 'Start here if you are not sure', sure: 1, blocks: [
-  { p: '**My pick for a first run: strength with a Claymore.** You can get it on the first beach, it needs one stat, and it leads to one of the best weapons in the game.' },
-  { t: { name: 'Builds', head: ['Build', 'Raise', 'Early weapon', 'Aim for'], rows: [
-    ['**Strength** (easiest)', 'Strength, then health and stamina', 'Claymore', 'Corpse Smeared Blade'],
-    ['**Faith tank**', 'Faith, equip load', 'Cleric’s Mace and a shield', 'Fetid Club, which hits harder the more you wear'],
-    ['**Ice mage**', 'Intelligence, focus', 'Any staff', 'Falling Sky'],
-    ['**Archer**', 'Dexterity, focus', 'Short Bow from Fillmore', 'Lacquered Bow'],
-    ['**Quick blade**', 'Dexterity and faith', 'Any fast sword', 'Wind of Death'],
-    ['**Battle mage**', 'Strength and intelligence', 'Any strength weapon', 'Cinder & Stone']] } },
-  { h: 'A simple plan for stats' },
+{ id: 'stats', name: 'A simple plan for stats', under: 'Works for every build', sure: 1, blocks: [
   { l: ['First, reach what your weapon needs.', 'Then keep health and stamina about level with each other, near 15 by level 10 and 20 by level 20.', 'Add equip load only when it moves you to a better dodge.', 'Skip focus early, unless you are a mage or an archer.'] },
   { tip: 'You can undo a bad choice. See More, then Change your stats.' } ] },
-{ id: 'weapons', name: 'Best weapons and where they drop', under: 'What the tier lists agree on', sure: 1, blocks: [
-  { p: 'Two 2026 weapon lists put the first six here at or near the top. The needs come from one of those lists, so check the item in the game before you spend points on it.' },
-  { t: { name: 'Best weapons', head: ['Weapon', 'Needs', 'Why', 'Where'], rows: [
-    ['**Corpse Smeared Blade** (great sword)', '22 strength', 'Heals you as you hit, and gives a lot of stamina', 'Warrick, small chance. Also reported from the Crucible.'],
-    ['**Fetid Club** (great club)', '26 faith', 'Damage grows with the weight you wear', 'The Riven Twins, or Bloodbound Torment in an outbreak'],
-    ['**Falling Sky** (staff)', '42 intelligence', 'Ice spells. Each rune attack makes the next ones stronger.', 'Crucible'],
-    ['**Cinder & Stone** (great hammer)', '16 strength, 16 intelligence', 'Fire, area damage and low needs', 'Crucible'],
-    ['**Wind of Death** (katana)', 'Dexterity and faith', 'Stronger when your health is low. Risky.', 'Cyvion, the Echo Knight'],
-    ['**Falstead’s Fury** (straight sword)', '22 strength, 22 faith', 'Good for parrying and safe with a shield', 'Falstead Darak'],
-    ['**Lacquered Bow**', 'Dexterity', 'The best-rated bow', 'The Riven Twins'],
-    ['**Sinew** (rapier)', 'Dexterity', 'Heals you as you hit', 'The Riven Twins, or Bloodbound Torment'],
-    ['**Midnight Blade**', 'Not confirmed', 'A strong all-round pick', 'Crucible end chest'],
-    ['**Bleeder’s Delight**, **Proud Lance**', 'Not confirmed', 'Proud Lance is weaker for a while after you get hit', 'Plagued leaders in outbreaks']] } },
-  { w: 'Drops are random. A place listed here means it can drop there, not that it will.' } ] },
-{ id: 'early', name: 'Good weapons before Sacrament', under: 'From the first two areas', sure: 1, blocks: [
-  { l: ['**Claymore** (great sword): in the big iron chest at the ruined tower on the shore, west of the first bridge. A strong enemy guards it. You need some strength to use it.', '**Short Bow** and **Blood-Rusted Sword**: Fillmore sells them once you free him.', '**Scythe of Wretches**: can turn up in the side paths and boxes before the mess hall in Mariner’s Keep. It is not guaranteed.', '**Gnarled Staff**: around the shipwrecks in the Shallows.'] } ] },
 { id: 'weight', name: 'Weight and dodging', under: 'The setting that matters most in a fight', sure: 2, blocks: [
   { t: { name: 'Weight classes', head: ['Class', 'Dodge', 'Good for'], rows: [
     ['**Light**', 'Quick step. Fast, and you can repeat it.', 'Bows, rapiers, daggers. You take more damage.'],
@@ -357,10 +317,11 @@ more: [
 { id: 'about', name: 'About this guide', under: 'Version, sources and what isn’t checked', blocks: [
   { p: 'Unofficial and only for personal use. Written in our own words, with no pictures from the game. No Rest for the Wicked belongs to Moon Studios.' },
   { h: 'What it covers' }, { p: 'The live early access game (Together, with Patch 1 and Hotfix 9). Checked on 30 December 2026 by reading, not by playing.' },
-  { h: 'What I couldn’t confirm' }, { l: ['Exact spots for every chest, ore and tree. Use the map links below.', 'The level you need for the last three main quests', 'Where the road to Marin Woods starts', 'Weapon needs, food healing and town costs. Patches change these numbers.', 'Two quests that are only in the test version’s files'] },
+  { h: 'What I couldn’t confirm' }, { l: ['Exact spots for every chest, ore and tree. Use the map links below.', 'The level you need for the last three main quests', 'The compass direction of about 4 in 10 steps. The route maps draw those as dashed lines.', 'Weapon needs, food healing and town costs. Patches change these numbers.', 'Two quests that are only in the test version’s files'] },
   { p: 'Each page says how well it was checked. If the game and the guide disagree, trust the game.' },
   { h: 'Maps with every marker' }, { links: [['No Muffins for the Wicked: map', 'https://nomuffinsforthewicked.com/map', 'test version data'], ['Gamepressure: map', 'https://www.gamepressure.com/no-rest-for-the-wicked/interactive-map/zf113df', 'older'], ['Guides4gamers: map', 'https://guides4gamers.com/no-rest-for-the-wicked/maps/isola-sacra/', '']] },
-  { h: 'Sources' }, { links: [
+  { h: 'Sources' }, { p: 'The island map is our own painting. The positions on it come from the open community map by seroperson.' }, { links: [
+    ['Community map by seroperson', 'https://github.com/seroperson/nrftw-interactive-map', 'positions'], ['Gamepressure: unique weapons', 'https://www.gamepressure.com/no-rest-for-the-wicked/all-unique-weapons/z8113c0', 'weapon needs'], ['SlashSkill: builds', 'https://www.slashskill.com/best-builds-in-no-rest-for-the-wicked-together-update/', 'builds'],
     ['Patch 1 notes', 'https://forum.norestforthewicked.com/t/patch-notes-together-patch-1/25662', 'official'], ['Together notes', 'https://forum.norestforthewicked.com/t/no-rest-for-the-wicked-together-update-patch-notes-sneak-peak/21726', 'official'], ['The Breach notes', 'https://forum.norestforthewicked.com/t/patch-notes-the-breach/15046', 'official'],
     ['No Muffins for the Wicked', 'https://nomuffinsforthewicked.com/quests', 'quest steps from the game’s files'], ['nrftw.wiki.gg', 'https://nrftw.wiki.gg/wiki/Quests', ''], ['Fextralife wiki', 'https://norestforthewicked.wiki.fextralife.com/Bosses', 'bosses'], ['Wicked Dossier', 'https://wickeddossier.com/', 'shops, gems, drops'],
     ['Into Indie Games', 'https://intoindiegames.com/walkthrough-hub/no-rest-for-the-wicked-walkthrough-hub/', 'early quests'], ['NoobFeed', 'https://www.noobfeed.com/articles/no-rest-for-the-wicked-complete-weeping-sisters', 'later quests'], ['Guides4gamers', 'https://guides4gamers.com/no-rest-for-the-wicked/pois/whispers/', 'Whispers'], ['SlashSkill', 'https://www.slashskill.com/best-weapons-in-no-rest-for-the-wicked-breach-update/', 'weapons'], ['Power Up Gaming', 'https://powerupgaming.co.uk/2026/01/28/no-rest-for-the-wicked-tier-list-best-weapons-ranked/', 'weapon ranking'], ['GamesRadar', 'https://www.gamesradar.com/games/action-rpg/no-rest-for-the-wicked-respec/', 'changing stats'], ['CIX Gaming', 'https://cixgaming.com/articles/no-rest-for-the-wicked-best-class/', 'class test'], ['Gamer Guides', 'https://www.gamerguides.com/no-rest-for-the-wicked/guide', 'food, keys, dodging'], ['Prima Games', 'https://primagames.com/gaming/where-to-find-the-pickaxe-and-axe-in-no-rest-for-the-wicked', 'tools and keys'], ['Charlie Intel', 'https://charlieintel.com/games/where-to-find-tools-in-no-rest-for-the-wicked-320472', 'tools'], ['Sense', 'https://senseos.gg/guides/no-rest-for-the-wicked/update-history/', 'update history']] } ] }
