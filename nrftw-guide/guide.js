@@ -206,7 +206,7 @@
   document.querySelector('.skip').addEventListener('click', function (e) { e.preventDefault(); view.focus(); });
   $('find').addEventListener('submit', function (e) { e.preventDefault(); $('q').blur(); });
   window.addEventListener('hashchange', route);
-  window.addEventListener('storage', function (e) { if (e.key === KEY) { var n = load(); for (var k in S) delete S[k]; for (k in n) S[k] = n[k]; if (!$('q').value && document.activeElement.id !== 'notes') { if (tab === 'places' && WG.mapFresh()) bar(); else redraw(); } } }); // ticked in another tab
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { var n = load(); for (var k in S) delete S[k]; for (k in n) S[k] = n[k]; if (!$('q').value && document.activeElement.id !== 'notes') { var typing = document.activeElement; if (view.contains(typing) && typing.matches('textarea,input:not([type=checkbox]):not([type=range])')) { typing.addEventListener('blur', function () { setTimeout(redraw, 300); }, { once: true }); return; } if (tab === 'places' && WG.mapFresh()) bar(); else redraw(); } } }); // ticked in another tab
 
   var WG = window.WG = { PAGES: PAGES, top: function () { return UNDER[tab] || tab; }, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});

@@ -59,7 +59,7 @@
 
   /* ---- controller: D-pad or left stick moves the frame, A taps, B goes back, LB and RB change section ---- */
   if (navigator.getGamepads) (function () {
-    var cur = null, was = 0xffff, at = 0, raf = 0, view = W.view, TABS = W.TABS;
+    var cur = null, from = {}, pad = 0, was = 0xffff, at = 0, raf = 0, view = W.view, TABS = W.TABS;
     function all() { return [].filter.call((P ? P.el : document).querySelectorAll('a[href]:not(.skip),button:not(:disabled),summary,input,textarea,select'), function (e) { var c = e.closest('details:not([open])'); if (c && e.parentNode !== c) return false; /* a closed entry still gives its boxes a size */ if (e.closest('#pins')) return false; var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); }
     function mark(e) { if (cur) cur.classList.remove('gpf'); cur = e; if (e) { e.classList.add('gpf'); e.focus({ preventScroll: true }); if (!P || P.pick) e.scrollIntoView({ block: 'center', behavior: 'instant' }); } }
     function choose(s) { /* a controller can't open a browser drop-down, so show the same choices as buttons */
@@ -82,10 +82,11 @@
       [[12, 1, -1], [13, 1, 1], [14, 0, -1], [15, 0, 1]].forEach(function (d) { if ((p.buttons[d[0]] && p.buttons[d[0]].pressed) || ax[d[1]] * d[2] > .55) b |= 1 << d[0]; });
       var now = Date.now(), dirs = b & 0xf000, hit = b & ~was; if (dirs && !(hit & 0xf000) && now - at > 240) hit |= dirs; was = b; if (!hit) return; if (hit & 0xf000) at = now;
       if (hit & 1 << 12) move(0, -1); else if (hit & 1 << 13) move(0, 1); else if (hit & 1 << 14) move(-1, 0); else if (hit & 1 << 15) move(1, 0);
-      if (hit & 1) { if (cur && cur.isConnected && cur.tagName === 'SELECT') choose(cur); else if (cur && cur.isConnected) { cur.click(); if (!cur.isConnected || P) { cur = null; if (document.activeElement && (P ? P.el : view).contains(document.activeElement) && document.activeElement !== view) mark(document.activeElement); } } else move(0, 1); }
-      if (hit & 2) { if (P) P.el.close(); else history.back(); }
+      if (hit & 1) { if (cur && cur.isConnected && cur.tagName === 'SELECT') choose(cur); else if (cur && cur.isConnected) { var href = cur.getAttribute('href'); if (href && href.charAt(0) === '#') { from[location.hash] = href; pad = 1; } cur.click(); if (!cur.isConnected || P) { cur = null; if (document.activeElement && (P ? P.el : view).contains(document.activeElement) && document.activeElement !== view) mark(document.activeElement); } } else move(0, 1); }
+      if (hit & 2) { if (P) P.el.close(); else { pad = 1; history.back(); } }
       if (!P && hit & (1 << 4 | 1 << 5)) { var i = TABS.map(function (t) { return t[0]; }).indexOf(W.top()) + (hit & 1 << 5 ? 1 : -1); W.go(TABS[(i + TABS.length) % TABS.length][0]); cur = null; }
     }
+    window.addEventListener('hashchange', function () { if (!pad) return; pad = 0; setTimeout(function () { var l = from[location.hash], n = l && [].filter.call(view.querySelectorAll('a[href]'), function (a) { return a.getAttribute('href') === l && a.getBoundingClientRect().width; })[0] || view.querySelector('.inslot .bright button'); if (n && !P) mark(n); }, 60); });   /* opening a piece lands on it, going back lands where you were */
     window.addEventListener('gamepadconnected', function () { if (!raf) tick(); });
     if ([].some.call(navigator.getGamepads(), Boolean)) tick();
     window.addEventListener('pageshow', function () { was = 0xffff; });

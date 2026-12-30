@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.68.0', HASH = 'cdb04bf3fd';
+const RELEASE = '1.68.0', HASH = '4aa92f0893';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -127,8 +127,8 @@ const FILES = {
  "nrftw-guide/art/view-whisper.jpg": "d31be6e5b75b",
  "nrftw-guide/art/view-windmill.jpg": "941d47735fc3",
  "nrftw-guide/atlas.js": "a215fea080c9",
- "nrftw-guide/bench.css": "804d67950f10",
- "nrftw-guide/bench.js": "7a649077eb34",
+ "nrftw-guide/bench.css": "3ff22c6d2daf",
+ "nrftw-guide/bench.js": "994d0661171d",
  "nrftw-guide/builds.js": "48709562ce34",
  "nrftw-guide/classes.js": "b41138f24adc",
  "nrftw-guide/data.js": "28ccfdb6d7e4",
@@ -138,10 +138,10 @@ const FILES = {
  "nrftw-guide/fonts/alegreya-latin-wght-normal.woff2": "5b1fd9ebedd0",
  "nrftw-guide/fonts/alegreya-sans-latin-400-normal.woff2": "3393f6c2eb1c",
  "nrftw-guide/fonts/alegreya-sans-latin-700-normal.woff2": "2c71b1491cae",
- "nrftw-guide/gear-data.js": "97c08b3c825b",
+ "nrftw-guide/gear-data.js": "d23000a38281",
  "nrftw-guide/gear.js": "da2356daf00f",
  "nrftw-guide/guide.css": "c9a8fb0dd922",
- "nrftw-guide/guide.js": "ffed2ca68f67",
+ "nrftw-guide/guide.js": "6e6f6a4d2c3a",
  "nrftw-guide/hundred.js": "9c80f76aac5b",
  "nrftw-guide/icon-192.png": "7a84dfb05b8b",
  "nrftw-guide/icon-512.png": "12950b4ec028",
@@ -151,11 +151,11 @@ const FILES = {
  "nrftw-guide/map.js": "491c890cb6ef",
  "nrftw-guide/marks.js": "98fb61925b66",
  "nrftw-guide/me-data.js": "a2c8c69f9950",
- "nrftw-guide/me.css": "853679d04f93",
- "nrftw-guide/me.js": "92e82c918233",
+ "nrftw-guide/me.css": "b64c8b3f8ea5",
+ "nrftw-guide/me.js": "3dfc003c1ec4",
  "nrftw-guide/more.css": "572f6d570f4e",
  "nrftw-guide/more.js": "03af0acbd909",
- "nrftw-guide/play.js": "b1eec5d4c7dc",
+ "nrftw-guide/play.js": "62cd234ca628",
  "nrftw-guide/routes.js": "a0399a90ab0e",
  "nrftw-guide/town.js": "4ff6faa54fc7",
  "wickdelve/apple-touch-icon.png": "4358353ceb25",
