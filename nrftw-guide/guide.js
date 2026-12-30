@@ -19,8 +19,8 @@
   function by(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function list(a) { return '<ul>' + a.map(function (x) { return '<li>' + md(x) + '</li>'; }).join('') + '</ul>'; }
   function dl(rows) { return '<dl>' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + md(r[1]) + '</dd>'; }).join('') + '</dl>'; }
-  function table(t) { return '<div class="tablewrap" tabindex="0" role="region" aria-label="' + esc(t.name || t.head[0]) + ' table"><table><thead><tr>' + t.head.map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-    t.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (/^[\d+]/.test(c) && c.length < 14 ? ' class="n"' : '') + '>' + md(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>'; }
+  function table(t) { return '<div class="tablewrap" tabindex="0" role="region" aria-label="' + esc(t.name || t.head[0]) + ' table"><table' + (t.head.length === 4 ? ' class="stk"' : '') + '><thead><tr>' + t.head.map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    t.rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td data-l="' + esc(t.head[i]) + '"' + (/^[\d+]/.test(c) && c.length < 14 ? ' class="n"' : '') + '>' + md(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>'; }
   var SURE = { 3: 'Checked: several sources agree.', 2: 'Two sources agree.', 1: 'From one source only. Check it in the game.', 0: 'Not confirmed in the live game.' };
   function sure(n) { return n == null ? '' : '<p class="sure' + (n < 2 ? ' low' : '') + '">' + SURE[n] + '</p>'; }
   function fold(id, title, under, body, o) {

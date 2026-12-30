@@ -89,3 +89,8 @@ mark{background:#6b5520;color:inherit;border-radius:3px}
 #tabs{top:0;right:auto;width:112px;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:calc(76px + env(safe-area-inset-top)) 0 0 env(safe-area-inset-left);z-index:4}
 #tabs button{flex:none;min-height:80px;border-top:0;border-left:3px solid transparent;font-size:.9375rem}#tabs button[aria-current]{border-left-color:var(--rust);background:var(--pan2)}#toast{bottom:24px}}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* tables on a phone: whole words, and the four-column ones become short lists */
+th,td{overflow-wrap:normal;word-break:normal}
+@media (max-width:600px){.stk,.stk tbody,.stk tr,.stk td{display:block}.stk thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.stk tr{padding:10px 0;border-bottom:1px solid var(--line,#3a4646)}.stk td{border:0;padding:2px 0 2px 7.5em}.stk td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.5em;color:var(--dim)}
+.stk td:first-child{padding-left:0;font-size:1.0625rem}.stk td:first-child::before{content:none}}

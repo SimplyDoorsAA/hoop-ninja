@@ -257,7 +257,7 @@ bosses: [
 
 gear: { lead: 'The live game has no classes. Your weapon decides your build, so pick one you enjoy and raise the stats it asks for.', parts: [
 { id: 'pick', name: 'Which build should I play?', under: 'Start here if you are not sure', sure: 1, blocks: [
-  { p: '**My pick for a first run: strength with a Claymore.** You can get it on the first beach, it needs one stat, and it leads straight to two of the best weapons in the game.' },
+  { p: '**My pick for a first run: strength with a Claymore.** You can get it on the first beach, it needs one stat, and it leads to one of the best weapons in the game.' },
   { t: { name: 'Builds', head: ['Build', 'Raise', 'Early weapon', 'Aim for'], rows: [
     ['**Strength** (easiest)', 'Strength, then health and stamina', 'Claymore', 'Corpse Smeared Blade'],
     ['**Faith tank**', 'Faith, equip load', 'Cleric’s Mace and a shield', 'Fetid Club, which hits harder the more you wear'],
