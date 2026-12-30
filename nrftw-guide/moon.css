@@ -38,3 +38,10 @@ body:not(.dn):has(#view>.hero:first-child) .brand,body:not(.dn):has(#view>.chero
 @media (forced-colors:active){#tabs{border:2px solid}}
 .now .lab{color:var(--ink)}
 @media (max-width:389px){.todo .row{gap:7px}.todo .row .btn{padding-inline:14px}}
+/* timers, deaths, where are you now */
+.kd[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold);background:var(--pan2)}
+.lvpick{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}.lvpick .stp{width:170px;margin:0}.lvpick .stp input{font:700 1.375rem var(--serif)}.lvpick .chips{margin:0}
+#nowsum{margin-top:28px;padding:18px}#nowsum .btn{margin-top:10px}
+.tms,.dts,.nws{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px;max-width:none!important}.tms li,.dts li{margin:0;background:var(--pan);border-radius:20px;padding:14px 16px}.tms .up1{box-shadow:inset 0 0 0 2px var(--gold)}.tm{display:flex;justify-content:space-between;gap:12px;align-items:baseline;line-height:1.2}.tm b{font:700 1.25rem/1.15 var(--serif);min-width:0;overflow-wrap:anywhere}.tm span{flex:none;color:var(--gold);font-weight:700}.tms .roll{display:block;margin:10px 0 6px}.tms p{margin:4px 0 0}.tms .btn{margin-top:8px}.tms .row .btn{margin-top:4px}
+#tname{display:block;width:100%;min-height:48px;margin-top:6px;border:1px solid var(--edge);border-radius:14px;background:var(--pan);padding:0 14px}
+.dts li{display:flex;gap:12px;align-items:center;justify-content:space-between}.dts b{display:block;font:700 1.1875rem/1.2 var(--serif)}.dts span{color:var(--dim)}.cnt1{color:var(--dim);font:400 1.0625rem var(--sans);margin-left:6px}.why button{min-height:50px;background:var(--pan)}.nws li{margin:0;padding:0 0 10px;border-bottom:1px solid var(--line)}.nws ul{margin:.25em 0}

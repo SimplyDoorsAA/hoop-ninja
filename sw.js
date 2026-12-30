@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.69.0', HASH = '41fa0386eb';
+const RELEASE = '1.69.0', HASH = '0d49f2856c';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -133,8 +133,8 @@ const FILES = {
  "nrftw-guide/classes.js": "b41138f24adc",
  "nrftw-guide/climb.css": "cc1afe014fe8",
  "nrftw-guide/climb.js": "3c9b35c137aa",
- "nrftw-guide/coach.js": "2c61c42610ce",
- "nrftw-guide/data.js": "2d0a68643ee2",
+ "nrftw-guide/coach.js": "1a1be67cc65a",
+ "nrftw-guide/data.js": "7fb6b2478942",
  "nrftw-guide/fonts/OFL-cormorant.txt": "60700d351cac",
  "nrftw-guide/fonts/OFL-karla.txt": "edf2c840acb9",
  "nrftw-guide/fonts/cormorant-latin-600-italic.woff2": "89530ea23b53",
@@ -144,13 +144,14 @@ const FILES = {
  "nrftw-guide/gear-data.js": "0e11a9090c4d",
  "nrftw-guide/gear.js": "52c046e1ff75",
  "nrftw-guide/guide.css": "8d09213c4f66",
- "nrftw-guide/guide.js": "4d6760d68574",
+ "nrftw-guide/guide.js": "c5970fdf9801",
  "nrftw-guide/hundred.js": "9c80f76aac5b",
  "nrftw-guide/icon-192.png": "7a84dfb05b8b",
  "nrftw-guide/icon-512.png": "12950b4ec028",
- "nrftw-guide/index.html": "d0970de28deb",
+ "nrftw-guide/index.html": "823e74bea90b",
  "nrftw-guide/kit.css": "2ad2138a6236",
- "nrftw-guide/kit.js": "24b1526628ab",
+ "nrftw-guide/kit.js": "53e8c1346ffb",
+ "nrftw-guide/log.js": "b81f1166ec2c",
  "nrftw-guide/manifest.webmanifest": "22f9d960f7ae",
  "nrftw-guide/map.css": "4ca810a0903b",
  "nrftw-guide/map.js": "f315daaebabe",
@@ -158,7 +159,7 @@ const FILES = {
  "nrftw-guide/me-data.js": "cd86b2fd6121",
  "nrftw-guide/me.css": "d3e0d07f4961",
  "nrftw-guide/me.js": "13aff70e9208",
- "nrftw-guide/moon.css": "ac8e78185991",
+ "nrftw-guide/moon.css": "40464f755f2d",
  "nrftw-guide/more.css": "bd18dc274bd3",
  "nrftw-guide/more.js": "4c93ce69e9b5",
  "nrftw-guide/pics.js": "6e1003f8e6d5",
