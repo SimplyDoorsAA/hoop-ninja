@@ -69,7 +69,7 @@
       document.body.appendChild(o); P = { el: o, pick: 1 }; o.showModal(); mark(o.querySelector('[aria-pressed]') || o.firstChild);
     }
     function move(dx, dy) {
-      if (!cur || !cur.isConnected) { var f = document.activeElement; mark(P ? P.el.querySelector('[data-p="done"]') : f !== document.body && view.contains(f) && f !== view ? f : view.querySelector('button,a,summary') || all()[0]); return; }
+      if (!cur || !cur.isConnected) { var f = document.activeElement; mark(P ? P.el.querySelector('[data-p="done"]') : f !== document.body && view.contains(f) && f !== view ? f : view.querySelector('button,a:not(.tonl),summary') || all()[0]); return; }
       var a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, best = null, score = 1e9, fixed = !!cur.closest('#tabs,#top');
       all().forEach(function (e) { if (e === cur) return; var r = e.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay;
         if (!fixed && dy && e.closest('#tabs,#top')) return;                       /* up and down stay in the page; left and right reach the sections */

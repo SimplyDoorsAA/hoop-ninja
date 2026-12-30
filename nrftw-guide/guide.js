@@ -64,7 +64,7 @@
   function nextBox() {
     var n = nextStep(); if (!n) return hero('place-pass', 'The road is walked', 'Every step is ticked.', { tall: 1, more: '<div class="row"><a class="btn main" href="#more/endgame">What to do now</a><a class="btn" href="#more/journal">Open your journal</a></div>' });
     var c = n[0], id = n[1][0], s = stop(id), r = rest(c, id), k = count(c);
-    return '<section class="hero tall now" id="nextbox" aria-label="Do this next"><img src="art/' + artOf(id, c) + '.jpg" alt="" width="1280" height="640" fetchpriority="high"><div class="embers" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div><div class="in"><p class="lab">Do this next</p><h1>' + esc(c.title) + '</h1>' +
+    return '<section class="hero tall now" id="nextbox" aria-label="Do this next"><img src="art/' + artOf(id, c) + '.jpg" alt="" width="1280" height="640" fetchpriority="high"><div class="embers" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div><div class="in"><p class="lab">Do this next</p><a class="tonl" href="#tonight">Tonight’s plan</a><h1>' + esc(c.title) + '</h1>' +
       '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : '') + '<p class="big">' + md(n[1][1]) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button><a class="btn" href="#path/' + c.id + '">See the route</a><button type="button" class="btn" data-play>Play mode</button>' + WG.flag(id, 2) + '</div>' +
       '<p class="stop">' + (r ? (r[0] === 1 ? 'This step ends at a safe place to stop.' : r[0] + ' steps to the next safe place to stop: ' + esc(r[1]) + '.') : k[1] - k[0] + ' steps left in this chapter.') + '</p></div></section>';
   }
