@@ -63,3 +63,9 @@ h1{font-size:1.75rem}h2{font-size:1.4375rem;margin:1.3em 0 .4em}.page{padding-to
 .stp .of{font-style:normal;color:var(--dim);margin-right:8px;white-space:nowrap}.cnt .stp:has(.of) input{width:2.4em;text-align:right;padding-right:.35em}.verdict:focus{outline:none}.verdict:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 @media (max-width:599px) and (max-height:600px){.crown p{display:none}.board{padding:4px 4px}.board,.board .col,.board .rings{gap:4px}.board .slot{min-height:56px;padding:2px}.board .rings .slot{min-height:46px}.board .slot small{font-size:.8125rem}.board .dia{height:11px;margin-top:0}}
 @media (max-width:599px){.page>h1{margin-bottom:12px}.piece .can.yes{display:none}.piece .ph{align-items:start}}
+@media (forced-colors:active){.strip [aria-current],#tabs [aria-current]{outline:3px solid Highlight;outline-offset:-3px}}
+@media (max-width:599px){.menav .fr{font-size:min(1.0625rem,4.5vw);overflow-wrap:anywhere}.board .slot b{font-size:min(1rem,4.2vw)}.board .slot b.w2{font-size:min(.875rem,3.7vw)}.board .slot b.w3{font-size:min(.8125rem,3.5vw)}.side select{font-size:min(1.0625rem,4.4vw)}#top{flex-wrap:wrap}#find{flex:1 1 7em}}
+@media (max-width:22em){#toast{bottom:calc(136px + env(safe-area-inset-bottom))}}
+/* a phone on its side: one row that slides */
+@media (min-width:600px) and (max-height:480px){.menav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}.menav>*{flex:none}}
+.v-classes a,.v-classes b{overflow-wrap:anywhere}
