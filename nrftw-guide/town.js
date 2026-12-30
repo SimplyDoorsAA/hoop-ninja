@@ -78,7 +78,7 @@
   /* ==== the Crucible ==== */
   var UP = [['y-cruc-heal', 'Echo Heal', 10, 'Refill health with Traces during a run. Cheap, and it helps every time.'], ['y-cruc-unique-echoes', 'Unique Echoes', 30, 'Puts stronger Echoes in the pool. The biggest jump in power.'], ['y-cruc-corpus', 'Iron Corpus', 20, 'Lets you move stat points at the statue. Buy it earlier if your points are wrong.'], ['y-cruc-mending', 'Sacred Mending', 20, 'The Seneschal repairs your gear during a run.'], ['y-cruc-scavenged', 'Scavenged Remains', 20, 'He sells Fallen Embers, gems and materials that change each day.'], ['y-cruc-forge', 'Aetheric Forge', 20, 'Finishes every building project in Sacrament that is under way. Save it for a big one.'], ['y-cruc-cleanse', 'World Cleanse', 20, 'Clears the Pestilence from the island. Only useful after the story.']];
   W.crucSteps = UP; W.townSteps = M.town;
-  var offer = [], land = '', ef = 'best', LET = { C: 'Common', M: 'Magical', P: 'Plagued', U: 'Unique', R: 'Rare' };
+  var last = [], offer = [], land = '', ef = 'best', LET = { C: 'Common', M: 'Magical', P: 'Plagued', U: 'Unique', R: 'Rare' };
   function echo(n) { for (var i = 0; i < M.echoes.length; i++) if (M.echoes[i][0] === n) return M.echoes[i]; return null; }
   function run() { if (!Array.isArray(S.run)) S.run = []; if (run.ok !== S.run) { S.run = S.run.filter(echo).slice(0, 16); run.ok = S.run; } return S.run; }
   function score(e, s) { return { always: 6, good: 4, situational: 1.5, skip: -3 }[e[5]] + (e[4].indexOf(s) >= 0 ? 2 : e[4].indexOf('any') >= 0 ? 1 : -1.5); }
@@ -87,7 +87,7 @@
     var l = offer.filter(function (n, i) { return offer.indexOf(n) === i; }).map(echo).filter(Boolean).sort(function (a, b) { return score(b, s) - score(a, s); }), names = M.echoes.map(function (e) { return e[0]; }).sort(), r = run();
     return '<section class="quiz" id="ehelp"><h2>Which Echo should I take?</h2><p>Pick the ones you are offered. The best one for ' + STY[s] + ' goes on top.</p><div class="offers">' + [0, 1, 2, 3].map(function (i) { return '<label>Offer ' + (i + 1) + '<select data-offer="' + i + '"><option value="">Choose</option>' + names.map(function (n) { return '<option' + (offer[i] === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>'; }).join('') + '</div>' +
       (l.length ? '<ol class="rank">' + l.map(function (e, i) { return '<li' + (i ? '' : ' class="best"') + '><div><b>' + esc(e[0]) + '</b><span>' + (i ? '' : l.length > 1 ? 'Take this one. ' : '') + esc(e[1]) + '</span><p>' + esc(why(e, s)) + '</p></div><button type="button" class="btn' + (i ? '' : ' main') + '" data-echo="' + esc(e[0]) + '" aria-label="I took it: ' + esc(e[0]) + '">I took it</button></li>'; }).join('') + '</ol>' : '') +
-      '<h3>This run: ' + r.length + ' of 16 Echoes</h3>' + (r.length ? '<ul class="runl">' + r.map(function (n, i) { return '<li>' + esc(n) + '<button type="button" data-unecho="' + i + '" aria-label="Remove ' + esc(n) + '">×</button></li>'; }).join('') + '</ul><button type="button" class="btn" data-newrun>Start a new run</button>' : '<p class="small">Tap “I took it” to keep track.</p>') + '</section>';
+      '<h3>This run: ' + r.length + ' of 16 Echoes</h3>' + (r.length ? '<ul class="runl">' + r.map(function (n, i) { return '<li>' + esc(n) + '<button type="button" data-unecho="' + i + '" aria-label="Remove ' + esc(n) + '">×</button></li>'; }).join('') + '</ul><button type="button" class="btn" data-newrun>Start a new run</button>' : '<p class="small">Tap “I took it” to keep track.</p>') + (last.length ? ' <button type="button" class="btn" data-oldrun>Bring back the last run (' + last.length + (last.length === 1 ? ' Echo' : ' Echoes') + ')</button>' : '') + '</section>';
   }
   W.crucPage = function (h) {
     if (/^echo-/.test(W.sub()) && land !== W.sub()) ef = 'all'; land = W.sub();
@@ -107,7 +107,8 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-echo]'), l; if (b) { l = run(); if (l.length >= 16) { W.toast('You already hold 16. Remove one first.'); return; } var n = b.getAttribute('data-echo'); l.push(n); offer = []; W.save(); W.redraw(); W.toast(n + ' added to this run.'); document.querySelector('[data-offer="0"]').focus({ preventScroll: true }); return; }
     if ((b = e.target.closest('[data-unecho]'))) { l = run(); l.splice(+b.getAttribute('data-unecho'), 1); W.save(); W.redraw(); (document.querySelector('[data-unecho]') || document.querySelector('[data-offer]')).focus({ preventScroll: true }); return; }
-    if (e.target.closest('[data-newrun]')) { var old = run().slice(); S.run = []; offer = []; W.save(); W.redraw(); W.toast('New run. The list is empty.', function () { S.run = old; W.save(); W.redraw(); }, 1); return; }
+    if (e.target.closest('[data-newrun]')) { var old = last = run().slice(); S.run = []; offer = []; W.save(); W.redraw(); W.toast('New run. The list is empty.', function () { S.run = old; last = []; W.save(); W.redraw(); }, 1); if (!document.activeElement || document.activeElement === document.body) document.querySelector('[data-offer]').focus({ preventScroll: true }); return; }
+    if (e.target.closest('[data-oldrun]')) { S.run = last; last = []; W.save(); W.redraw(); W.toast('Your last run is back.'); document.querySelector('[data-newrun]').focus({ preventScroll: true }); return; }
     if ((b = e.target.closest('[data-ef]'))) { ef = b.getAttribute('data-ef'); W.redraw(); document.querySelector('[data-ef="' + ef + '"]').focus({ preventScroll: true }); }
   });
 

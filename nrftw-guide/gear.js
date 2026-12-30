@@ -82,6 +82,6 @@
     var d = e.target.closest('[data-drill]'); if (d) { t = d.getAttribute('data-drill'); if (t === 'start') { var b = W.by(D.bosses, W.sub()); dr = { b: b, q: shuffle(b.moves), i: 0, ok: 0 }; ask(''); } else { var m = dr.q[dr.i], ok = dr.a[+t] === m[1]; if (ok) dr.ok++; dr.i++; ask('<p class="' + (ok ? 'good' : 'bad') + '">' + (ok ? 'Right.' : esc(m[0]) + ': ' + esc(m[1]) + '.') + '</p>'); } }
   });
   function stat(k, v) { W.S.stats[k] = W.heroStat(k, Math.max(0, Math.min(200, Math.round(v) || 0))); W.save(); W.$('wps').innerHTML = weaponList(); }
-  document.addEventListener('input', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-stat'); if (k) stat(k, parseInt(e.target.value, 10)); });
-  document.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-stat'); if (k) e.target.value = W.S.stats[k]; });
+  document.addEventListener('input', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-stat'); var n = parseInt(e.target.value, 10); if (k && n >= 0) stat(k, n); });   /* an empty box keeps the old number */
+  document.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-stat'); if (k) e.target.value = W.S.stats[k] || 0; });
 })();

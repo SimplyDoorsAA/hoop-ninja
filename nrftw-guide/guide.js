@@ -29,9 +29,10 @@
     o = o || {};
     return '<details id="' + id + '" class="' + (o.done ? 'done' : '') + '"' + (o.open ? ' open' : '') + '><summary>' + '<span class="tx"><b>' + esc(title) + '</b><span>' + esc(under || '') + '</span></span>' + (o.count ? '<span class="ct' + (o.done ? ' ok' : '') + '">' + o.count + '</span>' : '') + '</summary><div class="body">' + body + '</div></details>';
   }
+  var keys = 0; document.addEventListener('keydown', function () { keys = 1; }, true); document.addEventListener('pointerdown', function () { keys = 0; }, true);
   function toast(t, undo, jump) { /* jump: move the keyboard to Undo, for the big ones */
     var b = $('toast'); (document.querySelector('dialog[open]') || document.body).appendChild(b); b.textContent = t + (noStore ? ' This device is blocking or out of storage, so it will be forgotten when you close the guide.' : ''); b.className = 'on'; clearTimeout(toast.t);
-    if (undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.onclick = function () { b.className = ''; undo(); var a = document.activeElement; if (!a || a === document.body || b.contains(a)) (document.querySelector('dialog[open] button') || view).focus({ preventScroll: true }); }; b.appendChild(u); if (jump) u.focus({ preventScroll: true }); }
+    if (undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.onclick = function () { b.className = ''; undo(); var a = document.activeElement; if (!a || a === document.body || b.contains(a)) (document.querySelector('dialog[open] button') || view).focus({ preventScroll: true }); }; b.appendChild(u); if (jump && keys) u.focus({ preventScroll: true }); }
     var hide = function () { if (b.contains(document.activeElement)) { toast.t = setTimeout(hide, 3000); return; } b.className = ''; }; toast.t = setTimeout(hide, undo ? 9000 : 3500);
   }
   function say(t) { var b = $('said'); (document.querySelector('dialog[open]') || document.body).appendChild(b); b.textContent = ''; clearTimeout(say.t); say.t = setTimeout(function () { b.textContent = t; }, 120); }   /* for screen readers */
