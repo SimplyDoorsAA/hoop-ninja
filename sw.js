@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.68.0', HASH = '1f9f12ac9d';
+const RELEASE = '1.68.0', HASH = 'd68c4a659b';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -129,7 +129,7 @@ const FILES = {
  "nrftw-guide/atlas.js": "a215fea080c9",
  "nrftw-guide/builds.js": "48709562ce34",
  "nrftw-guide/classes.js": "b41138f24adc",
- "nrftw-guide/data.js": "f75ae288cba2",
+ "nrftw-guide/data.js": "f3dae662545b",
  "nrftw-guide/fonts/OFL-alegreya-sans.txt": "0677891e6a14",
  "nrftw-guide/fonts/OFL-alegreya.txt": "f6f60d5d4cf4",
  "nrftw-guide/fonts/alegreya-latin-wght-italic.woff2": "ad9efeea167f",
