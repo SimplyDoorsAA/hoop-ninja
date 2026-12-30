@@ -159,15 +159,15 @@
   }
 
   /* ---- moving around: the address remembers where you are, so Back works ---- */
-  var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'road', quests: 'road', bosses: 'road', classes: 'gear', me: 'gear', sights: 'more', tonight: 'more', stuck: 'more', after: 'more', coop: 'more', move: 'more', flags: 'more', start: 'more', timers: 'more', deaths: 'more', news: 'more' };
+  var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'road', quests: 'road', bosses: 'road', classes: 'gear', me: 'gear', sights: 'more', tonight: 'path', stuck: 'path', after: 'more', coop: 'more', move: 'more', flags: 'more', start: 'more', timers: 'more', deaths: 'more', news: 'more' };
   function under() { return tab === 'path' && sub ? 'road' : UNDER[tab] || tab; }
   var pend = null; try { history.scrollRestoration = 'manual'; } catch (e) {}
   function keep() { try { history.replaceState({ y: window.scrollY, q: $('q').value.trim(), open: [].map.call(view.querySelectorAll('details[open]'), function (d) { return d.id; }), map: tab === 'places' && WG.mapState ? WG.mapState() : null }, ''); } catch (e) {} }
   function reopen(l) { (l || []).forEach(function (i) { var d = $(i); if (d) { d.open = true; if (WG.fill) WG.fill(d); } }); }
   function route() {
     var was = pend; pend = null;
-    var h; try { h = decodeURIComponent(location.hash.slice(1)).split('/'); } catch (e) { h = ['']; } tab = PAGES[h[0]] ? h[0] : 'path'; sub = h[1] || '';
-    $('q').value = ''; if (sub && tab === 'quests') qf = 'all'; draw();
+    var h; try { h = decodeURIComponent(location.hash.slice(1)).split('/'); } catch (e) { h = ['']; } var top0 = route.on && under(); tab = PAGES[h[0]] ? h[0] : 'path'; sub = h[1] || '';
+    WG.from = tab === 'me' ? top0 === 'gear' && WG.from === 'more' && /^(town|craft|crucible|now)$/.test(sub) || top0 === 'more' ? 'more' : '' : ''; $('q').value = ''; if (sub && tab === 'quests') qf = 'all'; draw();
     if (was && was.q) { $('q').value = was.q; find(); }
     if (was) { reopen(was.open); if (tab === 'places') WG.mapBack(was.map); window.scrollTo({ top: was.y || 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); route.on = 1; name(); return; }
     var t = sub && PRE[tab] && $(PRE[tab] + sub);

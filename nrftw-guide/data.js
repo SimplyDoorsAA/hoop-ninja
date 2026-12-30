@@ -277,7 +277,7 @@ more: [
   'Healing comes from cooked food. Always carry a stack of soup.', 'You can eat only a few meals in each fight. The Watcher can raise that limit for Plague Ichor.', 'Fight one enemy at a time. Pull them back to a doorway.', 'Dying costs gear durability, not your items. Carry repair powder.',
   'Resting at a Whisper brings enemies back.', 'Pull every lever and kick down every ladder. Shortcuts are the real checkpoints.', 'Quests no longer give experience. You level by fighting, so don’t run past everything.', 'Pick up all wood, ore and clay. The town needs it.',
   'Parrying gives focus, which pays for your rune attacks.', 'Kick enemies off ledges.'] } ] },
-{ id: 'town', name: 'Rebuilding Sacrament', under: 'What to build first', sure: 1, blocks: [
+{ id: 'town', name: 'Sacrament in short', under: 'How rebuilding the town works', sure: 1, blocks: [
   { p: 'Give materials to Danos. Since the Together update, projects finish in seconds instead of hours, but they cost more.' },
   { p: 'Start with the **Lodgings Staircase**, then **Grinnich** and **Danos’ Study**. The Study opens research, and the second level of the smithy, the tailors and the woodworker. After that it depends on your build.' },
   { go: ['Open the building plan', 'me/town'] } ] },
@@ -293,13 +293,13 @@ more: [
   { p: 'Furniture adds comfort. Sleep in your bed to get a bonus for a while. 50 comfort is a good first goal.' },
   { go: ['See the house layout and comfort table', 'me/town'] } ] },
 { id: 'respec', name: 'Change your stats', under: 'Undo a bad build', sure: 2, blocks: [ { l: ['Unlock the Crucible (the quest Spoken and Unspoken).', 'Reach the safe room in the middle of a run, at floor 5. Buy **Iron Corpus** from the Seneschal for 20 Gloamseed.', 'Back at the entrance, use the statue with the blue light.', 'Most guides say each **Fallen Ember** moves one point. One says up to 10. Try one Ember first and look at the price.'] }, { tip: 'Buy Iron Corpus early, even if you don’t need it yet. Save your Fallen Embers, since a real change of plan may take many.' } ] },
-{ id: 'crucible', name: 'The Crucible', under: 'How a run works', sure: 2, blocks: [
+{ id: 'crucible', name: 'Crucible rules', under: 'How a run works', sure: 2, blocks: [
   { l: ['Clear the rooms in order. Cyvion waits near the end.', 'Enemies drop **Traces**. Spend them on **Echoes**, which are bonuses for this run only.', 'The Seneschal is in the safe room halfway through.', '**Gloamseed** stays with you after you die, going by the sources we found, so a failed run should still help.'] },
   { go: ['Open the Crucible guide and Echo helper', 'me/crucible'] } ] },
 { id: 'endgame', name: 'Endgame: the Pestilence', under: 'After Faith and Flame', sure: 2, blocks: [
   { l: ['Areas become infected at random. Enemies there hit harder and drop more.', 'Kill them for Torn materials, then see the Watcher.', 'A Torn Effigy, burned at a fire pit in the outbreak, calls a boss.', 'You can’t take bounties in an area while it is infected.', 'The Seneschal can clean the world for Gloamseed if it gets too much, once you have that upgrade.'] },
   { h: 'A good weekly loop' }, { l: ['Take bounties from Captain Randolph.', 'Clear one outbreak and its boss.', 'Do one Crucible run for embers and uniques.', 'Spend what you found with Eleanor, Fillmore and the Watcher.'] } ] },
-{ id: 'coop', name: 'Playing together', under: 'Up to four players', sure: 2, blocks: [
+{ id: 'coop', name: 'Co-op rules', under: 'Up to four players', sure: 2, blocks: [
   { l: ['Each player brings their own character into a shared realm.', 'Reviving a friend costs half your health. Several people can share that cost.', 'You can hit each other, for less damage. Give the great hammer some room.'] },
   { t: { name: 'Enemy strength in co-op', head: ['Players', 'Enemy damage', 'Enemy health'], rows: [['2', '+15%', '+20%'], ['3', '+20%', '+25%'], ['4', '+30%', '+35%']] } }, { p: 'From the official Together notes.' } ] },
 { id: 'beta', name: 'The class test version', under: 'On Steam until 11 January 2027', sure: 2, blocks: [
