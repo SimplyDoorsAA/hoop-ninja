@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.69.0', HASH = '8ada329fee';
+const RELEASE = '1.69.0', HASH = 'e8cd59ac06';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -128,11 +128,13 @@ const FILES = {
  "nrftw-guide/art/view-windmill.jpg": "941d47735fc3",
  "nrftw-guide/atlas.js": "a215fea080c9",
  "nrftw-guide/bench.css": "e7c5f6c44042",
- "nrftw-guide/bench.js": "6369fb5b2579",
+ "nrftw-guide/bench.js": "0d796f09336c",
  "nrftw-guide/builds.js": "48709562ce34",
  "nrftw-guide/classes.js": "b41138f24adc",
+ "nrftw-guide/climb.css": "e36234d4fa77",
+ "nrftw-guide/climb.js": "1acff97b7742",
  "nrftw-guide/coach.js": "2c61c42610ce",
- "nrftw-guide/data.js": "6e759d72f86e",
+ "nrftw-guide/data.js": "2d0a68643ee2",
  "nrftw-guide/fonts/OFL-alegreya-sans.txt": "0677891e6a14",
  "nrftw-guide/fonts/OFL-alegreya.txt": "f6f60d5d4cf4",
  "nrftw-guide/fonts/alegreya-latin-wght-italic.woff2": "ad9efeea167f",
@@ -146,7 +148,7 @@ const FILES = {
  "nrftw-guide/hundred.js": "9c80f76aac5b",
  "nrftw-guide/icon-192.png": "7a84dfb05b8b",
  "nrftw-guide/icon-512.png": "12950b4ec028",
- "nrftw-guide/index.html": "dcbc1a2e7cf4",
+ "nrftw-guide/index.html": "805200f226bc",
  "nrftw-guide/kit.css": "6cb78536c304",
  "nrftw-guide/kit.js": "24b1526628ab",
  "nrftw-guide/manifest.webmanifest": "02e67900accb",
@@ -155,7 +157,7 @@ const FILES = {
  "nrftw-guide/marks.js": "98fb61925b66",
  "nrftw-guide/me-data.js": "cd86b2fd6121",
  "nrftw-guide/me.css": "5c79942f39f2",
- "nrftw-guide/me.js": "bda8f0f36676",
+ "nrftw-guide/me.js": "5642e5f3869b",
  "nrftw-guide/more.css": "572f6d570f4e",
  "nrftw-guide/more.js": "4c93ce69e9b5",
  "nrftw-guide/pics.js": "6e1003f8e6d5",

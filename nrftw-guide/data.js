@@ -243,7 +243,7 @@ bosses: [
 gear: { lead: 'The live game has no classes. Your weapon decides your build, so pick one you enjoy and raise the stats it asks for.', parts: [
 { id: 'stats', name: 'A simple plan for stats', under: 'Works for every build', sure: 1, blocks: [
   { l: ['First, reach what your weapon needs.', 'Then keep health and stamina about level with each other, near 15 by level 10 and 20 by level 20.', 'Add equip load only when it moves you to a better dodge.', 'Skip focus early, unless you are a mage or an archer.'] },
-  { go: ['Get a point plan for your weapon', 'me/points'] }, { tip: 'You can undo a bad choice. See More, then Change your stats.' } ] },
+  { go: ['Follow a class level by level', 'me/steps'] }, { tip: 'You can undo a bad choice. See More, then Change your stats.' } ] },
 { id: 'weight', name: 'Weight and dodging', under: 'The setting that matters most in a fight', sure: 2, blocks: [
   { t: { name: 'Weight classes', head: ['Class', 'Dodge', 'Good for'], rows: [
     ['**Light**', 'Quick step. Fast, and you can repeat it.', 'Bows, rapiers, daggers. You take more damage.'],
