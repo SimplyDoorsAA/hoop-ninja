@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.69.0', HASH = '61d1e482be';
+const RELEASE = '1.69.0', HASH = '992c48c7a5';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -132,7 +132,7 @@ const FILES = {
  "nrftw-guide/builds.js": "48709562ce34",
  "nrftw-guide/classes.js": "6615d7cea9c4",
  "nrftw-guide/climb.css": "cc1afe014fe8",
- "nrftw-guide/climb.js": "712e3cc44945",
+ "nrftw-guide/climb.js": "396d52e0ba45",
  "nrftw-guide/coach.js": "7e1fd028bbc5",
  "nrftw-guide/data.js": "d905224b6a93",
  "nrftw-guide/fonts/OFL-cormorant.txt": "60700d351cac",
@@ -142,9 +142,9 @@ const FILES = {
  "nrftw-guide/fonts/karla-latin-400-normal.woff2": "2e752e5cb86e",
  "nrftw-guide/fonts/karla-latin-700-normal.woff2": "0b2fb2abe907",
  "nrftw-guide/gear-data.js": "0e11a9090c4d",
- "nrftw-guide/gear.js": "176aaf32948c",
+ "nrftw-guide/gear.js": "4e218e39c132",
  "nrftw-guide/guide.css": "8d09213c4f66",
- "nrftw-guide/guide.js": "8fe7130c2b91",
+ "nrftw-guide/guide.js": "8b63720fa9d1",
  "nrftw-guide/hundred.js": "9c80f76aac5b",
  "nrftw-guide/icon-192.png": "7a84dfb05b8b",
  "nrftw-guide/icon-512.png": "12950b4ec028",
@@ -159,7 +159,7 @@ const FILES = {
  "nrftw-guide/me-data.js": "8632f13906b4",
  "nrftw-guide/me.css": "d3e0d07f4961",
  "nrftw-guide/me.js": "4e552c08da77",
- "nrftw-guide/moon.css": "96956aaec52a",
+ "nrftw-guide/moon.css": "a54904625da7",
  "nrftw-guide/more.css": "bd18dc274bd3",
  "nrftw-guide/more.js": "4c93ce69e9b5",
  "nrftw-guide/pics.js": "6e1003f8e6d5",
@@ -168,7 +168,7 @@ const FILES = {
  "nrftw-guide/routes.js": "a0399a90ab0e",
  "nrftw-guide/sets.css": "11fead657245",
  "nrftw-guide/sets.js": "d8bfb4c8e171",
- "nrftw-guide/setup.js": "d6bcd622dd06",
+ "nrftw-guide/setup.js": "f581a7e2ae4a",
  "nrftw-guide/town.js": "7d861105f51b",
  "wickdelve/apple-touch-icon.png": "4358353ceb25",
  "wickdelve/armlook.js": "934c5b8b2fb6",
