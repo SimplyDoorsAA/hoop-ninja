@@ -65,7 +65,7 @@ areas: {
 ["x-sacrament-finley","npc","Once freed, visit **Finley** in Beggar’s Alley between 20:00 and midnight.",null,2]],
 "crucible": [
 ["x-crucible-seneschal","npc","Reach the safe room at round 5, open its chests and speak with the **Seneschal**.",null,2],
-["x-crucible-echoes","rune","Spend your **Traces** on Echoes. Four are offered at a time and the first reroll is free.",null,1],
+["x-crucible-echoes","rune","Spend your **Traces** on Echoes. Four are offered at a time. A reroll costs Traces.",null,1],
 ["x-crucible-cyvion","boss","Clear every room and beat **Cyvion, the Echo Knight** at the end.",null,2],
 ["x-crucible-reward","chest","Open the reward chest behind Cyvion. It should give a random gold item.",null,1],
 ["x-crucible-statue","secret","Back at the entrance, use the statue with the blue light to move stat points with a **Fallen Ember**.",null,1]],

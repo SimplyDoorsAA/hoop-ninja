@@ -9,7 +9,7 @@
     var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
     ['done', 'stats', 'extra', 'drill', 'found'].forEach(function (k) { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
-    if (!Array.isArray(s.traits)) s.traits = [];
+    ['traits', 'heroes', 'run'].forEach(function (k) { if (!Array.isArray(s[k])) s[k] = []; }); if (typeof s.hero !== 'string') s.hero = '';
     if (typeof s.notes !== 'string') s.notes = ''; if (typeof s.build !== 'string') s.build = '';
     s.v = 1; return s;
   }
@@ -93,7 +93,7 @@
   var PAGES = {
     path: function (id) {
       var c = id && by(D.path, id); if (c) return chapter(c);
-      return nextBox() + '<div class="page"><h2>The whole road</h2><p class="lead">Nine chapters, in the order that works best.</p><div class="chaps">' + D.path.map(card).join('') + '</div><h2>More to explore</h2><div class="trio"><a class="banner" href="#full"><img src="art/view-rookery.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 100% walkthrough</b><span>Every chest, secret and list we found</span></span></a><a class="banner" href="#classes"><img src="art/class-born.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 24 classes</b><span>From the Steam test version</span></span></a><a class="banner" href="#sights"><img src="art/view-temple.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Sights of the island</b><span>24 paintings, full screen</span></span></a></div><p class="covers">' + esc(D.meta.covers) + ' <a href="#more/about">What’s checked and what isn’t</a></p></div>';
+      return nextBox() + '<div class="page">' + WG.meCard() + '<h2>The whole road</h2><p class="lead">Nine chapters, in the order that works best.</p><div class="chaps">' + D.path.map(card).join('') + '</div><h2>More to explore</h2><div class="trio"><a class="banner" href="#me/town"><img src="art/view-smithy.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Rebuild Sacrament</b><span>What to build first, and your house layout</span></span></a><a class="banner" href="#me/crucible"><img src="art/place-crucible.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The Crucible</b><span>Room by room, with an Echo helper</span></span></a><a class="banner" href="#me/craft"><img src="art/view-camp.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Crafting plan</b><span>What to make first for your build</span></span></a><a class="banner" href="#full"><img src="art/view-rookery.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 100% walkthrough</b><span>Every chest, secret and list we found</span></span></a><a class="banner" href="#classes"><img src="art/class-born.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 24 classes</b><span>From the Steam test version</span></span></a><a class="banner" href="#sights"><img src="art/view-temple.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>Sights of the island</b><span>24 paintings, full screen</span></span></a></div><p class="covers">' + esc(D.meta.covers) + ' <a href="#more/about">What’s checked and what isn’t</a></p></div>';
     },
     quests: function () {
       var f = { all: 'All', main: 'Main story', side: 'Side quests', left: 'Not finished' };
@@ -152,7 +152,7 @@
   }
 
   /* ---- moving around: the address remembers where you are, so Back works ---- */
-  var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'path', classes: 'gear', sights: 'more' };
+  var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'path', classes: 'gear', me: 'gear', sights: 'more' };
   var pend = null; try { history.scrollRestoration = 'manual'; } catch (e) {}
   function keep() { try { history.replaceState({ y: window.scrollY, q: $('q').value.trim(), open: [].map.call(view.querySelectorAll('details[open]'), function (d) { return d.id; }), map: tab === 'places' && WG.mapState ? WG.mapState() : null }, ''); } catch (e) {} }
   function reopen(l) { (l || []).forEach(function (i) { var d = $(i); if (d) { d.open = true; if (WG.fill) WG.fill(d); } }); }

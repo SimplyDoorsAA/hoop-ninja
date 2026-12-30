@@ -20,7 +20,7 @@
   const boss = n => 'https://www.noobfeed.com/articles/no-rest-for-the-wicked-' + n + '-boss';
 
   window.NRFTW_BUILDS = {
-    gemNote: 'Gem slots follow a player list from 2024. The game has changed since, so read the gem’s own text before you socket it.',
+    gemNote: 'Blue, purple and gold items hold one gem. White items hold four. Gem effects come from one 2026 list, so read the gem’s own text before you socket it.',
     builds: [
       {
         id: 'strength', name: 'Strength', line: 'Slow, huge swings that knock enemies off balance in a hit or two.',
@@ -34,9 +34,9 @@
         ],
         gems: [
           ['Weapon', 'Spike', 'More physical damage. Gold weapons have one slot, so choose well'],
-          ['Helmet', 'Emerald', 'Attacks cost less stamina, by the 2024 list'],
-          ['Chest', 'Blood Stone', 'More health, by the 2024 list'],
-          ['Legs', 'Emerald', 'Stamina comes back faster, by the 2024 list']
+          ['Helmet', 'Tiny Fang', 'Actions cost 6% less stamina'],
+          ['Chest', 'Blood Stone', '20% more health you can win back'],
+          ['Legs', 'Emerald', '10% more stamina']
         ],
         runes: [
           ['Juggle Strike', 'A charged uppercut that breaks a block', 'Comes on the Claymore'],
@@ -61,9 +61,9 @@
         ],
         gems: [
           ['Weapon', 'Ruby', 'Fire damage, which suits several bosses'],
-          ['Shield', 'Topaz', 'Focus when you block, to pay for healing'],
-          ['Helmet', 'Blood Stone', 'Stronger healing, by the 2024 list'],
-          ['Chest', 'Granite', 'Harder to stagger. The slot is a guess, so check the gem']
+          ['Shield', 'Blood Stone', '8% lifesteal'],
+          ['Helmet', 'Topaz', '8% more focus, to pay for healing'],
+          ['Chest', 'Granite', 'Harder to stagger']
         ],
         runes: [
           ['Thrust', 'A forward stab that knocks down and breaks a block', 'Comes on the Cleric’s Mace'],
@@ -88,9 +88,9 @@
         ],
         gems: [
           ['Weapon', 'Sapphire', 'Adds ice damage'],
-          ['Helmet', 'Topaz', 'You gain more focus, by the 2024 list'],
-          ['Chest', 'Moon Stone', 'Focus comes back. The slot is a guess, so check the gem'],
-          ['Legs', 'Dianite', 'Cheaper runes. The slot is a guess, so check the gem']
+          ['Helmet', 'Topaz', '8% more focus gain'],
+          ['Chest', 'Moon Stone', 'Focus comes back on its own'],
+          ['Legs', 'Dianite', 'Runes cost 4% less focus']
         ],
         runes: [
           ['Blink', 'A short teleport that passes through enemies', 'Eleanor'],
@@ -110,15 +110,15 @@
         stats: { health: 3, stamina: 4, strength: 0, dexterity: 5, intelligence: 0, faith: 0, focus: 3, load: 0 },
         stages: [
           { name: 'Start to Sacrament', weapon: 'Short Bow and any fast melee weapon', where: 'Fillmore sells the bow once you free him in Mariner’s Keep', armour: 'Light class, so you can quick step', stats: 'Dexterity for the bow, then stamina and health', next: 'When Warrick is down' },
-          { name: 'Sacrament to the sewers', weapon: 'Short Bow, with a dagger such as the Pig Sticker', where: 'Whittacker sells bows in Sacrament', armour: 'Leather or cloth, in the Light class', stats: 'Dexterity, with stamina and focus near 15', next: 'When you reach 36 dexterity' },
+          { name: 'Sacrament to the sewers', weapon: 'Short Bow, with a quick blade such as the Pig Sticker', where: 'Whittacker sells bows in Sacrament', armour: 'Leather or cloth, in the Light class', stats: 'Dexterity, with stamina and focus near 15', next: 'When you reach 36 dexterity' },
           { name: 'Last chapters', weapon: 'Twined Recurve Bow', where: null, armour: 'Light class with stamina effects', stats: 'Stamina 20, health 15 to 20, the rest in dexterity', next: 'When you have 42 dexterity and the Lacquered Bow' },
           { name: 'Endgame', weapon: 'Lacquered Bow with an elemental quiver', where: 'The Riven Twins', armour: 'Light class with critical hit effects', stats: 'Dexterity to 42, then focus', next: 'Keep a Freezing and a Blasting quiver, and swap for each boss' }
         ],
         gems: [
           ['Weapon', 'Quartz', 'Lightning on the melee blade, as one 2026 guide suggests'],
-          ['Helmet', 'Topaz', 'You gain more focus, by the 2024 list'],
-          ['Chest', 'Emerald', 'More stamina, by the 2024 list'],
-          ['Legs', 'Jade', 'Stamina comes back faster. The slot is a guess, so check the gem']
+          ['Helmet', 'Topaz', '8% more focus gain'],
+          ['Chest', 'Emerald', '15% more stamina'],
+          ['Legs', 'Jade', 'Stamina comes back 15% faster']
         ],
         runes: [
           ['Fire Arrow or Ice Arrow', 'A cheap elemental shot', 'Taken from the Lacquered Bow, says the wiki'],
@@ -143,9 +143,9 @@
         ],
         gems: [
           ['Weapon', 'Spike', 'More physical damage and bleed, which Patch 1 helped'],
-          ['Helmet', 'Emerald', 'Attacks cost less stamina, by the 2024 list'],
-          ['Gloves', 'Topaz', 'Focus when you parry. That gain was halved, so it is optional'],
-          ['Legs', 'Jade', 'Stamina comes back faster. The slot is a guess, so check the gem']
+          ['Helmet', 'Tiny Fang', 'Actions cost 6% less stamina'],
+          ['Gloves', 'Tiny Fang', 'Actions cost 9% less stamina'],
+          ['Legs', 'Jade', 'Stamina comes back 15% faster']
         ],
         runes: [
           ['Plague Whirl', 'Six poison hits around you', 'One of Wind of Death’s own runes'],
@@ -164,22 +164,22 @@
         stats: { health: 4, stamina: 3, strength: 4, dexterity: 0, intelligence: 4, faith: 0, focus: 3, load: 2 },
         stages: [
           { name: 'Start to Sacrament', weapon: 'Claymore', where: 'Big iron chest by the ruined tower on the first shore, west of the first bridge', armour: 'Medium class', stats: 'Strength for the Claymore, then health and stamina', next: 'When a weapon that wants strength and intelligence turns up' },
-          { name: 'Sacrament to the sewers', weapon: 'Climber’s Pick with an ice or fire throw rune', where: 'Orban Glades and Nameless Pass, says a 2024 guide', armour: 'Medium class', stats: 'Strength 16 and intelligence 16', next: 'As soon as both are 16, you are ready for Cinder & Stone' },
+          { name: 'Sacrament to the sewers', weapon: 'Climber’s Pick with an ice or fire throw rune', where: 'Orban Glades and Nameless Pass', armour: 'Medium class', stats: 'Strength 16 and intelligence 16', next: 'As soon as both are 16, you are ready for Cinder & Stone' },
           { name: 'Last chapters', weapon: 'Cinder & Stone if you have it, or keep the Climber’s Pick', where: 'The Crucible', armour: 'Medium class with focus or stamina effects', stats: 'Health near 20, then intelligence', next: 'When Fire Whirlwind clears a room for you' },
           { name: 'Endgame', weapon: 'Cinder & Stone, or Icebreaker at 42 intelligence', where: 'The Crucible for Cinder & Stone. No source found for Icebreaker', armour: 'Medium class. An older guide wears Heavy to parry up close', stats: 'Pick one: intelligence for Icebreaker, or both evenly for the hammer', next: 'Try oils, so enemies carry two or three ailments at once' }
         ],
         gems: [
           ['Weapon', 'Ruby', 'More fire. Use Sapphire on an ice weapon'],
-          ['Helmet', 'Topaz', 'You gain more focus, by the 2024 list'],
-          ['Chest', 'Blood Stone', 'More health, by the 2024 list'],
-          ['Legs', 'Emerald', 'Stamina comes back faster, by the 2024 list']
+          ['Helmet', 'Topaz', '8% more focus gain'],
+          ['Chest', 'Blood Stone', '20% more health you can win back'],
+          ['Legs', 'Emerald', '10% more stamina']
         ],
         runes: [
           ['Crushing Uppercut', 'A cheap spinning upswing that breaks a block', 'On Cinder & Stone'],
           ['Fire Whirlwind', 'Spin with fire around you', 'On Cinder & Stone'],
           ['Eruption', 'Leap and burst like a volcano. Knocks enemies down', 'On Cinder & Stone. Also taken from Festering Cleft'],
           ['Channel', 'Turns your health into focus', 'Eleanor, and on Cinder & Stone'],
-          ['Ice Throw', 'Throws ice that can freeze', 'On the Risen Blade, says a 2024 guide']
+          ['Ice Throw', 'Throws ice that can freeze', 'On the Risen Blade']
         ],
         loop: ['Throw ice or fire while you walk in.', 'Break their guard with Crushing Uppercut.', 'Use Fire Whirlwind when two or more are close.', 'Save Eruption for a knocked down or resting boss.', 'Back off, eat, and rebuild focus with normal hits.'],
         good: ['Great against groups', 'Cinder & Stone has low needs', 'Can switch between fire and ice'],
@@ -200,31 +200,31 @@
     },
 
     weapons: [
-      { name: 'Claymore', type: 'Great sword', needs: null, does: 'Comes with Juggle Strike, an uppercut that breaks a block.', drop: 'Fixed chest by the ruined tower on the first shore', tier: null, for: ['strength', 'battlemage'], early: true, sure: 3, src: [S.early, S.builds, S.runes] },
+      { name: 'Claymore', type: 'Great sword', needs: { strength: 10 }, does: 'Comes with Juggle Strike, an uppercut that breaks a block.', drop: 'Fixed chest by the ruined tower on the first shore', tier: null, for: ['strength', 'battlemage'], early: true, sure: 3, src: [S.early, S.builds, S.runes] },
       { name: 'Corpse Smeared Blade', type: 'Great sword', needs: { strength: 22 }, does: 'Plague damage, a chance to heal on hit, and much more stamina.', drop: 'Warrick, small chance. Also reported from the Crucible', tier: 'S+', for: ['strength'], early: false, sure: 3, src: [S.tiers, S.weapons, S.uniques, S.gold] },
-      { name: 'Gnarled Saw', type: 'Great sword', needs: null, does: 'Slow, hard strength swings that eat stamina.', drop: null, tier: 'A', for: ['strength'], early: false, sure: 1, src: [S.tiers] },
-      { name: 'Blood-Rusted Sword', type: 'Straight sword', needs: null, does: 'Cheap swings and a Spin rune. Forgiving with a shield.', drop: 'Fillmore, once you free him', tier: null, for: ['strength'], early: true, sure: 1, src: [S.early] },
+      { name: 'Gnarled Saw', type: 'Great sword', needs: { strength: 22 }, does: 'Slow, hard strength swings that eat stamina.', drop: null, tier: 'A', for: ['strength'], early: false, sure: 1, src: [S.tiers] },
+      { name: 'Blood-Rusted Sword', type: 'Straight sword', needs: { strength: 10 }, does: 'Cheap swings and a Spin rune. Forgiving with a shield.', drop: 'Fillmore, once you free him', tier: null, for: ['strength'], early: true, sure: 1, src: [S.early] },
       { name: 'Falstead’s Fury', type: 'Straight sword', needs: { strength: 22, faith: 22 }, does: 'Parries hurt the enemy. Hits harder at full health and against large enemies.', drop: 'Falstead Darak', tier: 'S', for: ['faithtank'], early: false, sure: 3, src: [S.tiers, S.weapons, S.uniques, S.gold] },
-      { name: 'Governor’s Sword', type: 'Straight sword', needs: null, does: 'Steady middle-game damage that pairs well with a shield.', drop: null, tier: 'A', for: [], early: false, sure: 1, src: [S.tiers] },
-      { name: 'Cleric’s Mace', type: 'Mace', needs: null, does: 'Staggers well. Its Thrust rune knocks enemies down.', drop: null, tier: 'A', for: ['faithtank'], early: true, sure: 2, src: [S.tiers, S.builds, S.runes] },
+      { name: 'Governor’s Sword', type: 'Straight sword', needs: { strength: 42 }, does: 'Steady middle-game damage that pairs well with a shield.', drop: null, tier: 'A', for: [], early: false, sure: 1, src: [S.tiers] },
+      { name: 'Cleric’s Mace', type: 'Mace', needs: { faith: 10 }, does: 'Staggers well. Its Thrust rune knocks enemies down.', drop: null, tier: 'A', for: ['faithtank'], early: true, sure: 2, src: [S.tiers, S.builds, S.runes] },
       { name: 'Fetid Club', type: 'Great club', needs: { faith: 26 }, does: 'Damage grows with the weight you wear. Best at staggering.', drop: 'The Riven Twins, or Bloodbound Torment in an outbreak', tier: 'S+', for: ['faithtank'], early: false, sure: 3, src: [S.tiers, S.weapons, S.uniques, S.fetid, S.gold] },
       { name: 'Heart’s Desire', type: 'Medium shield', needs: { faith: 42 }, does: 'Blocking costs less, staggers attackers, and healing works better.', drop: null, tier: null, for: ['faithtank'], early: false, sure: 1, src: [S.uniques] },
       { name: 'Falstead’s Barricade', type: 'Great shield', needs: { strength: 28 }, does: 'Gives focus when you block and never breaks. Its block damage may be cut back now.', drop: null, tier: null, for: [], early: false, sure: 1, src: [S.uniques] },
-      { name: 'Gnarled Staff', type: 'Staff', needs: null, does: 'Throws Fireballs. One guide says it also has Channel for focus.', drop: 'Around the shipwrecks in the Shallows', tier: null, for: ['icemage'], early: true, sure: 1, src: [S.early] },
+      { name: 'Gnarled Staff', type: 'Staff', needs: { intelligence: 10 }, does: 'Throws Fireballs. One guide says it also has Channel for focus.', drop: 'Around the shipwrecks in the Shallows', tier: null, for: ['icemage'], early: true, sure: 1, src: [S.early] },
       { name: 'Falling Sky', type: 'Staff', needs: { intelligence: 42 }, does: 'Ice runes, including Blink. Each rune attack lifts rune damage for a few seconds.', drop: 'Crucible', tier: 'S+', for: ['icemage'], early: false, sure: 3, src: [S.tiers, S.weapons, S.uniques, S.gold] },
       { name: 'Tarnished Wand', type: 'Wand', needs: null, does: 'Casts often and has an extra rune slot.', drop: null, tier: 'S', for: ['icemage'], early: false, sure: 1, src: [S.tiers] },
       { name: 'Short Bow', type: 'Bow', needs: null, does: 'Safe early damage. Uses focus, so you need no arrows.', drop: 'Fillmore, once you free him', tier: null, for: ['archer'], early: true, sure: 2, src: [S.early, S.builds] },
       { name: 'Twined Recurve Bow', type: 'Bow', needs: { dexterity: 36 }, does: 'Draws fast and needs dexterity only. Has Evasive Shot.', drop: null, tier: null, for: ['archer'], early: false, sure: 1, src: [S.bows, S.runes] },
       { name: 'Lacquered Bow', type: 'Bow', needs: { dexterity: 42 }, does: 'Elemental hits build marks that raise critical hits and cut stamina costs.', drop: 'The Riven Twins', tier: 'S', for: ['archer'], early: false, sure: 2, src: [S.tiers, S.bows, S.uniques] },
-      { name: 'Scythe of Wretches', type: 'Scythe', needs: null, does: 'Jumping cuts and a full circle sweep. Uses dexterity and faith.', drop: 'Side paths before the mess hall in Mariner’s Keep. Not guaranteed', tier: null, for: ['quickblade'], early: true, sure: 2, src: [S.early, S.weapons] },
+      { name: 'Scythe of Wretches', type: 'Scythe', needs: { dexterity: 16, faith: 16 }, does: 'Jumping cuts and a full circle sweep. Uses dexterity and faith.', drop: 'Side paths before the mess hall in Mariner’s Keep. Not guaranteed', tier: null, for: ['quickblade'], early: true, sure: 2, src: [S.early, S.weapons] },
       { name: 'Wind of Death', type: 'Katana', needs: { dexterity: 26, faith: 26 }, does: 'Stronger as your health drops, with cheaper dodges. Each hit costs you some health.', drop: 'Cyvion, the Echo Knight', tier: 'S+', for: ['quickblade'], early: false, sure: 3, src: [S.tiers, S.weapons, S.uniques] },
       { name: 'Sinew', type: 'Rapier', needs: { faith: 16, intelligence: 16 }, does: 'Heals you as you hit. Stronger against badly hurt enemies.', drop: 'The Riven Twins, or Bloodbound Torment in an outbreak', tier: 'S', for: [], early: false, sure: 2, src: [S.tiers, S.uniques, S.gold] },
       { name: 'Midnight Blade', type: 'Knife', needs: { dexterity: 16, intelligence: 16 }, does: 'Stronger against frozen enemies. Backstabs and parries give focus.', drop: 'Crucible', tier: 'S', for: [], early: false, sure: 2, src: [S.tiers, S.uniques, S.gold] },
       { name: 'Bleeder’s Delight', type: 'Double daggers', needs: { dexterity: 42 }, does: 'Bleed, and faster after a kill. Running costs no stamina.', drop: 'Plagued leaders in outbreaks', tier: 'S', for: ['quickblade'], early: false, sure: 2, src: [S.tiers, S.uniques] },
       { name: 'Proud Lance', type: 'Spear', needs: { strength: 38, dexterity: 38 }, does: 'Lightning damage, long reach and works with a shield. Weaker for a while after you get hit.', drop: 'Plagued leaders in outbreaks', tier: 'S', for: [], early: false, sure: 2, src: [S.tiers, S.uniques, S.weapons] },
-      { name: 'Climber’s Pick', type: 'Hammer', needs: { strength: 11, intelligence: 11 }, does: 'Low needs. Can carry a rune that throws fire or ice.', drop: 'Orban Glades and Nameless Pass, says a 2024 guide', tier: 'B', for: ['battlemage'], early: true, sure: 1, src: [S.tiers, S.battle, S.builds] },
+      { name: 'Climber’s Pick', type: 'Hammer', needs: { strength: 11, intelligence: 11 }, does: 'Low needs. Can carry a rune that throws fire or ice.', drop: 'Orban Glades and Nameless Pass', tier: 'B', for: ['battlemage'], early: true, sure: 1, src: [S.tiers, S.battle, S.builds] },
       { name: 'Cinder & Stone', type: 'Great hammer', needs: { strength: 16, intelligence: 16 }, does: 'Fire around you, heat after a parry, and hard to stagger.', drop: 'Crucible', tier: 'S+', for: ['battlemage'], early: false, sure: 3, src: [S.tiers, S.weapons, S.uniques, S.battle] },
-      { name: 'Icebreaker', type: 'Great hammer', needs: { intelligence: 42 }, does: 'An ice hammer that runs on intelligence alone.', drop: null, tier: null, for: ['battlemage', 'icemage'], early: false, sure: 2, src: [S.battle, S.builds] }
+      { name: 'Icebreaker', type: 'Great sword', needs: { intelligence: 42 }, does: 'An ice great sword that runs on intelligence alone.', drop: null, tier: null, for: ['battlemage', 'icemage'], early: false, sure: 2, src: [S.battle, S.builds] }
     ]
   };
 })();
