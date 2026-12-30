@@ -212,6 +212,8 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('storage', function (e) { if (e.key === KEY) { swap(load()); if (!$('q').value && document.activeElement.id !== 'notes') { var typing = document.activeElement; if (view.contains(typing) && typing.matches('textarea,input:not([type=checkbox]):not([type=range])')) { typing.addEventListener('blur', function () { setTimeout(redraw, 300); }, { once: true }); return; } if (tab === 'places' && WG.mapFresh()) bar(); else redraw(); } } }); // ticked in another tab
 
+  /* the top bar is see-through while it lies on a painting */
+  function lie() { document.body.classList.toggle('dn', scrollY > 30); } addEventListener('scroll', lie, { passive: true }); lie();
   var WG = window.WG = { PAGES: PAGES, top: function () { return UNDER[tab] || tab; }, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, keyed: function () { return keys; }, fix: fix, swap: swap, KEY: KEY, stored: function () { return !noStore; }, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
 })();

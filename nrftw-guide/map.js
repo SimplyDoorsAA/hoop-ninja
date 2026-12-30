@@ -56,7 +56,7 @@
       if (best) { boxes.push(best.b); labels += '<text class="lb' + (i === here ? ' on' : '') + '" text-anchor="' + best.o[2] + '">' + best.rows.map(function (t, k) { return '<tspan x="' + best.o[0].toFixed(1) + '" y="' + (best.y + k * 16).toFixed(1) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>'; }
     });
     var ah = function (i, c) { return '<marker id="ah' + i + '" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0l8 4-8 4z" fill="' + c + '"/></marker>'; };
-    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + P.h.toFixed(0) + '" width="' + w + '" height="' + P.h.toFixed(0) + '" role="img" aria-label="Route sketch for ' + esc(leg.name) + '. The steps in the list give the same directions in words."><defs>' + ah('', '#e6dcc3') + ah('d', '#8accb4') + ah('o', '#ffb27a') + '</defs>' + lines + nodes + labels + '<g class="rose" transform="translate(' + cor[0] + ' ' + cor[1] + ')"><circle r="19"/><path class="nn" d="M0-15l4 13h-8z"/><path d="M0 15l4-13h-8z"/><text y="-20" text-anchor="middle">N</text></g></svg>' + (leg.stops.some(function (s, i) { return i && !s.d; }) ? '<p class="key">Dashed: no source gives this direction.</p>' : '');
+    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + P.h.toFixed(0) + '" width="' + w + '" height="' + P.h.toFixed(0) + '" role="img" aria-label="Route sketch for ' + esc(leg.name) + '. The steps in the list give the same directions in words."><defs>' + ah('', '#e6dcc3') + ah('d', '#a9dcff') + ah('o', '#ffb27a') + '</defs>' + lines + nodes + labels + '<g class="rose" transform="translate(' + cor[0] + ' ' + cor[1] + ')"><circle r="19"/><path class="nn" d="M0-15l4 13h-8z"/><path d="M0 15l4-13h-8z"/><text y="-20" text-anchor="middle">N</text></g></svg>' + (leg.stops.some(function (s, i) { return i && !s.d; }) ? '<p class="key">Dashed: no source gives this direction.</p>' : '');
   }
   W.routes = function () { [].forEach.call(document.querySelectorAll('[data-route]'), draw); };
   document.addEventListener('click', function (e) { var g = e.target.closest('[data-stop]'), t = g && W.$('s-' + g.getAttribute('data-stop')); if (!t) return; t.scrollIntoView({ block: 'center' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); });
@@ -160,7 +160,7 @@
   }
   function over() {
     var v = W.$('over'); if (!v) return; var h = '';
-    if (on.fog) { h += '<defs><radialGradient id="fg"><stop offset="0" stop-color="#1b2427" stop-opacity=".93"/><stop offset=".62" stop-color="#1b2427" stop-opacity=".84"/><stop offset="1" stop-color="#1b2427" stop-opacity="0"/></radialGradient></defs>'; var F2 = { keep: [205, 605, 175, 90], glades: [350, 560, 145, 115], sacrament: [548, 488, 200, 160], pass: [820, 285, 215, 330], meadows: [470, 800, 225, 220], marin: [510, 205, 195, 220] }; for (var k in F2) if (!reached(k)) h += '<ellipse cx="' + F2[k][0] + '" cy="' + F2[k][1] + '" rx="' + F2[k][2] + '" ry="' + F2[k][3] + '" fill="url(#fg)"/>'; }
+    if (on.fog) { h += '<defs><radialGradient id="fg"><stop offset="0" stop-color="#112f4d" stop-opacity=".93"/><stop offset=".62" stop-color="#112f4d" stop-opacity=".84"/><stop offset="1" stop-color="#112f4d" stop-opacity="0"/></radialGradient></defs>'; var F2 = { keep: [205, 605, 175, 90], glades: [350, 560, 145, 115], sacrament: [548, 488, 200, 160], pass: [820, 285, 215, 330], meadows: [470, 800, 225, 220], marin: [510, 205, 195, 220] }; for (var k in F2) if (!reached(k)) h += '<ellipse cx="' + F2[k][0] + '" cy="' + F2[k][1] + '" rx="' + F2[k][2] + '" ry="' + F2[k][3] + '" fill="url(#fg)"/>'; }
     var p = pick.indexOf('p-') === 0 && M.areas.indexOf(pick.slice(2)) >= 0 && hull(pick.slice(2)); if (p) h += '<path class="rg" d="' + p + '"/>';
     if (st.way && st.way.length) { var d = 'M' + st.way.map(function (w) { return w.pts.map(function (p) { return p.join(' '); }).join('L'); }).join('L'); h += '<path class="wy b" d="' + d + '"/><path class="wy" d="' + d + '"/>'; }
     v.innerHTML = h;
@@ -178,9 +178,9 @@
   var SPR = {};
   function sprite(k, got) { // each icon is drawn once, then copied
     var r = st.dpr, id = k + (got ? '-' : '+') + r; if (SPR[id]) return SPR[id]; var c = document.createElement('canvas'), g = c.getContext('2d'), s = 34; c.width = c.height = s * r; g.scale(r, r);
-    g.save(); g.shadowColor = '#000b'; g.shadowBlur = 4 * r; g.shadowOffsetY = 1.5 * r; g.beginPath(); g.arc(17, 17, 12.5, 0, 7); g.fillStyle = '#151d20'; g.fill(); g.restore();
+    g.save(); g.shadowColor = '#000b'; g.shadowBlur = 4 * r; g.shadowOffsetY = 1.5 * r; g.beginPath(); g.arc(17, 17, 12.5, 0, 7); g.fillStyle = '#0e263e'; g.fill(); g.restore();
     g.beginPath(); g.arc(17, 17, 12.5, 0, 7); g.lineWidth = 1.6; g.strokeStyle = K[k][1]; g.stroke(); g.save(); g.translate(8.600, 8.600); g.scale(.7, .7); var p = new Path2D(K[k][2]); g.lineWidth = 2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = K[k][1]; if (K[k][3]) g.fill(p); g.stroke(p); g.restore();
-    if (got) { g.beginPath(); g.arc(26, 9, 6, 0, 7); g.fillStyle = '#8accb4'; g.fill(); g.beginPath(); g.moveTo(23, 9); g.lineTo(25.3, 11.300); g.lineTo(29, 6.800); g.lineWidth = 2; g.strokeStyle = '#10201b'; g.stroke(); } return SPR[id] = c;
+    if (got) { g.beginPath(); g.arc(26, 9, 6, 0, 7); g.fillStyle = '#a9dcff'; g.fill(); g.beginPath(); g.moveTo(23, 9); g.lineTo(25.3, 11.300); g.lineTo(29, 6.800); g.lineWidth = 2; g.strokeStyle = '#0c2239'; g.stroke(); } return SPR[id] = c;
   }
   function gather() { // marks closer than a fingertip join into one seal with a count
     var z = st.z, b = Math.round(Math.log(z / st.min) / Math.LN2 * 3) / 3; if (st.bucket === b) return; st.bucket = b; var zz = st.min * Math.pow(2, b), rad = (b < .8 ? 62 : 46) / zz, last = zz >= st.max * .82, f = F(), grid = {}, out = [];
@@ -199,9 +199,9 @@
     var names = labels(), near = /z2/.test(W.$('atlas').className);
     st.dots.forEach(function (q) {
       var x = st.x + q.x * st.z, y = st.y + q.y * st.z, n = q.all.length; if (n > 1 || !near) names.forEach(function (b) { if (Math.abs(x - b[0]) < b[2] && Math.abs(y - b[1]) < 25) y = b[1] + (y < b[1] ? -25 : 25); }); /* a count steps aside for a name */ q.px = x; q.py = y; if (x < -24 || y < -24 || x > st.w + 24 || y > st.h + 24) return; if (n === 1) { one(q.all[0], x, y); return; }
-      var s = n < 10 ? 13 : n < 100 ? 16 : 19, a = -Math.PI / 2; g.globalAlpha = q.got === n ? .55 : 1; g.beginPath(); g.arc(x, y, s + 2.500, 0, 7); g.fillStyle = '#0d1416d9'; g.fill(); g.lineWidth = 3; q.ring.forEach(function (o) { var e = a + o[1] * Math.PI * 2; g.beginPath(); g.arc(x, y, s, a, e); g.strokeStyle = o[0]; g.stroke(); a = e; }); g.fillStyle = '#fff6e2'; g.font = '700 ' + (n < 100 ? 14 : 15) + 'px AlegS,sans-serif'; g.fillText(n, x, y + .5); g.globalAlpha = 1;
+      var s = n < 10 ? 13 : n < 100 ? 16 : 19, a = -Math.PI / 2; g.globalAlpha = q.got === n ? .55 : 1; g.beginPath(); g.arc(x, y, s + 2.500, 0, 7); g.fillStyle = '#091929d9'; g.fill(); g.lineWidth = 3; q.ring.forEach(function (o) { var e = a + o[1] * Math.PI * 2; g.beginPath(); g.arc(x, y, s, a, e); g.strokeStyle = o[0]; g.stroke(); a = e; }); g.fillStyle = '#fff6e2'; g.font = '700 ' + (n < 100 ? 14 : 15) + 'px AlegS,sans-serif'; g.fillText(n, x, y + .5); g.globalAlpha = 1;
     });
-    var m = BYID[pick]; if (m && !m.own) { var x = st.x + m.x * st.z, y = st.y + m.y * st.z; g.beginPath(); g.arc(x, y, 20, 0, 7); g.lineWidth = 3; g.strokeStyle = '#ffe08a'; g.stroke(); g.beginPath(); g.arc(x, y, 22.500, 0, 7); g.lineWidth = 1.500; g.strokeStyle = '#0d1416'; g.stroke(); one(m, x, y); }
+    var m = BYID[pick]; if (m && !m.own) { var x = st.x + m.x * st.z, y = st.y + m.y * st.z; g.beginPath(); g.arc(x, y, 20, 0, 7); g.lineWidth = 3; g.strokeStyle = '#ffe08a'; g.stroke(); g.beginPath(); g.arc(x, y, 22.500, 0, 7); g.lineWidth = 1.500; g.strokeStyle = '#091929'; g.stroke(); one(m, x, y); }
   }
   function labels() { return st.pins.filter(function (p) { return /plc/.test(p.e.className) && !/und/.test(p.e.className); }).map(function (p) { p.w = p.w || p.e.offsetWidth; return [st.x + p.x * st.z, st.y + p.y * st.z, p.w / 2 + 14, p.e]; }); }
   function touch(x, y) { var best = null, d = 26; (st.dots || []).forEach(function (q) { var g = Math.hypot(q.px - x, q.py - y); if (g < d) { d = g; best = q; } }); return best; }
