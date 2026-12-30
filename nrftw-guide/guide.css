@@ -5,7 +5,7 @@
 :root{--bg:#12181a;--pan:#1b2426;--pan2:#243033;--line:#35444699;--edge:#6b7c7d;--ink:#f3ecdd;--dim:#bfc6ba;--teal:#8accb4;--rust:#f0945a;--gold:#e6c36a;--bad:#ff9c8a;--rail:0px;
 --serif:Aleg,"Iowan Old Style",Palatino,Georgia,serif;--sans:AlegS,system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
-html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%;scroll-padding:80px 0 90px}
+html{background:var(--bg);color-scheme:dark;-webkit-text-size-adjust:100%;scroll-padding:calc(var(--toph,60px) + 20px) 0 90px}
 body{margin:0;color:var(--ink);font:1.1875rem/1.45 var(--sans);min-height:100dvh;padding-bottom:calc(66px + env(safe-area-inset-bottom));overflow-x:clip}
 h1,h2,h3{font-family:var(--serif);line-height:1.12;margin:0;font-weight:700;text-wrap:balance}
 h1{font-size:2.25rem}h2{font-size:1.625rem;margin:1.7em 0 .5em}h3{font-size:1.3125rem;margin:1.1em 0 .3em}
@@ -159,5 +159,5 @@ textarea{width:100%;min-height:180px;border-radius:14px;border:1px solid var(--e
 @media (min-width:640px){.chap:last-child:nth-child(odd):not(:first-child){grid-column:1/-1}}
 @media (min-width:1000px){.bosses,.bosses.sm{grid-template-columns:repeat(4,1fr)}.poster .tx b{font-size:1.1875rem}.wide{max-width:1320px}.deck{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start}.deck .atlas{height:min(76vh,800px)}.side>:first-child:empty+.chips,.picked{margin-top:0}.side .ways{margin-top:16px}}
 #tabs button{overflow:hidden}
-@media (max-width:22em){#tabs{flex-wrap:wrap}#tabs button{flex:1 0 30%;min-height:52px}body{padding-bottom:9em}#top{flex-wrap:wrap}#find{flex:1 1 9em}.pb{grid-template-columns:1fr}}
+@media (max-width:22em){html{scroll-padding-bottom:145px}#tabs{flex-wrap:wrap}#tabs button{flex:1 0 30%;min-height:52px}body{padding-bottom:9em}#top{flex-wrap:wrap}#find{flex:1 1 9em}.pb{grid-template-columns:1fr}}
 @media (max-height:380px) and (max-width:639px){#top,#tabs{position:static}body{padding-bottom:0}}   /* very big zoom: the bars scroll away with the page */

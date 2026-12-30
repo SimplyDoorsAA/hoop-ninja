@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.68.0', HASH = '4aa92f0893';
+const RELEASE = '1.68.0', HASH = 'a81a51cf76';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -127,8 +127,8 @@ const FILES = {
  "nrftw-guide/art/view-whisper.jpg": "d31be6e5b75b",
  "nrftw-guide/art/view-windmill.jpg": "941d47735fc3",
  "nrftw-guide/atlas.js": "a215fea080c9",
- "nrftw-guide/bench.css": "3ff22c6d2daf",
- "nrftw-guide/bench.js": "994d0661171d",
+ "nrftw-guide/bench.css": "e7c5f6c44042",
+ "nrftw-guide/bench.js": "314240bd01f1",
  "nrftw-guide/builds.js": "48709562ce34",
  "nrftw-guide/classes.js": "b41138f24adc",
  "nrftw-guide/data.js": "28ccfdb6d7e4",
@@ -138,9 +138,9 @@ const FILES = {
  "nrftw-guide/fonts/alegreya-latin-wght-normal.woff2": "5b1fd9ebedd0",
  "nrftw-guide/fonts/alegreya-sans-latin-400-normal.woff2": "3393f6c2eb1c",
  "nrftw-guide/fonts/alegreya-sans-latin-700-normal.woff2": "2c71b1491cae",
- "nrftw-guide/gear-data.js": "d23000a38281",
+ "nrftw-guide/gear-data.js": "268cc3ec3521",
  "nrftw-guide/gear.js": "da2356daf00f",
- "nrftw-guide/guide.css": "c9a8fb0dd922",
+ "nrftw-guide/guide.css": "f10fc766726a",
  "nrftw-guide/guide.js": "6e6f6a4d2c3a",
  "nrftw-guide/hundred.js": "9c80f76aac5b",
  "nrftw-guide/icon-192.png": "7a84dfb05b8b",
@@ -152,10 +152,10 @@ const FILES = {
  "nrftw-guide/marks.js": "98fb61925b66",
  "nrftw-guide/me-data.js": "a2c8c69f9950",
  "nrftw-guide/me.css": "b64c8b3f8ea5",
- "nrftw-guide/me.js": "3dfc003c1ec4",
+ "nrftw-guide/me.js": "0525f837a6fb",
  "nrftw-guide/more.css": "572f6d570f4e",
  "nrftw-guide/more.js": "03af0acbd909",
- "nrftw-guide/play.js": "62cd234ca628",
+ "nrftw-guide/play.js": "08b9cff5bdd3",
  "nrftw-guide/routes.js": "a0399a90ab0e",
  "nrftw-guide/town.js": "4ff6faa54fc7",
  "wickdelve/apple-touch-icon.png": "4358353ceb25",

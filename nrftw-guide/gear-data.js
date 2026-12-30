@@ -42,12 +42,12 @@
   /* what a saved piece may hold. o gets the fields, x is what was saved, s the slot kind */
   function fit(l, n) { l = Array.isArray(l) ? l : []; return (l.length > n ? l.filter(Boolean) : l).slice(0, n); }   /* fewer slots: what is left moves up */
   function clean(x, s, o) {
-    var M = window.NRFTW_ME, c = COL[x.c] && (x.c !== 'g' || !/[haglr]/.test(s)) ? x.c : 'w', L = COL[c], seen = {}; if (c !== 'w') o.c = c; if (s === 'r') { if (txt(x.t, 160)) o.t = txt(x.t, 160); return o; }
+    var M = window.NRFTW_ME, c = COL.hasOwnProperty(x.c) && (x.c !== 'g' || !/[haglr]/.test(s)) ? x.c : 'w', L = COL[c], seen = {}; if (c !== 'w') o.c = c; if (s === 'r') { if (txt(x.t, 160)) o.t = txt(x.t, 160); return o; }
     if (FACET.hasOwnProperty(x.f) && facets(s).indexOf(x.f) >= 0) o.f = x.f; if (int(x.u, 1, 9)) o.u = int(x.u, 1, 9); if (int(x.x, 1, 4)) o.x = int(x.x, 1, 4);
     var g = fit(x.g, L[1]).map(function (n) { return M.gems.some(function (y) { return y[0] === n; }) ? n : ''; }); if (g.some(Boolean)) o.g = g;
     var r = s === 'w' || s === 'b' ? fit(x.r, L[3]).map(function (n) { return M.runes.some(function (y) { return y[0] === n; }) ? n : ''; }) : []; if (r.some(Boolean)) o.r = r;
     var e = (Array.isArray(x.e) ? x.e : []).filter(function (y) { return Array.isArray(y) && E.hasOwnProperty(y[0]) && on(y[0], s) && !seen[y[0]] && (seen[y[0]] = 1); }).slice(0, L[2]).map(function (y) { return [y[0], int(y[1], 1, 300)]; }); if (e.length) o.e = e;
-    if (c === 'p' && BAD[x.b]) o.b = x.b; if (txt(x.t, 160)) o.t = txt(x.t, 160); return o;
+    if (c === 'p' && BAD.hasOwnProperty(x.b)) o.b = x.b; if (txt(x.t, 160)) o.t = txt(x.t, 160); return o;
   }
   window.NRFTW_GEAR = { E: E, BAD: BAD, COL: COL, SLOT: SLOT, FACET: FACET, facets: facets, on: on, range: range, clean: clean };
 })();

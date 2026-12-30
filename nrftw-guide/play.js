@@ -73,7 +73,7 @@
       var a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, best = null, score = 1e9, fixed = !!cur.closest('#tabs,#top');
       all().forEach(function (e) { if (e === cur) return; var r = e.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay;
         if (!fixed && dy && e.closest('#tabs,#top')) return;                       /* up and down stay in the page; left and right reach the sections */
-        var along = x * dx + y * dy, across = Math.abs(x * dy) + Math.abs(y * dx); if (along < 6) return; var sc = along + across * (dy ? .4 : 2.5); if (sc < score) { score = sc; best = e; } });
+        var along = x * dx + y * dy, across = Math.abs(x * dy) + Math.abs(y * dx); if (along < 6) return; var sc = along + across * (dy ? r.left < a.right && r.right > a.left ? .4 : 1.6 : 2.5); if (sc < score) { score = sc; best = e; } });
       if (best) mark(best); else if (dy && !P) window.scrollBy({ top: dy * 240, behavior: 'instant' });
     }
     function tick() {

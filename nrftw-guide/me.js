@@ -232,7 +232,7 @@
   });
   document.addEventListener('change', function (e) {
     var t = e.target, g = t.getAttribute && t.getAttribute('data-own'), f = t.getAttribute && t.getAttribute('data-hs'), h = me(); if (!h || !(g || f)) return; var sel;
-    if (g) { if (t.checked) h.got[g] = 1; else delete h.got[g]; store(); if (g.indexOf('c-') === 0) { W.redraw(); sel = '[data-own="' + g + '"]'; } }
+    if (g) { if (t.checked) { h.got[g] = 1; delete h.want[g]; } else delete h.got[g]; store(); if (g.indexOf('c-') === 0) { W.redraw(); sel = '[data-own="' + g + '"]'; } }
     else if (f === 'name') { h.name = t.value.trim().slice(0, 24); store(); soon(); }
     else { var n = parseInt(t.value, 10); if (f === 'level') h.level = n >= 1 ? Math.min(MAXL, n) : h.level; else h.stats[f] = n >= 0 ? Math.max(10, Math.min(99, n)) : h.stats[f]; t.value = f === 'level' ? h.level : h.stats[f]; store(); soon(); }
     if (sel && (sel = document.querySelector(sel))) sel.focus({ preventScroll: true });
