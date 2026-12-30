@@ -54,3 +54,12 @@ h1{font-size:1.75rem}h2{font-size:1.4375rem;margin:1.3em 0 .4em}.page{padding-to
 @media (max-width:599px){.board .fig{height:0;min-height:100%}}
 @media (max-width:374px){.crown p{display:none}.board .fig{width:190%}}
 .stay.btn{display:inline-flex;gap:10px;align-items:center;margin:12px 0}.stay.btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+@media (forced-colors:active){.ptabs [aria-pressed=true],.menav [aria-current],.menav .mm.cur{outline:3px solid Highlight;outline-offset:-3px}}
+@media (max-width:599px){.menav a.nr,.menav .mm,.ptabs button{font-size:min(.9375rem,4.1vw)}.crown{flex-wrap:wrap}.crown>div{flex:1 1 7em}.uh{display:none}#view>.menav{margin:0}#view>.menav~.hero .up{display:none}}
+@media (min-width:600px){#view>.menav{margin:16px 24px}}
+.board .slot b,.crown h1,.mir li>span,.cover li>*{overflow-wrap:anywhere;min-width:0}.cover li{grid-template-columns:30px minmax(0,1fr)}
+.mir li{position:relative;grid-template-columns:auto minmax(0,1fr) minmax(0,7.6em) minmax(0,1fr) auto}.mir li>b{min-width:1.6em}
+.under{grid-column:1/-1}.sockets{grid-auto-flow:dense}.skt{scroll-margin-top:8px}
+.stp .of{font-style:normal;color:var(--dim);margin-right:8px;white-space:nowrap}.cnt .stp:has(.of) input{width:2.4em;text-align:right;padding-right:.35em}.verdict:focus{outline:none}.verdict:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+@media (max-width:599px) and (max-height:600px){.crown p{display:none}.board{padding:4px 4px}.board,.board .col,.board .rings{gap:4px}.board .slot{min-height:56px;padding:2px}.board .rings .slot{min-height:46px}.board .slot small{font-size:.8125rem}.board .dia{height:11px;margin-top:0}}
+@media (max-width:599px){.page>h1{margin-bottom:12px}.piece .can.yes{display:none}.piece .ph{align-items:start}}
