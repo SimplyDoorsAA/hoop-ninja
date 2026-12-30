@@ -56,6 +56,7 @@ dialog li{margin:4px 0}
 dialog a{color:#FFD23F;font-weight:700;display:inline-block;padding:10px 0}
 #mvMsg p{margin:6px 0}#mvMsg .good{color:#8df0a8}#mvMsg .bad{color:#FFB36B;font-weight:700}
 dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+@media (min-width:720px){.wide{grid-column:1/-1}.wide .game{display:flex}.wide .game img{width:min(330px,36%);flex:none;aspect-ratio:auto;height:148px}.wide .game .in{flex:1;align-content:center}}  /* a guide, not a game: a low row under them */
 @media (max-height:560px) and (orientation:landscape){header{margin-bottom:12px}h1{font-size:2.25rem}header p{display:none}.game img{aspect-ratio:21/9}.game .in{padding:8px 16px 10px}.game h2{font-size:1.5rem}.game .what{display:none}.game .go{width:52px;height:52px;grid-row:1/3}footer{margin-top:16px}}
 @media (prefers-reduced-motion:reduce){.game{transition:none}.game:active{transform:none}}
 .gpf{outline:4px solid #FFD23F!important;outline-offset:3px;border-color:#FFD23F}
@@ -121,6 +122,10 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
       var all = []; for (var n = 1; n <= 8; n++) { var s = null; try { s = JSON.parse(localStorage.getItem('wickdelve_save_v1' + (n > 1 ? '_' + n : '')) || 'null'); } catch (e) {} if (s && (s.best > 0 || s.level > 1)) all.push(s); }   /* every hero is a save of its own */
       if (!all.length) return ''; var s = all.sort(function (a, b) { return (b.level | 0) - (a.level | 0); })[0];
       return (all.length > 1 ? all.length + ' heroes, best: level ' : 'Level ') + (s.level | 0) + (s.best > 0 ? ', mile ' + (s.best | 0) : '');
+    } },
+    { name: 'Wicked Guide', href: 'nrftw-guide/index.html', art: 'art/nrftw-guide.jpg', wide: true, what: 'For grown-ups: a guide to No Rest for the Wicked. Quests in order, places, bosses and gear.', me: function () {
+      var s = JSON.parse(localStorage.getItem('nrftwguide_v1') || 'null'), n = s && s.done ? Object.keys(s.done).filter(function (k) { return k.indexOf('boss-') !== 0; }).length : 0;
+      return n ? n + (n > 1 ? ' steps' : ' step') + ' ticked' : '';
     } }
   ];
   function $(id) { return document.getElementById(id); }
@@ -133,7 +138,7 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
       try { me = g.me(); } catch (e) {}
       go.setAttribute('aria-hidden', 'true'); go.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#160a16" stroke="#160a16" stroke-width="2" stroke-linejoin="round"/></svg>';
       box.appendChild(el('h2', '', g.name)); box.appendChild(el('p', 'what', g.what)); if (me) box.appendChild(el('p', 'me', me)); box.appendChild(go);
-      a.appendChild(img); a.appendChild(box); var li = el('li'); li.appendChild(a); ul.appendChild(li);
+      a.appendChild(img); a.appendChild(box); var li = el('li', g.wide ? 'wide' : ''); li.appendChild(a); ul.appendChild(li);
     });
     if (at >= 0) ul.querySelectorAll('a')[at].focus();
   }

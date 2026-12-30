@@ -1,10 +1,11 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.66.1', HASH = '052544f556';
+const RELEASE = '1.67.0', HASH = '6b33d2cd66';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
  "art/lanternfall.jpg": "f4de624d4e46",
+ "art/nrftw-guide.jpg": "be4a2ec052da",
  "art/wickdelve.jpg": "80cde1d58d6c",
  "fonts/lilita-one-latin-ext.woff2": "159522b82d65",
  "fonts/lilita-one-latin.woff2": "8d6cd0f29873",
@@ -18,7 +19,7 @@ const FILES = {
  "hoop-ninja/three.module.min.js": "08fd7545d13d",
  "icon-192.png": "3abccbfc181d",
  "icon-512.png": "6f1675f1f45c",
- "index.html": "8c04b4386323",
+ "index.html": "42bfbda76626",
  "lanternfall/apple-touch-icon.png": "8d4a35454784",
  "lanternfall/icon-192.png": "7cf719fd6a21",
  "lanternfall/icon-512.png": "6718203b1c73",
@@ -26,7 +27,15 @@ const FILES = {
  "lanternfall/lanternfall.js": "1b16aec45584",
  "lanternfall/manifest.webmanifest": "e22018fe7c02",
  "manifest.webmanifest": "717a382c1012",
- "move.js": "1dc9c2eb5a44",
+ "move.js": "a08e001ee4f7",
+ "nrftw-guide/apple-touch-icon.png": "506a0eab679e",
+ "nrftw-guide/data.js": "5547f9f78043",
+ "nrftw-guide/guide.css": "9a67f5e42041",
+ "nrftw-guide/guide.js": "25ee6e8d83a0",
+ "nrftw-guide/icon-192.png": "7a84dfb05b8b",
+ "nrftw-guide/icon-512.png": "12950b4ec028",
+ "nrftw-guide/index.html": "ca8f76be5799",
+ "nrftw-guide/manifest.webmanifest": "02e67900accb",
  "wickdelve/apple-touch-icon.png": "4358353ceb25",
  "wickdelve/armlook.js": "934c5b8b2fb6",
  "wickdelve/arms-skin.js": "ce0577f1846b",

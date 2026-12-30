@@ -6,6 +6,8 @@ One main page where you pick a game. Everything is saved on the device, so it al
 - `hoop-ninja/` Hoop Ninja (the offline copy of the claude.ai game, v83). How it is built: `tools/README.md`.
 - `lanternfall/` Lanternfall, which began as a tab in the PoE 2 leveling companion. Design notes: `docs/LANTERNFALL_DESIGN.md`.
 - `wickdelve/` Wickdelve, the 3D game that grew out of the Lanternfall 3D room test. Its own save: `wickdelve_save_v1`. `run.js` holds floors, levels, blessings and the save.
+- `nrftw-guide/` Wicked Guide, an unofficial guide to No Rest for the Wicked (not a game). `data.js` is all the words, `guide.js` draws them. Its save (ticks and notes) is `nrftwguide_v1`.
+  Never change or reuse a step id in `data.js`: ticks are saved under it. After a game patch, update `meta` and the `sure` marks. Tests: `tests/guidetest.mjs`, and `tests/guidebrowser.mjs` by hand.
 - `sw.js` the one offline helper for every game. **Never edit it by hand**: run `python3 tools/build_sw.py` after any change.
 - `VERSION` the number shown under "For grown-ups". Raise it for each release.
 - `api/preview/` the older Hoop Ninja test copy, with its own saves.
@@ -16,9 +18,9 @@ One main page where you pick a game. Everything is saved on the device, so it al
 3. Add one entry to `GAMES` in `index.html` and a picture in `art/`, add the folder to `PARTS` in `tools/build_sw.py`, then run it.
 
 ## Saves
-Saves stay on the device, in the browser's storage: `hoopninja-*`, `lanternfall_*` and `wickdelve_*`. All pages on this site share it, so the games also see saves made at the old
+Saves stay on the device, in the browser's storage: `hoopninja-*`, `lanternfall_*`, `wickdelve_*` and `nrftwguide_*`. All pages on this site share it, so the games also see saves made at the old
 Hoop Ninja address or in the leveling app, but only inside the same browser or the same Home Screen icon. Each Home Screen icon has its own storage.
-All three games move between icons in one file: "For grown-ups" on the main page (`move.js`, tested by `tests/movetest.mjs`). Loading never replaces a game that already has a player.
+All three games and the guide move between icons in one file: "For grown-ups" on the main page (`move.js`, tested by `tests/movetest.mjs`). Loading never replaces a game that already has a player.
 Hoop Ninja also moves by its own backup file (`hoop-ninja/#check`, which merges ninjas), Lanternfall by save code (`lanternfall/#move`).
 An iPad keeps a Home Screen icon's picture and name from the day it was added. A new look needs a new icon, and the file carries the saves over.
 

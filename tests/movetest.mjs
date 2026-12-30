@@ -20,7 +20,7 @@ let s = store({}), p = M.plan(s.all(), M.read(f.text).keys);
 ok(p.brought === 3 && M.apply(s, p.set), 'a new icon takes all three games');
 ok(['hoopninja-household', 'hoopninja-current', 'hoopninja-muted', 'lanternfall_save_v1', 'lanternfall_feats_v1', 'wickdelve_save_v1'].every(k => s.getItem(k) === old[k]) && s.m.size === 6, 'every save is letter-for-letter the same');
 p = M.plan(s.all(), M.read(f.text).keys);
-ok(p.brought === 0 && p.lines.every(l => /already here/.test(l)), 'loading the same file twice changes nothing');
+ok(p.brought === 0 && p.lines.every(l => /already here/.test(l) || l === 'Wicked Guide: nothing in the file.'), 'loading the same file twice changes nothing');
 // an icon that opened Hoop Ninja once (blank household) and has a different Wickdelve hero
 const blank = JSON.stringify({ v: 2, order: ['x'], profiles: { x: { id: 'x', blank: true, t: 0, dojo: {} } } }), mineW = JSON.stringify({ level: 30, best: 40 });
 s = store({ 'hoopninja-household': blank, 'wickdelve_save_v1': mineW, 'wickdelve_save_v1_x': 'keep' }); p = M.plan(s.all(), M.read(f.text).keys);
@@ -28,8 +28,13 @@ ok(p.brought === 2 && M.apply(s, p.set) && s.getItem('hoopninja-household') === 
 ok(s.getItem('wickdelve_save_v1') === mineW && s.getItem('wickdelve_save_v1_x') === 'keep' && p.lines.some(l => /Wickdelve: NOT changed/.test(l)), 'a game with a player here is never replaced, and it says so');
 // a file with only one game
 p = M.plan({}, M.read(M.make({ 'wickdelve_save_v1': old.wickdelve_save_v1 }).text).keys);
-ok(p.brought === 1 && Object.keys(p.set).join() === 'wickdelve_save_v1' && p.lines.filter(l => /nothing in the file/.test(l)).length === 2, 'a file with one game brings one game');
+ok(p.brought === 1 && Object.keys(p.set).join() === 'wickdelve_save_v1' && p.lines.filter(l => /nothing in the file/.test(l)).length === 3, 'a file with one game brings one game');
 // the device fills up part-way: all back as it was
 s = store({ 'hoopninja-household': blank }); s.full = true; p = M.plan(s.all(), M.read(f.text).keys);
 ok(M.apply(s, p.set) === false && s.getItem('hoopninja-household') === blank && s.m.size === 1, 'a full device: nothing changed');
+// the No Rest for the Wicked guide: ticks and notes travel too, and never replace what is here
+const gd = JSON.stringify({ v: 1, done: { 'sac1-axe': 1, 'boss-warrick': 1 }, notes: 'x' }), gf = M.make({ 'nrftwguide_v1': gd });
+ok(gf.has.join() === 'Wicked Guide (2 ticks)', 'the guide is in the file'); p = M.plan({}, M.read(gf.text).keys); ok(p.brought === 1 && p.set['nrftwguide_v1'] === gd, 'the guide comes over whole');
+p = M.plan({ 'nrftwguide_v1': JSON.stringify({ done: { a: 1 } }) }, M.read(gf.text).keys); ok(p.brought === 0 && /NOT changed/.test(p.lines.join()), 'ticks already here are kept');
+ok(M.plan({ 'nrftwguide_v1': JSON.stringify({ done: {}, notes: '' }) }, M.read(gf.text).keys).brought === 1, 'an empty guide makes way');
 process.exit(bad ? 1 : 0);
