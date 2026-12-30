@@ -29,10 +29,10 @@
     o = o || {};
     return '<details id="' + id + '" class="' + (o.done ? 'done' : '') + '"' + (o.open ? ' open' : '') + '><summary>' + '<span class="tx"><b>' + esc(title) + '</b><span>' + esc(under || '') + '</span></span>' + (o.count ? '<span class="ct' + (o.done ? ' ok' : '') + '">' + o.count + '</span>' : '') + '</summary><div class="body">' + body + '</div></details>';
   }
-  function toast(t, undo) {
+  function toast(t, undo, jump) { /* jump: move the keyboard to Undo, for the big ones */
     var b = $('toast'); (document.querySelector('dialog[open]') || document.body).appendChild(b); b.textContent = t + (noStore ? ' This device is blocking or out of storage, so it will be forgotten when you close the guide.' : ''); b.className = 'on'; clearTimeout(toast.t);
-    if (undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.onclick = function () { b.className = ''; undo(); var a = document.activeElement; if (!a || a === document.body || b.contains(a)) (document.querySelector('dialog[open] button') || view).focus({ preventScroll: true }); }; b.appendChild(u); }
-    toast.t = setTimeout(function () { b.className = ''; }, undo ? 9000 : 3500);
+    if (undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.onclick = function () { b.className = ''; undo(); var a = document.activeElement; if (!a || a === document.body || b.contains(a)) (document.querySelector('dialog[open] button') || view).focus({ preventScroll: true }); }; b.appendChild(u); if (jump) u.focus({ preventScroll: true }); }
+    var hide = function () { if (b.contains(document.activeElement)) { toast.t = setTimeout(hide, 3000); return; } b.className = ''; }; toast.t = setTimeout(hide, undo ? 9000 : 3500);
   }
   function say(t) { var b = $('said'); (document.querySelector('dialog[open]') || document.body).appendChild(b); b.textContent = ''; clearTimeout(say.t); say.t = setTimeout(function () { b.textContent = t; }, 120); }   /* for screen readers */
   function box(kind, title, body) { return '<div class="note ' + kind + '"><b class="nt">' + title + '</b>' + body + '</div>'; }
@@ -164,7 +164,7 @@
     if (was) { reopen(was.open); if (tab === 'places') WG.mapBack(was.map); window.scrollTo({ top: was.y || 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); route.on = 1; name(); return; }
     var t = sub && PRE[tab] && $(PRE[tab] + sub);
     if (t && t.tagName === 'DETAILS') { t.open = true; t.scrollIntoView({ block: 'start', behavior: 'instant' }); t.querySelector('summary').focus({ preventScroll: true }); }
-    else { window.scrollTo({ top: 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); var w = tab === 'gear' && (sub === 'weapons' || sub.indexOf('w-') === 0) && $(sub); if (w) { w.scrollIntoView({ block: 'start', behavior: 'instant' }); if (sub !== 'weapons') { w.classList.add('flash'); w.focus({ preventScroll: true }); } } }
+    else { window.scrollTo({ top: 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); var w = (tab === 'gear' && (sub === 'weapons' || sub.indexOf('w-') === 0) || tab === 'me' && /^(echo|mat|rec)-/.test(sub)) && $(sub); if (w) { var wd = w.closest('details'); if (wd) wd.open = true; w.scrollIntoView({ block: 'start', behavior: 'instant' }); if (sub !== 'weapons') { w.classList.add('flash'); w.focus({ preventScroll: true }); } } }
     if (tab === 'places') WG.landed(); name(); route.on = 1;
   }
   function name() { var h1 = view.querySelector('h1'); document.title = (h1 && tab + sub !== 'path' ? h1.textContent + ' · ' : '') + 'Wicked Guide';

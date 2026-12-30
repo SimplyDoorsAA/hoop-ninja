@@ -62,7 +62,7 @@
         gems: [
           ['Weapon', 'Ruby', 'Fire damage, which suits several bosses'],
           ['Shield', 'Blood Stone', '8% lifesteal'],
-          ['Helmet', 'Topaz', '8% more focus, to pay for healing'],
+          ['Helmet', 'Topaz', '10% more focus, to pay for healing'],
           ['Chest', 'Granite', 'Harder to stagger']
         ],
         runes: [
@@ -88,7 +88,7 @@
         ],
         gems: [
           ['Weapon', 'Sapphire', 'Adds ice damage'],
-          ['Helmet', 'Topaz', '8% more focus gain'],
+          ['Helmet', 'Topaz', '10% more focus gain'],
           ['Chest', 'Moon Stone', 'Focus comes back on its own'],
           ['Legs', 'Dianite', 'Runes cost 4% less focus']
         ],
@@ -116,7 +116,7 @@
         ],
         gems: [
           ['Weapon', 'Quartz', 'Lightning on the melee blade, as one 2026 guide suggests'],
-          ['Helmet', 'Topaz', '8% more focus gain'],
+          ['Helmet', 'Topaz', '10% more focus gain'],
           ['Chest', 'Emerald', '15% more stamina'],
           ['Legs', 'Jade', 'Stamina comes back 15% faster']
         ],
@@ -170,7 +170,7 @@
         ],
         gems: [
           ['Weapon', 'Ruby', 'More fire. Use Sapphire on an ice weapon'],
-          ['Helmet', 'Topaz', '8% more focus gain'],
+          ['Helmet', 'Topaz', '10% more focus gain'],
           ['Chest', 'Blood Stone', '20% more health you can win back'],
           ['Legs', 'Emerald', '10% more stamina']
         ],
