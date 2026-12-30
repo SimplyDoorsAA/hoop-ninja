@@ -31,3 +31,11 @@
 .lk+.lk{margin-top:8px}.sweep{margin-top:20px}
 @media(min-width:760px){.cls{grid-template-columns:1fr 1fr}}
 @media(min-width:1500px){.cls{grid-template-columns:repeat(4,1fr)}}
+.fh>div{background:linear-gradient(#0000,#0d1214d9 44px,#0d1214f2)}.fh h2{text-shadow:0 1px 6px #000}
+.mosaic span{background:linear-gradient(#0000,#0b1011e0 26px,#0b1011f2)}.mosaic button:last-child{grid-column:span 2}
+.tiers a,.idea a{min-height:44px;display:inline-flex;align-items:center}.up{min-width:44px}
+.hero .in{min-width:0;overflow-wrap:anywhere}#tabs button{font-size:min(.9375rem,4.6vw)}
+@media (min-width:900px){#tabs button{font-size:1.0625rem}}
+@media (max-height:520px) and (min-width:640px){:root{--rail:84px}#tabs{padding-top:calc(61px + env(safe-area-inset-top))}#tabs button{flex:1;min-height:0;font-size:.9375rem;padding:0;gap:0}#tabs svg{width:20px;height:20px}#top{padding-top:max(5px,env(safe-area-inset-top));padding-bottom:5px}.hero,.hero.tall{min-height:0}.hero .in{padding-top:22px}.hero h1{font-size:2rem}.todo{margin:6px 0 10px}#toast{bottom:14px}}
+@media (min-width:700px) and (max-width:899px) and (min-height:521px){.hero::after{background:linear-gradient(to top,var(--bg) 0,#12181ae0 32%,#12181a8c 62%,#12181a1a 100%)}}
+@media (orientation:portrait){#see .fr::before{content:"";position:absolute;inset:-40px;background:var(--u) 60% 50%/cover;filter:blur(26px) brightness(.45)}#see img{position:relative;object-fit:contain;animation-name:appear;animation-duration:.5s;height:86%}@keyframes appear{from{opacity:0}}}

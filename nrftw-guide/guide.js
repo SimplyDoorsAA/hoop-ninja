@@ -31,7 +31,7 @@
   }
   function toast(t, undo) {
     var b = $('toast'); (document.querySelector('dialog[open]') || document.body).appendChild(b); b.textContent = t + (noStore ? ' This device is blocking or out of storage, so it will be forgotten when you close the guide.' : ''); b.className = 'on'; clearTimeout(toast.t);
-    if (undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.onclick = function () { b.className = ''; undo(); }; b.appendChild(u); }
+    if (undo) { var u = document.createElement('button'); u.type = 'button'; u.textContent = 'Undo'; u.onclick = function () { b.className = ''; undo(); var a = document.activeElement; if (!a || a === document.body || b.contains(a)) (document.querySelector('dialog[open] button') || view).focus({ preventScroll: true }); }; b.appendChild(u); }
     toast.t = setTimeout(function () { b.className = ''; }, undo ? 9000 : 3500);
   }
   function say(t) { var b = $('said'); (document.querySelector('dialog[open]') || document.body).appendChild(b); b.textContent = ''; clearTimeout(say.t); say.t = setTimeout(function () { b.textContent = t; }, 120); }   /* for screen readers */
@@ -154,17 +154,18 @@
   /* ---- moving around: the address remembers where you are, so Back works ---- */
   var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'path', classes: 'gear', sights: 'more' };
   var pend = null; try { history.scrollRestoration = 'manual'; } catch (e) {}
-  function keep() { try { history.replaceState({ y: window.scrollY, q: $('q').value.trim(), open: [].map.call(view.querySelectorAll('details[open]'), function (d) { return d.id; }) }, ''); } catch (e) {} }
+  function keep() { try { history.replaceState({ y: window.scrollY, q: $('q').value.trim(), open: [].map.call(view.querySelectorAll('details[open]'), function (d) { return d.id; }), map: tab === 'places' && WG.mapState ? WG.mapState() : null }, ''); } catch (e) {} }
+  function reopen(l) { (l || []).forEach(function (i) { var d = $(i); if (d) { d.open = true; if (WG.fill) WG.fill(d); } }); }
   function route() {
     var was = pend; pend = null;
     var h; try { h = decodeURIComponent(location.hash.slice(1)).split('/'); } catch (e) { h = ['']; } tab = PAGES[h[0]] ? h[0] : 'path'; sub = h[1] || '';
     $('q').value = ''; if (sub && tab === 'quests') qf = 'all'; draw();
     if (was && was.q) { $('q').value = was.q; find(); }
-    if (was) { (was.open || []).forEach(function (i) { var d = $(i); if (d) d.open = true; }); window.scrollTo({ top: was.y || 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); route.on = 1; name(); return; }
+    if (was) { reopen(was.open); if (tab === 'places') WG.mapBack(was.map); window.scrollTo({ top: was.y || 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); route.on = 1; name(); return; }
     var t = sub && PRE[tab] && $(PRE[tab] + sub);
     if (t && t.tagName === 'DETAILS') { t.open = true; t.scrollIntoView({ block: 'start', behavior: 'instant' }); t.querySelector('summary').focus({ preventScroll: true }); }
     else { window.scrollTo({ top: 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); var w = tab === 'gear' && (sub === 'weapons' || sub.indexOf('w-') === 0) && $(sub); if (w) { w.scrollIntoView({ block: 'start', behavior: 'instant' }); if (sub !== 'weapons') { w.classList.add('flash'); w.focus({ preventScroll: true }); } } }
-    name(); route.on = 1;
+    if (tab === 'places') WG.landed(); name(); route.on = 1;
   }
   function name() { var h1 = view.querySelector('h1'); document.title = (h1 && tab + sub !== 'path' ? h1.textContent + ' · ' : '') + 'Wicked Guide';
   }
@@ -173,7 +174,7 @@
   function go(to) { if (location.hash === '#' + to) route(); else location.hash = to; }
   function redraw() { // keeps what is open and where the page is
     if ($('q').value.trim()) return; var open = [].map.call(view.querySelectorAll('details[open]'), function (d) { return d.id; }), y = window.scrollY; draw();
-    open.forEach(function (i) { var d = $(i); if (d) d.open = true; }); window.scrollTo({ top: y, behavior: 'instant' });
+    reopen(open); window.scrollTo({ top: y, behavior: 'instant' });
   }
   function set(id, on) {
     var c = on && D.path.filter(function (c) { return c.steps.some(function (s) { return s[0] === id; }); })[0], was = c && isDone(c);
@@ -193,7 +194,7 @@
   });
   document.addEventListener('change', function (e) {
     var id = e.target.getAttribute && e.target.getAttribute('data-step'); if (!id) return;
-    set(id, e.target.checked); redraw(); var again = view.querySelector('[data-step="' + id + '"]'); if (again) again.focus({ preventScroll: true });
+    var at = [].indexOf.call(view.querySelectorAll('[data-step]'), e.target); set(id, e.target.checked); redraw(); var all = [].slice.call(view.querySelectorAll('[data-step]')), again = view.querySelector('[data-step="' + id + '"]'); if (again && !again.offsetParent) again = all.slice(at).concat(all.slice(0, at).reverse()).filter(function (x) { return x.offsetParent; })[0]; (again || view).focus({ preventScroll: true });
   });
   document.addEventListener('input', function (e) {
     if (e.target.id === 'notes') { S.notes = e.target.value; save(); }
@@ -204,7 +205,7 @@
   document.querySelector('.skip').addEventListener('click', function (e) { e.preventDefault(); view.focus(); });
   $('find').addEventListener('submit', function (e) { e.preventDefault(); $('q').blur(); });
   window.addEventListener('hashchange', route);
-  window.addEventListener('storage', function (e) { if (e.key === KEY) { var n = load(); for (var k in S) delete S[k]; for (k in n) S[k] = n[k]; if (!$('q').value && document.activeElement.id !== 'notes') redraw(); } }); // ticked in another tab
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { var n = load(); for (var k in S) delete S[k]; for (k in n) S[k] = n[k]; if (!$('q').value && document.activeElement.id !== 'notes') { if (tab === 'places' && WG.mapFresh()) bar(); else redraw(); } } }); // ticked in another tab
 
   var WG = window.WG = { PAGES: PAGES, top: function () { return UNDER[tab] || tab; }, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});

@@ -35,3 +35,6 @@
 .lists ul{list-style:none;padding:0;margin:0 0 12px;max-width:none}.lists li{display:flex;gap:14px;align-items:center;justify-content:space-between;margin:0;padding:8px 0;border-bottom:1px solid var(--line)}.lists label{display:flex;gap:13px;align-items:center;min-height:44px;cursor:pointer;max-width:72ch;line-height:1.35}.lists input{width:24px;height:24px;flex:none;accent-color:var(--gold)}.lists li .btn{flex:none;min-height:44px;padding:6px 15px}
 @media (min-width:1000px){.deck .stage .atlas{height:min(80vh,860px)}.side .ways{margin-top:0}}@media (max-height:520px){.stage .atlas{height:88vh}}
 @media (prefers-reduced-motion:reduce){#sharp img{transition:none}}
+#pick{max-height:calc(100% - 82px);display:flex}#pick .picked{overflow-y:auto;flex:1}.ph b:focus{outline:none!important}.picked .btn{flex:1 1 auto}
+@media (max-height:520px){.stage .atlas{height:calc(100dvh - 90px)}#pick{max-height:calc(100% - 20px)}.picked p{margin:4px 0}.stage:not(.full) .filt{border-radius:12px}}
+.lists li>span{line-height:1.35}
