@@ -30,7 +30,7 @@
   }
   function away(q, a, b) { var dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((q[0] - a.x) * dx + (q[1] - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(q[0] - a.x - dx * t, q[1] - a.y - dy * t); }
   function draw(el) {
-    var a = el.getAttribute('data-route').split('/'), leg = R[a[0]].legs[+a[1]], w = Math.max(280, Math.round(el.clientWidth)), P = plan(leg.stops, w), pts = P.pts, S = W.S, nx = W.nextStep(), here = -1;
+    var a = el.getAttribute('data-route').split('/'), AH = a.join('-') + '-', leg = R[a[0]].legs[+a[1]], w = Math.max(280, Math.round(el.clientWidth)), P = plan(leg.stops, w), pts = P.pts, S = W.S, nx = W.nextStep(), here = -1;
     leg.stops.forEach(function (s, i) { if (here < 0 && nx && s.id === nx[1][0]) here = i; });
     var lines = '', nodes = '', boxes = pts.map(function (p) { return [p.x - 21, p.y - 21, p.x + 21, p.y + 21]; }), labels = '';
     var cor = [[w - 32, 38], [32, 38], [w - 32, P.h - 30], [32, P.h - 30]].filter(function (c) { return pts.every(function (p) { return Math.abs(p.x - c[0]) > 50 || Math.abs(p.y - c[1]) > 58; }); })[0]; /* the compass takes a free corner */
@@ -38,7 +38,7 @@
     pts.forEach(function (p, i) {
       if (!i) return; var q = pts[i - 1], dx = p.x - q.x, dy = p.y - q.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, bend = (i % 2 ? 1 : -1) * Math.min(9, l * .06), mx = (p.x + q.x) / 2 - uy * bend, my = (p.y + q.y) / 2 + ux * bend, done = S.done[p.s.id], on = i === here;
       var d = 'M' + (q.x + ux * 21).toFixed(1) + ' ' + (q.y + uy * 21).toFixed(1) + 'Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + (p.x - ux * 25).toFixed(1) + ' ' + (p.y - uy * 25).toFixed(1);
-      lines += '<path class="rl' + (p.s.d ? '' : ' q') + (done ? ' ok' : '') + (on ? ' on' : '') + '" d="' + d + '" marker-end="url(#ah' + (done ? 'd' : on ? 'o' : '') + ')"/>';
+      lines += '<path class="rl' + (p.s.d ? '' : ' q') + (done ? ' ok' : '') + (on ? ' on' : '') + '" d="' + d + '" marker-end="url(#ah' + AH + (done ? 'd' : on ? 'o' : '') + ')"/>';
       if (p.s.d === 'up' || p.s.d === 'down') { lines += '<g class="lad" transform="translate(' + mx.toFixed(1) + ' ' + my.toFixed(1) + ') rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0) + ')"><path d="M-9-5h18M-9 5h18M-6-5v10M0-5v10M6-5v10"/></g>'; boxes.push([mx - 10, my - 10, mx + 10, my + 10]); }
       for (var t = .3; t < .75; t += .2) boxes.push([q.x + dx * t - 4, q.y + dy * t - 4, q.x + dx * t + 4, q.y + dy * t + 4]);
     });
@@ -55,7 +55,7 @@
       });
       if (best) { boxes.push(best.b); labels += '<text class="lb' + (i === here ? ' on' : '') + '" text-anchor="' + best.o[2] + '">' + best.rows.map(function (t, k) { return '<tspan x="' + best.o[0].toFixed(1) + '" y="' + (best.y + k * 16).toFixed(1) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>'; }
     });
-    var ah = function (i, c) { return '<marker id="ah' + i + '" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0l8 4-8 4z" fill="' + c + '"/></marker>'; };
+    var ah = function (i, c) { return '<marker id="ah' + AH + i + '" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0l8 4-8 4z" fill="' + c + '"/></marker>'; };
     el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + P.h.toFixed(0) + '" width="' + w + '" height="' + P.h.toFixed(0) + '" role="img" aria-label="Route sketch for ' + esc(leg.name) + '. The steps in the list give the same directions in words."><defs>' + ah('', '#e6dcc3') + ah('d', '#a9dcff') + ah('o', '#ffb27a') + '</defs>' + lines + nodes + labels + '<g class="rose" transform="translate(' + cor[0] + ' ' + cor[1] + ')"><circle r="19"/><path class="nn" d="M0-15l4 13h-8z"/><path d="M0 15l4-13h-8z"/><text y="-20" text-anchor="middle">N</text></g></svg>' + (leg.stops.some(function (s, i) { return i && !s.d; }) ? '<p class="key">Dashed: no source gives this direction.</p>' : '');
   }
   W.routes = function () { [].forEach.call(document.querySelectorAll('[data-route]'), draw); };
@@ -211,8 +211,8 @@
   }
   function put() { // pins keep their size, only their spot moves
     if (!st) return; var L = W.$('land'), z = st.z * 1000 / Math.min(560, st.min * 1000), a = W.$('atlas'); z = Math.max(st.z / st.min, z / 1.6); L.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.z + ')'; var c = 'atlas' + (z > 1.35 ? ' z2' : '') + (z > 2.6 ? ' z3' : '') + (st.drag ? ' drag' : ''); if (a.className !== c) a.className = c;
-    var nm = z > 1.35 ? [] : labels();
-    st.pins.forEach(function (p) { var x = st.x + p.x * st.z, y = st.y + p.y * st.z; if (nm.length && !/plc/.test(p.e.className)) nm.forEach(function (b) { if (Math.abs(x - b[0]) < b[2] && Math.abs(y - b[1]) < 26) y = b[1] + (y < b[1] ? -26 : 26); }); p.py = y; var off = x < 0 || y < 0 || x > st.w || y > st.h; p.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; if (p.off !== off) { p.off = off; p.e.style.visibility = off ? 'hidden' : ''; } });
+    var nm = z > 2.6 ? [] : labels();   /* a mark steps aside for a name, to the nearest free spot */
+    st.pins.forEach(function (p) { var x = st.x + p.x * st.z, y = st.y + p.y * st.z; if (nm.length && !/plc/.test(p.e.className)) { var hit = nm.filter(function (b) { return Math.abs(x - b[0]) < b[2] && Math.abs(y - b[1]) < 90; }); if (hit.length) for (var c0 = 0, best = null; c0 < hit.length * 2 + 1; c0++) { var ty = c0 ? hit[(c0 - 1) >> 1][1] + (c0 % 2 ? -26 : 26) : y; if ((best === null || Math.abs(ty - y) < Math.abs(best - y)) && hit.every(function (b) { return Math.abs(ty - b[1]) > 25; })) best = ty; } if (best != null) y = best; best = null; } p.py = y; var off = x < 0 || y < 0 || x > st.w || y > st.h; p.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; if (p.off !== off) { p.off = off; p.e.style.visibility = off ? 'hidden' : ''; } });
     paint(); tiles(); if (z > 1.35) { if (st.moving) { clearTimeout(st.tt); st.tt = setTimeout(function () { if (st) tidy(z > 2.6); }, 60); } else tidy(z > 2.6); }
   }
   function clamp(t) { t = t || st; t.z = Math.max(st.min, Math.min(st.max, t.z)); var s = 1000 * t.z; t.x = s < st.w ? (st.w - s) / 2 : Math.min(0, Math.max(st.w - s, t.x)); t.y = s < st.h ? (st.h - s) / 2 : Math.min(0, Math.max(st.h - s, t.y)); return t; }
@@ -226,7 +226,7 @@
   function zoom(k, cx, cy) { var t = clamp(aim(k, cx, cy)); st.x = t.x; st.y = t.y; st.z = t.z; put(); }
   /* close together, names cover each other: places and bosses keep theirs first */
   function tidy(all3) {
-    var all = st.pins.slice(), rank = function (e) { var c = e.className; return /sel/.test(c) ? 1 : /und/.test(c) ? 2 : /plc/.test(c) ? 0 : /kb/.test(c) ? 3 : /kw/.test(c) ? 4 : /ke/.test(c) ? 5 : 6; }, at = function (p) { return [st.x + p.x * st.z, st.y + p.y * st.z]; };
+    var all = st.pins.slice(), rank = function (e) { var c = e.className; return /sel/.test(c) ? 1 : /und/.test(c) ? 2 : /plc/.test(c) ? 0 : /kb/.test(c) ? 3 : /kw/.test(c) ? 4 : /ke/.test(c) ? 5 : 6; }, at = function (p) { return [st.x + p.x * st.z, p.py == null ? st.y + p.y * st.z : p.py]; };
     var box = [[st.w - 64, st.h - 178, st.w, st.h], [0, 0, 120, 60], [st.w - 64, 0, st.w, 60]]; all.forEach(function (p) { if (/kb|sel/.test(p.e.className) && !/plc/.test(p.e.className)) { var q = at(p); box.push([q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]); } });
     var icons = st.dots.filter(function (q) { return q.all.length > 1 && q.px != null; }).map(function (q) { return [q.px - 17, q.py - 17, q.px + 17, q.py + 17]; }).concat(all.filter(function (p) { return !/plc/.test(p.e.className); }).map(function (p) { var q = at(p); return [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]; }));
     all.sort(function (a, b) { return rank(a.e) - rank(b.e); }).forEach(function (o) {

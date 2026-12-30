@@ -20,7 +20,7 @@
     ['How hard may it be to learn?', [['Easy, please', { strength: 3, faithtank: 1 }], ['Some practice is fine', { faithtank: 2, archer: 2, battlemage: 2 }], ['I like a challenge', { quickblade: 3, icemage: 2 }]]]];
   var ans = [];
   function quiz() {
-    if (ans.length < Q.length) { var q = Q[ans.length]; return '<p class="small">Question ' + (ans.length + 1) + ' of ' + Q.length + '</p><h3>' + q[0] + '</h3><div class="answers">' + q[1].map(function (a, i) { return '<button type="button" class="btn" data-ans="' + i + '">' + esc(a[0].charAt(0).toUpperCase() + a[0].slice(1)) + '</button>'; }).join('') + '</div>'; }
+    if (ans.length < Q.length) { var q = Q[ans.length]; return '<p class="small">Question ' + (ans.length + 1) + ' of ' + Q.length + '</p><h3 role="heading" aria-level="2">' + q[0] + '</h3><div class="answers">' + q[1].map(function (a, i) { return '<button type="button" class="btn" data-ans="' + i + '">' + esc(a[0].charAt(0).toUpperCase() + a[0].slice(1)) + '</button>'; }).join('') + '</div>'; }
     var sc = {}; ans.forEach(function (a, i) { var o = Q[i][1][a][1]; for (var k in o) sc[k] = (sc[k] || 0) + o[k]; }); var top = B.builds.slice().sort(function (a, b) { return (sc[b.id] || 0) - (sc[a.id] || 0) || b.ease - a.ease; });
     return '<p class="small">Your match</p><div class="match">' + crest(top[0].id) + '<div><h3>' + esc(top[0].name) + '</h3><p>' + esc(top[0].line) + '</p></div></div><div class="row"><a class="btn main" href="#gear/' + top[0].id + '">See this build</a><button type="button" class="btn" data-ans="again">Start again</button></div><p class="small">Close second: <a href="#gear/' + top[1].id + '">' + esc(top[1].name) + '</a></p>';
   }

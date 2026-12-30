@@ -2,10 +2,10 @@
    data.js words, routes.js directions, atlas.js positions, builds.js gear. map.js, gear.js and play.js add their pages to WG. */
 (function () {
   'use strict';
-  var D = window.NRFTW, KEY = 'nrftwguide_v1', $ = function (i) { return document.getElementById(i); };
+  var D = window.NRFTW, KEY = 'nrftwguide_v1', broke = 0, $ = function (i) { return document.getElementById(i); };
   var S = load(), view = $('view'), tab = 'path', sub = '', noStore = false;
 
-  function load() { var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} return fix(s); }
+  function load() { var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* a save that can’t be read is put aside, never written over */ try { localStorage.setItem(KEY + '_broken', localStorage.getItem(KEY)); broke = 1; } catch (x) {} } return fix(s); }
   function fix(s) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) s = {};
     ['done', 'stats', 'extra', 'drill', 'found', 'flags'].forEach(function (k) { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; });
@@ -214,6 +214,6 @@
 
   /* the top bar is see-through while it lies on a painting */
   function lie() { document.body.classList.toggle('dn', scrollY > 30); } addEventListener('scroll', lie, { passive: true }); lie();
-  var WG = window.WG = { PAGES: PAGES, top: function () { return UNDER[tab] || tab; }, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, keyed: function () { return keys; }, fix: fix, swap: swap, KEY: KEY, stored: function () { return !noStore; }, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route };
+  var WG = window.WG = { PAGES: PAGES, top: function () { return UNDER[tab] || tab; }, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, keyed: function () { return keys; }, fix: fix, swap: swap, KEY: KEY, stored: function () { return !noStore; }, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route, broke: function () { return broke; } };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
 })();
