@@ -17,6 +17,7 @@ run "Wickdelve strongholds are whole and walkable" node tests/wickdelve/holdmaps
 run "Wickdelve story scenes: words and save" node tests/wickdelve/tales.mjs text
 run "Wickdelve sculpted bodies and test mode" node tests/wickdelve/ghoul3d.mjs
 run "Wickdelve heroes blink and wince" node tests/wickdelve/face.mjs
+run "Wicked Guide: words, links and ticks" node tests/guidetest.mjs
 run "syntax: move all games" node --check move.js
 run "Move all games to a new icon" node tests/movetest.mjs
 run "offline helper" node tests/heatsw.mjs

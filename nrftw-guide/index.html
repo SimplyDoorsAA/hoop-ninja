@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wicked Guide</title>
+<meta name="description" content="A personal, unofficial guide to No Rest for the Wicked. Works with no internet.">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wicked Guide">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#141a1b">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<a class="skip" href="#view">Skip to the guide</a>
+<header id="top">
+  <a class="home" href="../index.html" aria-label="Back to Heat Games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <div class="brand"><b>Wicked Guide</b><span id="overall"></span></div>
+  <form id="find" role="search"><input id="q" type="search" placeholder="Search everything" aria-label="Search the guide" autocomplete="off" autocapitalize="off" enterkeyhint="search"></form>
+</header>
+<nav id="tabs" aria-label="Sections"></nav>
+<main id="view" tabindex="-1"></main>
+<div id="toast" role="status"></div>
+<div id="said" role="status"></div>
+<noscript><p style="padding:24px">This guide needs JavaScript switched on.</p></noscript>
+<script src="data.js"></script>
+<script src="routes.js"></script>
+<script src="atlas.js"></script>
+<script src="builds.js"></script>
+<script src="guide.js"></script>
+<script src="map.js"></script>
+<script src="gear.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

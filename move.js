@@ -3,7 +3,7 @@
    Pure helpers, tested by tests/movetest.mjs. Loading never replaces a game that already has a player here. */
 (function (root) {
   'use strict';
-  var MAX_BYTES = 6000000, KEY = /^(hoopninja-|lanternfall_|wickdelve_)[A-Za-z0-9_.-]{0,80}$/;
+  var MAX_BYTES = 6000000, KEY = /^(hoopninja-|lanternfall_|wickdelve_|nrftwguide_)[A-Za-z0-9_.-]{0,80}$/;
   var GAMES = [
     { id: 'hoop', name: 'Hoop Ninja', prefix: 'hoopninja-', who: function (get) {
       var h = parse(get('hoopninja-household')); if (!h || !h.profiles || typeof h.profiles !== 'object') return '';
@@ -17,6 +17,10 @@
     { id: 'wick', name: 'Wickdelve', prefix: 'wickdelve_', who: function (get) {
       var top = 0, n = 0; for (var k = 1; k <= 8; k++) { var s = parse(get('wickdelve_save_v1' + (k > 1 ? '_' + k : ''))); if (s && typeof s === 'object' && (s.best > 0 || s.level > 1)) { n++; top = Math.max(top, s.level | 0); } }   /* every hero is a save of its own */
       return !n ? '' : (n > 1 ? n + ' heroes, best level ' : 'level ') + top;
+    } },
+    { id: 'nrftw', name: 'Wicked Guide', prefix: 'nrftwguide_', who: function (get) {   /* a guide, not a game: ticked steps and notes */
+      var s = parse(get('nrftwguide_v1')); if (!s || typeof s !== 'object') return ''; var n = s.done && typeof s.done === 'object' ? Object.keys(s.done).length : 0;
+      return n ? n + (n > 1 ? ' ticks' : ' tick') : s.notes && typeof s.notes === 'string' ? 'notes' : '';
     } }
   ];
   function parse(t) { try { return typeof t === 'string' ? JSON.parse(t) : null; } catch (e) { return null; } }
