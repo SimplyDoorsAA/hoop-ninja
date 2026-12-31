@@ -70,7 +70,7 @@
     var n = nextStep(); if (!n) return hero('place-pass', 'The road is walked', 'Every step is ticked.', { tall: 0, more: '<div class="row"><a class="btn main" href="#more/endgame">What to do now</a><a class="btn" href="#more/journal">Open your journal</a></div>' });
     var c = n[0], id = n[1][0], s = stop(id), r = rest(c, id), k = count(c);
     return '<section class="hero now first" id="nextbox" aria-label="Do this next"><img src="art/' + artOf(id, c) + '.jpg" alt="" width="1280" height="640" fetchpriority="high"><div class="embers" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div><div class="in"><p class="lab">' + (all ? 'Next in the story' : 'Your next step') + (where(id) ? ', ' + where(id) : '') + '</p><h1>' + esc(c.title) + '</h1>' +
-      '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : '') + '<p class="big">' + WG.words(md(n[1][1])) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button><a class="btn" href="#path/' + c.id + '/' + id + '">See the route</a>' + (all ? '<button type="button" class="btn" data-play>Play mode</button>' : '') + WG.flag(id, 2) + '</div>' + (last() ? '<p class="bk"><button type="button" data-untick="' + last() + '">Go back one step</button></p>' : '') +
+      '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : '') + '<p class="big">' + WG.words(md(n[1][1])) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button><a class="btn" href="#path/' + c.id + '/' + id + '">See the route</a>' + (all ? '<button type="button" class="btn" data-play>Play mode</button>' : '') + WG.miss(id, 1) + '</div>' + WG.ready(id) + (last() ? '<p class="bk"><button type="button" data-untick="' + last() + '">Go back one step</button></p>' : '') +
       (all ? '<p class="stop">' + (r ? (r[0] === 1 ? 'This step ends at a safe place to stop.' : r[0] + ' steps to the next safe place to stop: ' + esc(r[1]) + '.') : k[1] - k[0] + ' steps left in this chapter.') + '</p>' : '') + '</div></section>';
   }
   function card(c, i) {
@@ -79,7 +79,7 @@
 
   /* ---- a chapter: a route map for each walk, and its steps beside it ---- */
   function step(s, st, n) {
-    var nx = nextStep(), on = nx && nx[1][0] === s[0]; return '<li id="s-' + s[0] + '"' + (on ? ' class="on" aria-current="step"' : '') + '><label><input type="checkbox" data-step="' + s[0] + '"' + (S.done[s[0]] ? ' checked' : '') + '><span class="t">' + (n ? '<b class="k">' + n + '</b>' : '') + (on ? '<span class="opt nxt">Next</span> ' : '') + WG.words(md(s[1])) + (s[2] ? ' <span class="opt">Extra</span>' : '') + '</span></label>' + (st ? WG.arrow(st) : '') + (st ? WG.pinLink(s[0]) : '') + WG.flag(s[0]) + '</li>';
+    var nx = nextStep(), on = nx && nx[1][0] === s[0]; return '<li id="s-' + s[0] + '"' + (on ? ' class="on" aria-current="step"' : '') + '><label><input type="checkbox" data-step="' + s[0] + '"' + (S.done[s[0]] ? ' checked' : '') + '><span class="t">' + (n ? '<b class="k">' + n + '</b>' : '') + (on ? '<span class="opt nxt">Next</span> ' : '') + WG.words(md(s[1])) + (s[2] ? ' <span class="opt">Extra</span>' : '') + '</span></label>' + (st ? WG.arrow(st) : '') + (st ? WG.pinLink(s[0]) : '') + (on ? WG.ready(s[0]) : '') + WG.miss(s[0]) + '</li>';
   }
   function chapter(c) {
     var i = D.path.indexOf(c), n = count(c), R = window.NRFTW_ROUTES[c.id], P = D.path[i - 1], N = D.path[i + 1], b = c.boss && by(D.bosses, c.boss), seen = {};

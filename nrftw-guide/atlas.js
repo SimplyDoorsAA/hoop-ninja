@@ -82,7 +82,14 @@ steps: {
 "serv-gate":["mountain-gate",0],"serv-chamber":["w-cerim-chamber",1],"serv-twins":["boss-twins",1],
 "rats-drain":["trench-coast",1],"sis-hunters":["hunters-camp",1],"sis-mill":["lumber-yard",0],"sis-drain":["reservoir",0],"sis-boss":["boss-huntress",1],"sis-cave":["w-weeping-sisters",0],
 "roots-village":["w-marin-village",1],"roots-irm":["irmgard",1],"roots-temple":["temple",0],"roots-boss":["boss-caretaker",1],
-"faith-rook":["rookery",1],"faith-boss":["boss-brood",1],"end-watch":["watcher",1],"end-egg":["boss-egg",1]
+"faith-rook":["rookery",1],"faith-boss":["boss-brood",1],"end-watch":["watcher",1],"end-egg":["boss-egg",1],
+"cruc-elsa":["w-marketplace",0],"cruc-pool":["crucible-door",0],"cruc-first":["crucible-door",0],"cruc-roan":["rookery",1],"cruc-tome":["danos",0],"cruc-cyv":["crucible-door",0],
+"serv-lucian":["w-marketplace",0],"serv-cottage":["w-ashen-road",0],"serv-ashen":["w-ashen-road",0],"serv-crane":["quarry",0],"serv-altar":["boss-twins",0],"serv-home":["w-marketplace",1],
+"rats-winnick":["danos",0],"rats-darak1":["w-forgotten-bridge",0],"rats-report":["danos",0],"town-caro":["danos",0],"sis-meadow":["w-lumber-mill",0],"sis-lift":["m1dhqf8h",0],
+"sis-tower":["coast-tower",0],"sis-draw":["mlqbryd",0],"roots-bridge":["w-harvest-road",0],"roots-spore":["w-harvest-road",0],"roots-odessa":["marin-village",0],"roots-short":["marin-village",0],
+"roots-egg":["marin-village",0],"roots-beak":["great-beak",0],"roots-end":["marin-village",0],"faith-orvyn":["gate-pass",0],"faith-water":["w-shrouded-cavern",0],"faith-desert":["w-shrouded-cavern",0],
+"faith-fire":["lava-pit",0],"faith-boulder":["lava-pit",0],"faith-vines":["lava-pit",0],"faith-summit":["w-mountain-gate",1],"faith-cave":["boss-brood",0],"faith-home":["rookery",1],
+"end-cyv":["crucible-door",0]
 },
 roads: [
 ["shallows","keep",[[240,695],[222,660],[232,632]],"Walk north up the beach to the hole in the keep’s south wall.","Leave the keep by the south side and drop down to the beach.",3],
