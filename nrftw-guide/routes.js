@@ -84,7 +84,7 @@ window.NRFTW_ROUTES = {
   servant: {
     legs: [
       { name: 'Out of Sacrament', place: 'sacrament', stops: [
-        { id: 'serv-church', d: null, far: 2, icon: 'talk', label: 'Church bell', say: 'If the church is boarded up, see Orison Haley, then clear it and ring the bell.', sure: 1 },
+        { id: 'serv-church', d: null, far: 2, icon: 'talk', label: 'Church bell', say: 'If it is boarded up, see Orison Haley, then clear it and ring the bell.', sure: 1 },
         { id: 'serv-lucian', d: null, far: 1, icon: 'talk', label: 'Speaker Lucian', say: 'He is at the cook fire just south of the marketplace.', sure: 2 },
         { id: 'serv-pass', d: 'NE', far: 3, icon: 'whisper', label: 'Nameless Pass', say: 'From the Rookery bridge turn right, go up the slope and over the next bridge.', via: ['Rookery bridge', 'East gate'], sure: 3 }
       ] },
@@ -92,7 +92,7 @@ window.NRFTW_ROUTES = {
         { id: 'serv-cottage', d: 'up', far: 2, icon: 'key', label: 'Old Cottage Key', say: 'Look beside the ladder shortcut above the first checkpoint.', via: ['Ladder shortcut'], sure: 1 },
         { id: 'serv-ashen', d: 'up', far: 2, icon: 'climb', label: 'Ashen Road', say: 'Climb the locked wooden fence, then take the left bridge to the ladder.', via: ['Locked fence', 'Left bridge'], sure: 2 },
         { id: 'serv-quarry', d: 'down', far: 2, icon: 'whisper', label: 'The Quarry', say: 'Climb the vines and branch to the wooden lift, then ride it to the bottom.', via: ['Vines', 'Wooden lift'], sure: 3 },
-        { id: 'serv-crane', d: null, far: 2, icon: 'puzzle', label: 'Two cranes', say: 'Turn the first south and drop the ladder. Turn the second north-west to cross.', via: ['Prisoner’s cell'], sure: 2 },
+        { id: 'serv-crane', d: null, far: 2, icon: 'puzzle', label: 'Two cranes', say: 'First to 5 o’clock, second to 11, then the first to 10. Cross and jump north.', via: ['Prisoner’s cell'], sure: 2 },
         { id: 'serv-dungeon', d: 'N', far: 1, icon: 'cave', label: 'Quarry Dungeon', say: 'Jump north from the crane. Open the door south of the checkpoint as a shortcut.', via: ['Whisper inside'], sure: 2 },
         { id: 'serv-finley', d: 'W', far: 2, icon: 'key', label: 'Finley', say: 'Go west on the catwalk, then climb round to the hanging cages for his key.', via: ['Catwalk', 'Hanging cages'], sure: 1 }
       ] },
@@ -158,7 +158,7 @@ window.NRFTW_ROUTES = {
     legs: [
       { name: 'The beggar’s letter', place: 'sacrament', stops: [
         { id: 'sis-dog', d: null, far: 2, icon: 'talk', label: 'Casper and Tuvult', say: 'Find the dog in town and follow him to the beggar.', sure: 2 },
-        { id: 'sis-war', d: null, far: 2, icon: 'talk', label: 'War Room', say: 'Take the letter to Ellsworth.', sure: 2 }
+        { id: 'sis-war', d: null, far: 2, icon: 'talk', label: 'War Room', say: 'Take the letter to Ellsworth before you leave for the Meadows.', sure: 2 }
       ] },
       { name: 'Meadows to the lookout', place: 'meadows', stops: [
         { id: 'sis-meadow', d: 'SE', far: 2, icon: 'whisper', label: 'Flooded bridge', say: 'Wake the checkpoint by the rock face, then take the muddy path south-east.', via: ['Sunflower fields', 'Rock face'], sure: 2 },
@@ -186,7 +186,7 @@ window.NRFTW_ROUTES = {
   roots: {
     legs: [
       { name: 'Into Marin Woods', place: 'marin', stops: [
-        { id: 'roots-will', d: null, far: 1, icon: 'talk', label: 'Will', say: 'Find Fillmore’s apprentice in Sacrament.', sure: 2 },
+        { id: 'roots-will', d: null, far: 1, icon: 'talk', label: 'Will', say: 'Find Fillmore’s apprentice at the smithy.', sure: 2 },
         { id: 'roots-bridge', d: null, far: 3, icon: 'whisper', label: 'Broken bridge', say: 'Follow the quest marker out of town. The checkpoint is over the ravine.', via: ['Ravine'], sure: 2 },
         { id: 'roots-spore', d: 'down', far: 1, icon: 'puzzle', label: 'First spore', say: 'Drop into the pond left of the clearing, wade over and climb the vines.', via: ['Pond', 'Vine wall'], sure: 2 },
         { id: 'roots-spore2', d: 'up', far: 2, icon: 'puzzle', label: 'Second spore', say: 'Follow the brick road past the campfire. Climb the vines on the right-hand rock.', via: ['Brick road', 'Campfire'], sure: 2 },
