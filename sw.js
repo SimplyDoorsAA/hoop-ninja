@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.69.0', HASH = '52cfad183e';
+const RELEASE = '1.69.0', HASH = '9c073a2334';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -133,7 +133,7 @@ const FILES = {
  "nrftw-guide/classes.js": "fb538b94e907",
  "nrftw-guide/climb.css": "cc1afe014fe8",
  "nrftw-guide/climb.js": "07e824ba5e63",
- "nrftw-guide/coach.js": "26e74a8f9600",
+ "nrftw-guide/coach.js": "2cafdc538263",
  "nrftw-guide/data.js": "2880d8e8d442",
  "nrftw-guide/fonts/OFL-cormorant.txt": "60700d351cac",
  "nrftw-guide/fonts/OFL-karla.txt": "edf2c840acb9",
@@ -144,7 +144,7 @@ const FILES = {
  "nrftw-guide/gear-data.js": "0e11a9090c4d",
  "nrftw-guide/gear.js": "9604934f8baf",
  "nrftw-guide/guide.css": "8d09213c4f66",
- "nrftw-guide/guide.js": "be3377a6c073",
+ "nrftw-guide/guide.js": "1366f402c01e",
  "nrftw-guide/hundred.js": "9c80f76aac5b",
  "nrftw-guide/icon-192.png": "7a84dfb05b8b",
  "nrftw-guide/icon-512.png": "12950b4ec028",
@@ -163,7 +163,7 @@ const FILES = {
  "nrftw-guide/more.css": "bd18dc274bd3",
  "nrftw-guide/more.js": "e59f65234dbe",
  "nrftw-guide/pics.js": "6e1003f8e6d5",
- "nrftw-guide/play.js": "1ce4b0b6385a",
+ "nrftw-guide/play.js": "9174e284d942",
  "nrftw-guide/quick.js": "e0f8db250ef7",
  "nrftw-guide/routes.js": "266d03886dcb",
  "nrftw-guide/sets.css": "11fead657245",
