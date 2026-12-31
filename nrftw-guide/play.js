@@ -4,26 +4,28 @@
   var W = window.WG, D = W.D, esc = W.esc, md = W.md, calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /* ---- Play mode ---- */
-  var P = null, lock = null, back = null;
+  var P = null, lock = null, back = null, synth = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null, aloud = false;
+  function read() { /* your own device’s voice says the step, so your eyes stay on the game */
+    if (!synth) return; synth.cancel(); if (!aloud || !P) return; var s = steps()[P.i][1], at = W.where(s[0]), u = new SpeechSynthesisUtterance((at ? at.charAt(0).toUpperCase() + at.slice(1) + '. ' : '') + String(s[1]).replace(/\*\*/g, '')); u.lang = 'en-US'; u.rate = .95; synth.speak(u); }
   function steps() { var a = []; D.path.forEach(function (c) { c.steps.forEach(function (s) { a.push([c, s]); }); }); return a; }
   function show() {
     var a = steps(), x = a[P.i], c = x[0], s = x[1], t = W.stop(s[0]), n = c.steps.indexOf(s) + 1, done = W.S.done[s[0]], o = P.el, art = W.artOf(s[0], c);
     var im = o.querySelector('.pi'); if (im.dataset.a !== art) { im.dataset.a = art; im.src = 'art/' + art + '.jpg'; }
-    o.querySelector('.pc').innerHTML = '<p class="lab">' + esc(c.title) + '<span>Step ' + n + ' of ' + c.steps.length + (s[2] ? ', extra' : '') + '</span></p>' + (t && t.stop.d ? '<div class="pd">' + W.arrow(t.stop, 1) + '</div>' : '') + '<p class="pt" tabindex="-1">' + md(s[1]) + '</p>' + (done ? '<p class="good">Already done</p>' : '');
-    o.querySelector('[data-p="prev"]').disabled = P.i === 0; o.querySelector('[data-p="next"]').disabled = P.i === a.length - 1; o.querySelector('[data-p="done"]').textContent = done ? 'Next' : 'Done'; var f = document.activeElement; if (o.open && (!o.contains(f) || f.disabled || f === o)) o.querySelector('[data-p="done"]').focus();
+    o.querySelector('.pc').innerHTML = '<p class="lab">' + esc(c.title) + '<span>Step ' + n + ' of ' + c.steps.length + (s[2] ? ', extra' : '') + (W.where(s[0]) ? ', ' + W.where(s[0]) : '') + '</span></p>' + (t && t.stop.d ? '<div class="pd">' + W.arrow(t.stop, 1) + '</div>' : '') + '<p class="pt" tabindex="-1">' + W.words(md(s[1])) + '</p>' + (done ? '<p class="good">Already done <button type="button" class="btn" data-p="undo">Take the tick off</button></p>' : '') + W.flag(s[0], 1);
+    o.querySelector('[data-p="prev"]').disabled = P.i === 0; o.querySelector('[data-p="next"]').disabled = P.i === a.length - 1; o.querySelector('[data-p="next"]').hidden = !!done; o.querySelector('[data-p="done"]').textContent = done ? 'Next' : 'Done'; read(); var f = document.activeElement; if (o.open && (!o.contains(f) || f.disabled || f === o)) o.querySelector('[data-p="done"]').focus();
   }
   function open() {
     var a = steps(), n = W.nextStep(), i = 0; if (n) a.forEach(function (x, k) { if (x[1] === n[1]) i = k; }); back = document.activeElement;
-    var o = document.createElement('dialog'); o.id = 'play'; o.setAttribute('aria-label', 'Play mode'); o.innerHTML = '<img class="pi" alt=""><div class="ptop"><button type="button" class="btn" data-p="fire" aria-pressed="false">Campfire sound</button><button type="button" class="btn" data-p="close">Close</button></div><div class="pc" aria-live="polite"></div><div class="pb"><button type="button" class="btn" data-p="prev">Back</button><button type="button" class="btn main" data-p="done">Done</button><button type="button" class="btn" data-p="next">Skip</button></div>';
+    var o = document.createElement('dialog'); o.id = 'play'; o.setAttribute('aria-label', 'Play mode'); o.innerHTML = '<img class="pi" alt=""><div class="ptop"><button type="button" class="btn" data-p="fire" aria-pressed="false">Campfire</button>' + (synth ? '<button type="button" class="btn" data-p="read" aria-pressed="false">Read aloud</button>' : '') + '<button type="button" class="btn" data-p="close">Close</button></div><div class="pc" aria-live="polite"></div><div class="pb"><button type="button" class="btn" data-p="prev">Back</button><button type="button" class="btn main" data-p="done">Done</button><button type="button" class="btn" data-p="next">Skip</button></div>';
     document.body.appendChild(o); P = { el: o, i: i }; show(); o.showModal(); o.querySelector('[data-p="done"]').focus(); awake(); o.addEventListener('close', shut);
     var x0 = null; o.addEventListener('pointerdown', function (e) { x0 = e.target.closest('button') ? null : [e.clientX, e.clientY]; }); o.addEventListener('pointerup', function (e) { if (!x0) return; var dx = e.clientX - x0[0]; if (Math.abs(dx) > 70 && Math.abs(e.clientY - x0[1]) < 60) turn(dx < 0 ? 1 : -1); x0 = null; });
   }
   function turn(k) { var n = steps().length; P.i = Math.max(0, Math.min(n - 1, P.i + k)); show(); }
   window.addEventListener('hashchange', function () { if (P) P.el.close(); });
-  function shut() { if (!P) return; ['toast', 'said'].forEach(function (i) { document.body.appendChild(W.$(i)); }); P.el.remove(); P = null; fire(false); if (lock) { lock.release().catch(function () {}); lock = null; } W.redraw(); var b = document.querySelector('[data-play]'); if (b) b.focus({ preventScroll: true }); else if (back && back.isConnected) back.focus(); }
+  function shut() { if (!P) return; ['toast', 'said'].forEach(function (i) { document.body.appendChild(W.$(i)); }); P.el.remove(); P = null; fire(false); aloud = false; read(); if (lock) { lock.release().catch(function () {}); lock = null; } W.redraw(); var b = document.querySelector('[data-play]'); if (b) b.focus({ preventScroll: true }); else if (back && back.isConnected) back.focus(); }
   function awake() { if (navigator.wakeLock && P) navigator.wakeLock.request('screen').then(function (l) { if (P) lock = l; else l.release(); }).catch(function () {}); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) awake(); else fire(false); });
-  document.addEventListener('keydown', function (e) { if (!P || P.pick) return; if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
+  document.addEventListener('keydown', function (e) { if (!P || P.pick || document.querySelector('#sheet')) return; if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); });
 
   /* ---- a campfire made of noise ---- */
   var ac = null, fo = null;
@@ -50,7 +52,7 @@
   /* ---- the egg ---- */
   var taps = 0, tt; document.addEventListener('click', function (e) {
     if (e.target.closest('[data-play]')) { open(); return; }
-    var p = e.target.closest('[data-p]'); if (p && P) { var k = p.getAttribute('data-p'); if (k === 'close') P.el.close(); else if (k === 'fire') fire(!fo); else if (k === 'prev') turn(-1); else if (k === 'next') turn(1); else { var s = steps()[P.i][1]; if (!W.S.done[s[0]]) W.set(s[0], true); if (P.i === steps().length - 1) P.el.close(); else turn(1); } return; }
+    var p = e.target.closest('[data-p]'); if (p && P) { var k = p.getAttribute('data-p'); if (k === 'close') P.el.close(); else if (k === 'fire') fire(!fo); else if (k === 'read') { aloud = !aloud; p.setAttribute('aria-pressed', aloud); read(); } else if (k === 'undo') { var s1 = steps()[P.i][1][0]; W.set(s1, false); show(); W.say('Tick taken off'); } else if (k === 'prev') turn(-1); else if (k === 'next') turn(1); else { var s = steps()[P.i][1]; if (!W.S.done[s[0]]) W.set(s[0], true); if (P.i === steps().length - 1) P.el.close(); else turn(1); } return; }
     var h = e.target.closest('.hero'); if (!h || W.tab() !== 'bosses' || W.sub() !== 'egg' || e.target.closest('a,label,button')) return;
     clearTimeout(tt); tt = setTimeout(function () { taps = 0; }, 2500); taps++; if (!calm.matches) { h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); }
     var c = h.querySelector('.crack') || h.insertBefore(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), h.children[1]); c.setAttribute('class', 'crack'); c.setAttribute('viewBox', '0 0 100 100'); c.innerHTML = ['M50 28l-5 9 7 6-5 8', 'M47 51l8 5-5 9', 'M52 43l10 3 4-5', 'M45 37l-9 5-1 7', 'M50 65l6 6-3 8', 'M36 49l-5 9'].slice(0, taps).map(function (d) { return '<path d="' + d + '"/>'; }).join('');
@@ -69,7 +71,7 @@
       document.body.appendChild(o); P = { el: o, pick: 1 }; o.showModal(); mark(o.querySelector('[aria-pressed]') || o.firstChild);
     }
     function move(dx, dy) {
-      if (!cur || !cur.isConnected) { var f = document.activeElement; mark(P ? P.el.querySelector('[data-p="done"]') : f !== document.body && view.contains(f) && f !== view ? f : view.querySelector('button,a,summary') || all()[0]); return; }
+      if (!cur || !cur.isConnected) { var f = document.activeElement; mark(P ? P.el.querySelector('[data-p="done"]') : f !== document.body && view.contains(f) && f !== view ? f : view.querySelector('button,a:not(.tonl),summary') || all()[0]); return; }
       var a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, best = null, score = 1e9, fixed = !!cur.closest('#tabs,#top');
       all().forEach(function (e) { if (e === cur) return; var r = e.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay;
         if (!fixed && dy && e.closest('#tabs,#top')) return;                       /* up and down stay in the page; left and right reach the sections */

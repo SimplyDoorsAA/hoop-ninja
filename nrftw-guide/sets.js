@@ -203,5 +203,6 @@
   function wrap(n, i) { var h = n.tagName === 'H2' ? n : n.firstElementChild, d = document.createElement('details'), s = document.createElement('summary'), b = document.createElement('div'), nx, t = h.textContent; d.className = 'fo'; d.id = 'fo-' + E.sid(t.replace(/\d+/g, '')).slice(0, 40); b.className = 'body'; n.parentNode.insertBefore(d, n); d.appendChild(s); d.appendChild(b); if (n === h) { s.appendChild(h); while ((nx = d.nextSibling) && !(nx.tagName === 'H2' || nx.tagName === 'SECTION' || nx.className === 'pair' && nx.querySelector(':scope>section>h2') || nx.tagName === 'DETAILS' && nx.className === 'fo') ) b.appendChild(nx); } else { b.appendChild(n); s.appendChild(h); } if (!i) d.open = true; }
   var af = W.after; W.after = function () { folds(); af(); };
 
+  W.X = { ways: ways, view: view, title: title, same: same, total: total, ready: ready, resolve: resolve, amount: amount, setTo: setTo, many2: many2, jobs: jobs, payable: payable };
   var before = W.moreIndex; W.moreIndex = function (idx, strip) { before(idx, strip); idx.push(['me/sets', 'Compare sets', 'Your gear', 'Two full sets side by side. Save a boss set and a farming set, see what changes, wear one in a tap.'], ['me/list', 'Shopping list', 'Your gear', 'Everything your upgrades need, added up. Materials, prices, Fillmore, Mira and Meri, Eleanor.']); };
 })();

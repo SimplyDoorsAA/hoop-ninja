@@ -6,7 +6,7 @@
   W.arrow = function (s, big) { // the little direction badge
     if (!s.d) return big ? '' : '<span class="dir none"></span>';
     var turn = s.d === 'up' ? 0 : s.d === 'down' ? 180 : DEG[s.d], v = s.d === 'up' || s.d === 'down';
-    return '<span class="dir' + (big ? ' lg' : '') + (v ? ' v' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="transform:rotate(' + turn + 'deg)" d="' + (v ? 'M5 13l7-7 7 7M5 20l7-7 7 7' : 'M12 2l7 18-7-5-7 5z') + '"/></svg>' + FULL[s.d] + '</span>';
+    return '<span class="dir' + (big ? ' lg' : '') + (v ? ' v' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="transform:rotate(' + turn + 'deg)" d="' + (v ? 'M5 13l7-7 7 7M5 20l7-7 7 7' : 'M12 2l7 18-7-5-7 5z') + '"/></svg>' + (big && !v ? 'Head ' + FULL[s.d].toLowerCase() : FULL[s.d]) + '</span>';
   };
   var GLYPH = { start: 'M5 21V4l13 4-13 5', talk: 'M4 5h16v11h-9l-5 4v-4H4z', whisper: 'M12 3c4 5 5 7 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 1 2 2 2 3-6z', key: 'M8 8a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM11.500 11.500H21v4M17 11.500V15', tool: 'M4 20L15 9M9 5c5-2 9 0 11 6-3-3-6-4-8-3z', lever: 'M5 20h14M12 20L7 7M7 7a2 2 0 1 0-.1 0', gate: 'M5 21V10a7 7 0 0 1 14 0v11M9.500 21V6M14.500 21V6M5 13h14', fight: 'M4 4l13 13M20 4L7 17M4 17l3 3M20 17l-3 3', boss: 'M5 11a7 7 0 0 1 14 0c0 3-1 4-2 5v4H7v-4c-1-1-2-2-2-5zM9 12h.01M15 12h.01', cook: 'M4 10h16l-2 9H6zM8 7V4M12 7V3M16 7V4', climb: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', water: 'M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0', cave: 'M3 20c0-9 4-15 9-15s9 6 9 15M9 20c0-4 1-6 3-6s3 2 3 6', item: 'M12 3l8 9-8 9-8-9z', home: 'M4 11l8-7 8 7M6 10v10h12V10', fire: 'M12 3c4 5 5 7 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 1 2 2 2 3-6z', puzzle: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 10a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .700-1 1.700M12 17h.01' };
 
@@ -20,6 +20,7 @@
       if (i) {
         var tries = v ? [v] : [last, [-last[1], last[0]], [last[1], -last[0]], [1, 0], [0, 1], [-1, 0], [0, -1]], q = null, k, t;
         for (t = 0; t < 7 && !q; t++) for (k = 0; k < tries.length && !q; k++) { var c = [x + tries[k][0] * (len + t * 38), y + tries[k][1] * (len + t * 38)]; if (free(c)) { q = c; if (v || t < 9) last = tries[k]; } }
+        if (s.back != null && pts[s.back]) q = [pts[s.back].x - 58, pts[s.back].y + 26]; /* you return to an earlier stop */
         if (!q) q = [x + (v || last)[0] * len, y + (v || last)[1] * len]; x = q[0]; y = q[1]; side = -side;
       }
       pts.push({ x: x, y: y, s: s });
@@ -30,7 +31,7 @@
   }
   function away(q, a, b) { var dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((q[0] - a.x) * dx + (q[1] - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(q[0] - a.x - dx * t, q[1] - a.y - dy * t); }
   function draw(el) {
-    var a = el.getAttribute('data-route').split('/'), leg = R[a[0]].legs[+a[1]], w = Math.max(280, Math.round(el.clientWidth)), P = plan(leg.stops, w), pts = P.pts, S = W.S, nx = W.nextStep(), here = -1;
+    var a = el.getAttribute('data-route').split('/'), AH = a.join('-') + '-', leg = R[a[0]].legs[+a[1]], w = Math.max(280, Math.round(el.clientWidth)), P = plan(leg.stops, w), pts = P.pts, S = W.S, nx = W.nextStep(), here = -1;
     leg.stops.forEach(function (s, i) { if (here < 0 && nx && s.id === nx[1][0]) here = i; });
     var lines = '', nodes = '', boxes = pts.map(function (p) { return [p.x - 21, p.y - 21, p.x + 21, p.y + 21]; }), labels = '';
     var cor = [[w - 32, 38], [32, 38], [w - 32, P.h - 30], [32, P.h - 30]].filter(function (c) { return pts.every(function (p) { return Math.abs(p.x - c[0]) > 50 || Math.abs(p.y - c[1]) > 58; }); })[0]; /* the compass takes a free corner */
@@ -38,7 +39,7 @@
     pts.forEach(function (p, i) {
       if (!i) return; var q = pts[i - 1], dx = p.x - q.x, dy = p.y - q.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, bend = (i % 2 ? 1 : -1) * Math.min(9, l * .06), mx = (p.x + q.x) / 2 - uy * bend, my = (p.y + q.y) / 2 + ux * bend, done = S.done[p.s.id], on = i === here;
       var d = 'M' + (q.x + ux * 21).toFixed(1) + ' ' + (q.y + uy * 21).toFixed(1) + 'Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + (p.x - ux * 25).toFixed(1) + ' ' + (p.y - uy * 25).toFixed(1);
-      lines += '<path class="rl' + (p.s.d ? '' : ' q') + (done ? ' ok' : '') + (on ? ' on' : '') + '" d="' + d + '" marker-end="url(#ah' + (done ? 'd' : on ? 'o' : '') + ')"/>';
+      lines += '<path class="rl' + (p.s.d ? '' : ' q') + (done ? ' ok' : '') + (on ? ' on' : '') + '" d="' + d + '" marker-end="url(#ah' + AH + (done ? 'd' : on ? 'o' : '') + ')"/>';
       if (p.s.d === 'up' || p.s.d === 'down') { lines += '<g class="lad" transform="translate(' + mx.toFixed(1) + ' ' + my.toFixed(1) + ') rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0) + ')"><path d="M-9-5h18M-9 5h18M-6-5v10M0-5v10M6-5v10"/></g>'; boxes.push([mx - 10, my - 10, mx + 10, my + 10]); }
       for (var t = .3; t < .75; t += .2) boxes.push([q.x + dx * t - 4, q.y + dy * t - 4, q.x + dx * t + 4, q.y + dy * t + 4]);
     });
@@ -55,8 +56,8 @@
       });
       if (best) { boxes.push(best.b); labels += '<text class="lb' + (i === here ? ' on' : '') + '" text-anchor="' + best.o[2] + '">' + best.rows.map(function (t, k) { return '<tspan x="' + best.o[0].toFixed(1) + '" y="' + (best.y + k * 16).toFixed(1) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>'; }
     });
-    var ah = function (i, c) { return '<marker id="ah' + i + '" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0l8 4-8 4z" fill="' + c + '"/></marker>'; };
-    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + P.h.toFixed(0) + '" width="' + w + '" height="' + P.h.toFixed(0) + '" role="img" aria-label="Route sketch for ' + esc(leg.name) + '. The steps in the list give the same directions in words."><defs>' + ah('', '#e6dcc3') + ah('d', '#8accb4') + ah('o', '#ffb27a') + '</defs>' + lines + nodes + labels + '<g class="rose" transform="translate(' + cor[0] + ' ' + cor[1] + ')"><circle r="19"/><path class="nn" d="M0-15l4 13h-8z"/><path d="M0 15l4-13h-8z"/><text y="-20" text-anchor="middle">N</text></g></svg>' + (leg.stops.some(function (s, i) { return i && !s.d; }) ? '<p class="key">Dashed: no source gives this direction.</p>' : '');
+    var ah = function (i, c) { return '<marker id="ah' + AH + i + '" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0l8 4-8 4z" fill="' + c + '"/></marker>'; };
+    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + P.h.toFixed(0) + '" width="' + w + '" height="' + P.h.toFixed(0) + '" role="img" aria-label="Route sketch for ' + esc(leg.name) + '. The steps in the list give the same directions in words."><defs>' + ah('', '#e6dcc3') + ah('d', '#a9dcff') + ah('o', '#ffb27a') + '</defs>' + lines + nodes + labels + '<g class="rose" transform="translate(' + cor[0] + ' ' + cor[1] + ')"><circle r="19"/><path class="nn" d="M0-15l4 13h-8z"/><path d="M0 15l4-13h-8z"/><text y="-20" text-anchor="middle">N</text></g></svg>' + (leg.stops.some(function (s, i) { return i && !s.d; }) ? '<p class="key">Dashed line: we don’t know which way this goes. Follow the words.</p>' : '');
   }
   W.routes = function () { [].forEach.call(document.querySelectorAll('[data-route]'), draw); };
   document.addEventListener('click', function (e) { var g = e.target.closest('[data-stop]'), t = g && W.$('s-' + g.getAttribute('data-stop')); if (!t) return; t.scrollIntoView({ block: 'center' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); });
@@ -160,7 +161,7 @@
   }
   function over() {
     var v = W.$('over'); if (!v) return; var h = '';
-    if (on.fog) { h += '<defs><radialGradient id="fg"><stop offset="0" stop-color="#1b2427" stop-opacity=".93"/><stop offset=".62" stop-color="#1b2427" stop-opacity=".84"/><stop offset="1" stop-color="#1b2427" stop-opacity="0"/></radialGradient></defs>'; var F2 = { keep: [205, 605, 175, 90], glades: [350, 560, 145, 115], sacrament: [548, 488, 200, 160], pass: [820, 285, 215, 330], meadows: [470, 800, 225, 220], marin: [510, 205, 195, 220] }; for (var k in F2) if (!reached(k)) h += '<ellipse cx="' + F2[k][0] + '" cy="' + F2[k][1] + '" rx="' + F2[k][2] + '" ry="' + F2[k][3] + '" fill="url(#fg)"/>'; }
+    if (on.fog) { h += '<defs><radialGradient id="fg"><stop offset="0" stop-color="#112f4d" stop-opacity=".93"/><stop offset=".62" stop-color="#112f4d" stop-opacity=".84"/><stop offset="1" stop-color="#112f4d" stop-opacity="0"/></radialGradient></defs>'; var F2 = { keep: [205, 605, 175, 90], glades: [350, 560, 145, 115], sacrament: [548, 488, 200, 160], pass: [820, 285, 215, 330], meadows: [470, 800, 225, 220], marin: [510, 205, 195, 220] }; for (var k in F2) if (!reached(k)) h += '<ellipse cx="' + F2[k][0] + '" cy="' + F2[k][1] + '" rx="' + F2[k][2] + '" ry="' + F2[k][3] + '" fill="url(#fg)"/>'; }
     var p = pick.indexOf('p-') === 0 && M.areas.indexOf(pick.slice(2)) >= 0 && hull(pick.slice(2)); if (p) h += '<path class="rg" d="' + p + '"/>';
     if (st.way && st.way.length) { var d = 'M' + st.way.map(function (w) { return w.pts.map(function (p) { return p.join(' '); }).join('L'); }).join('L'); h += '<path class="wy b" d="' + d + '"/><path class="wy" d="' + d + '"/>'; }
     v.innerHTML = h;
@@ -178,9 +179,9 @@
   var SPR = {};
   function sprite(k, got) { // each icon is drawn once, then copied
     var r = st.dpr, id = k + (got ? '-' : '+') + r; if (SPR[id]) return SPR[id]; var c = document.createElement('canvas'), g = c.getContext('2d'), s = 34; c.width = c.height = s * r; g.scale(r, r);
-    g.save(); g.shadowColor = '#000b'; g.shadowBlur = 4 * r; g.shadowOffsetY = 1.5 * r; g.beginPath(); g.arc(17, 17, 12.5, 0, 7); g.fillStyle = '#151d20'; g.fill(); g.restore();
+    g.save(); g.shadowColor = '#000b'; g.shadowBlur = 4 * r; g.shadowOffsetY = 1.5 * r; g.beginPath(); g.arc(17, 17, 12.5, 0, 7); g.fillStyle = '#0e263e'; g.fill(); g.restore();
     g.beginPath(); g.arc(17, 17, 12.5, 0, 7); g.lineWidth = 1.6; g.strokeStyle = K[k][1]; g.stroke(); g.save(); g.translate(8.600, 8.600); g.scale(.7, .7); var p = new Path2D(K[k][2]); g.lineWidth = 2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = K[k][1]; if (K[k][3]) g.fill(p); g.stroke(p); g.restore();
-    if (got) { g.beginPath(); g.arc(26, 9, 6, 0, 7); g.fillStyle = '#8accb4'; g.fill(); g.beginPath(); g.moveTo(23, 9); g.lineTo(25.3, 11.300); g.lineTo(29, 6.800); g.lineWidth = 2; g.strokeStyle = '#10201b'; g.stroke(); } return SPR[id] = c;
+    if (got) { g.beginPath(); g.arc(26, 9, 6, 0, 7); g.fillStyle = '#a9dcff'; g.fill(); g.beginPath(); g.moveTo(23, 9); g.lineTo(25.3, 11.300); g.lineTo(29, 6.800); g.lineWidth = 2; g.strokeStyle = '#0c2239'; g.stroke(); } return SPR[id] = c;
   }
   function gather() { // marks closer than a fingertip join into one seal with a count
     var z = st.z, b = Math.round(Math.log(z / st.min) / Math.LN2 * 3) / 3; if (st.bucket === b) return; st.bucket = b; var zz = st.min * Math.pow(2, b), rad = (b < .8 ? 62 : 46) / zz, last = zz >= st.max * .82, f = F(), grid = {}, out = [];
@@ -199,9 +200,9 @@
     var names = labels(), near = /z2/.test(W.$('atlas').className);
     st.dots.forEach(function (q) {
       var x = st.x + q.x * st.z, y = st.y + q.y * st.z, n = q.all.length; if (n > 1 || !near) names.forEach(function (b) { if (Math.abs(x - b[0]) < b[2] && Math.abs(y - b[1]) < 25) y = b[1] + (y < b[1] ? -25 : 25); }); /* a count steps aside for a name */ q.px = x; q.py = y; if (x < -24 || y < -24 || x > st.w + 24 || y > st.h + 24) return; if (n === 1) { one(q.all[0], x, y); return; }
-      var s = n < 10 ? 13 : n < 100 ? 16 : 19, a = -Math.PI / 2; g.globalAlpha = q.got === n ? .55 : 1; g.beginPath(); g.arc(x, y, s + 2.500, 0, 7); g.fillStyle = '#0d1416d9'; g.fill(); g.lineWidth = 3; q.ring.forEach(function (o) { var e = a + o[1] * Math.PI * 2; g.beginPath(); g.arc(x, y, s, a, e); g.strokeStyle = o[0]; g.stroke(); a = e; }); g.fillStyle = '#fff6e2'; g.font = '700 ' + (n < 100 ? 14 : 15) + 'px AlegS,sans-serif'; g.fillText(n, x, y + .5); g.globalAlpha = 1;
+      var s = n < 10 ? 13 : n < 100 ? 16 : 19, a = -Math.PI / 2; g.globalAlpha = q.got === n ? .55 : 1; g.beginPath(); g.arc(x, y, s + 2.500, 0, 7); g.fillStyle = '#091929d9'; g.fill(); g.lineWidth = 3; q.ring.forEach(function (o) { var e = a + o[1] * Math.PI * 2; g.beginPath(); g.arc(x, y, s, a, e); g.strokeStyle = o[0]; g.stroke(); a = e; }); g.fillStyle = '#fff6e2'; g.font = '700 ' + (n < 100 ? 14 : 15) + 'px AlegS,sans-serif'; g.fillText(n, x, y + .5); g.globalAlpha = 1;
     });
-    var m = BYID[pick]; if (m && !m.own) { var x = st.x + m.x * st.z, y = st.y + m.y * st.z; g.beginPath(); g.arc(x, y, 20, 0, 7); g.lineWidth = 3; g.strokeStyle = '#ffe08a'; g.stroke(); g.beginPath(); g.arc(x, y, 22.500, 0, 7); g.lineWidth = 1.500; g.strokeStyle = '#0d1416'; g.stroke(); one(m, x, y); }
+    var m = BYID[pick]; if (m && !m.own) { var x = st.x + m.x * st.z, y = st.y + m.y * st.z; g.beginPath(); g.arc(x, y, 20, 0, 7); g.lineWidth = 3; g.strokeStyle = '#ffe08a'; g.stroke(); g.beginPath(); g.arc(x, y, 22.500, 0, 7); g.lineWidth = 1.500; g.strokeStyle = '#091929'; g.stroke(); one(m, x, y); }
   }
   function labels() { return st.pins.filter(function (p) { return /plc/.test(p.e.className) && !/und/.test(p.e.className); }).map(function (p) { p.w = p.w || p.e.offsetWidth; return [st.x + p.x * st.z, st.y + p.y * st.z, p.w / 2 + 14, p.e]; }); }
   function touch(x, y) { var best = null, d = 26; (st.dots || []).forEach(function (q) { var g = Math.hypot(q.px - x, q.py - y); if (g < d) { d = g; best = q; } }); return best; }
@@ -211,8 +212,8 @@
   }
   function put() { // pins keep their size, only their spot moves
     if (!st) return; var L = W.$('land'), z = st.z * 1000 / Math.min(560, st.min * 1000), a = W.$('atlas'); z = Math.max(st.z / st.min, z / 1.6); L.style.transform = 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.z + ')'; var c = 'atlas' + (z > 1.35 ? ' z2' : '') + (z > 2.6 ? ' z3' : '') + (st.drag ? ' drag' : ''); if (a.className !== c) a.className = c;
-    var nm = z > 1.35 ? [] : labels();
-    st.pins.forEach(function (p) { var x = st.x + p.x * st.z, y = st.y + p.y * st.z; if (nm.length && !/plc/.test(p.e.className)) nm.forEach(function (b) { if (Math.abs(x - b[0]) < b[2] && Math.abs(y - b[1]) < 26) y = b[1] + (y < b[1] ? -26 : 26); }); p.py = y; var off = x < 0 || y < 0 || x > st.w || y > st.h; p.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; if (p.off !== off) { p.off = off; p.e.style.visibility = off ? 'hidden' : ''; } });
+    var nm = z > 2.6 ? [] : labels();   /* a mark steps aside for a name, to the nearest free spot */
+    st.pins.forEach(function (p) { var x = st.x + p.x * st.z, y = st.y + p.y * st.z; if (nm.length && !/plc/.test(p.e.className)) { var hit = nm.filter(function (b) { return Math.abs(x - b[0]) < b[2] && Math.abs(y - b[1]) < 90; }); if (hit.length) for (var c0 = 0, best = null; c0 < hit.length * 2 + 1; c0++) { var ty = c0 ? hit[(c0 - 1) >> 1][1] + (c0 % 2 ? -26 : 26) : y; if ((best === null || Math.abs(ty - y) < Math.abs(best - y)) && hit.every(function (b) { return Math.abs(ty - b[1]) > 25; })) best = ty; } if (best != null) y = best; best = null; } p.py = y; var off = x < 0 || y < 0 || x > st.w || y > st.h; p.e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; if (p.off !== off) { p.off = off; p.e.style.visibility = off ? 'hidden' : ''; } });
     paint(); tiles(); if (z > 1.35) { if (st.moving) { clearTimeout(st.tt); st.tt = setTimeout(function () { if (st) tidy(z > 2.6); }, 60); } else tidy(z > 2.6); }
   }
   function clamp(t) { t = t || st; t.z = Math.max(st.min, Math.min(st.max, t.z)); var s = 1000 * t.z; t.x = s < st.w ? (st.w - s) / 2 : Math.min(0, Math.max(st.w - s, t.x)); t.y = s < st.h ? (st.h - s) / 2 : Math.min(0, Math.max(st.h - s, t.y)); return t; }
@@ -226,7 +227,7 @@
   function zoom(k, cx, cy) { var t = clamp(aim(k, cx, cy)); st.x = t.x; st.y = t.y; st.z = t.z; put(); }
   /* close together, names cover each other: places and bosses keep theirs first */
   function tidy(all3) {
-    var all = st.pins.slice(), rank = function (e) { var c = e.className; return /sel/.test(c) ? 1 : /und/.test(c) ? 2 : /plc/.test(c) ? 0 : /kb/.test(c) ? 3 : /kw/.test(c) ? 4 : /ke/.test(c) ? 5 : 6; }, at = function (p) { return [st.x + p.x * st.z, st.y + p.y * st.z]; };
+    var all = st.pins.slice(), rank = function (e) { var c = e.className; return /sel/.test(c) ? 1 : /und/.test(c) ? 2 : /plc/.test(c) ? 0 : /kb/.test(c) ? 3 : /kw/.test(c) ? 4 : /ke/.test(c) ? 5 : 6; }, at = function (p) { return [st.x + p.x * st.z, p.py == null ? st.y + p.y * st.z : p.py]; };
     var box = [[st.w - 64, st.h - 178, st.w, st.h], [0, 0, 120, 60], [st.w - 64, 0, st.w, 60]]; all.forEach(function (p) { if (/kb|sel/.test(p.e.className) && !/plc/.test(p.e.className)) { var q = at(p); box.push([q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]); } });
     var icons = st.dots.filter(function (q) { return q.all.length > 1 && q.px != null; }).map(function (q) { return [q.px - 17, q.py - 17, q.px + 17, q.py + 17]; }).concat(all.filter(function (p) { return !/plc/.test(p.e.className); }).map(function (p) { var q = at(p); return [q[0] - 14, q[1] - 14, q[0] + 14, q[1] + 14]; }));
     all.sort(function (a, b) { return rank(a.e) - rank(b.e); }).forEach(function (o) {
