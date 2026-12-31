@@ -99,7 +99,7 @@
   var PAGES = {
     path: function (id) {
       var c = id && by(D.path, id); if (c) return chapter(c);
-      return !WG.ME.me() && !Object.keys(S.done).length ? WG.welcome() : nextBox() + '<div class="page">' + WG.peek() + '<div class="small2 help2">' + WG.go2('tonight', 'Effects', 'Tonight', 'Three things to do') + WG.go2('stuck', 'Health', 'I’m stuck', 'Get one fix') + '</div></div>';
+      return !WG.ME.me() && !begun && !Object.keys(S.done).length ? WG.welcome() : nextBox() + '<div class="page">' + WG.peek() + '<div class="small2 help2">' + WG.go2('tonight', 'Effects', 'Tonight', 'Three things to do') + WG.go2('stuck', 'Health', 'I’m stuck', 'Get one fix') + '</div></div>';
     },
     road: function () {
       return '<div class="page subt">' + sub3('road') + '</div>' + nextBox(1) + '<div class="page"><h2>The whole road</h2><p class="lead">Nine chapters, in the order that works best.</p><div class="chaps">' + D.path.map(card).join('') + '</div><a class="banner" href="#full"><img src="art/view-rookery.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 100% walkthrough</b><span>Every chest, secret and list we found</span></span></a><p class="covers">' + esc(D.meta.covers) + ' <a href="#more/about">What’s checked and what isn’t</a></p></div>';
@@ -186,7 +186,9 @@
     if ($('q').value.trim()) return; var open = [].map.call(view.querySelectorAll('details[open]'), function (d) { return d.id; }), y = window.scrollY; draw();
     reopen(open); window.scrollTo({ top: y, behavior: 'instant' });
   }
+  var begun = 0;   /* ticked something since the page opened: then the welcome does not come back */
   function set(id, on) {
+    begun = 1;
     var c = on && D.path.filter(function (c) { return c.steps.some(function (s) { return s[0] === id; }); })[0], was = c && isDone(c);
     if (on) S.done[id] = 1; else delete S.done[id]; save(); if (c && !was && isDone(c)) WG.sealed(c.title, 'Chapter finished', 'place-' + PLACE[c.id]); else if (on && id.indexOf('boss-') === 0) { var b = by(D.bosses, id.slice(5)); if (b) WG.sealed(b.name, 'Beaten', 'boss-' + b.id); }
   }

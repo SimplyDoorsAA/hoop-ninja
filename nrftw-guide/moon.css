@@ -85,3 +85,4 @@ section.ways{padding:18px 18px 20px}
 .bk{margin:4px 0 0}.bk button{font:400 1rem var(--sans);min-height:44px;padding:0 14px;background:none;border:0;color:var(--ink);text-decoration:underline;text-underline-offset:.2em;text-shadow:0 1px 6px #071522}
 .fig .off path{fill:#17406a4d;stroke-dasharray:5 4}.pc .good .btn{margin-left:10px;font-weight:400}.ptop{flex-wrap:wrap}[data-p][aria-pressed=true]{outline:2px solid var(--gold)}
 @media (max-width:480px){.ptop .btn{padding-inline:14px}.ptop{gap:6px}}#play [hidden]{display:none}
+@media (max-width:599px){body:has(#view #nextbox.first)>#toast{bottom:auto;top:calc(62px + env(safe-area-inset-top))}}

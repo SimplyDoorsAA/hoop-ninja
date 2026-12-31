@@ -61,7 +61,7 @@ window.NRFTW_ROUTES = {
       ] },
       { name: 'Back in town', place: 'sacrament', stops: [
         { id: 'town-ichor', d: 'NE', far: 2, icon: 'talk', label: 'Roan', say: 'Go to the Rookery, the tall tower north-east of the market checkpoint. The Watcher is there too.', via: ['Rope bridge'], sure: 2 },
-        { id: 'town-bounty', d: null, far: 2, icon: 'talk', label: 'Captain Randolph', say: 'He stands at the foot of the steps south of the square, across from the market checkpoint.', sure: 2 }
+        { id: 'town-bounty', d: 'SW', far: 2, icon: 'talk', label: 'Captain Randolph', say: 'He stands at the foot of the steps south of the square, across from the market checkpoint.', sure: 2 }
       ] }
     ],
     lost: [

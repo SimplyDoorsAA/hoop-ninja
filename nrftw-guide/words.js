@@ -18,7 +18,7 @@
     ['gloamseed', 'Gloamseed', '\\bGloamseed\\b', 'Money from the Crucible that you keep after a run. The Seneschal takes it, in the safe room halfway through.', 'me/crucible', 'The Crucible guide'],
     ['ember', 'Embers', '\\b(?:Fallen |Essence |Radiant |Sublime |Void )?Embers?\\b', 'Rare stones that change the effects on a piece of gear. Keep them until late in the story.', 'gear/embers', 'Embers and exalting'],
     ['pest', 'Pestilence', '\\b(?:Pestilence|[Oo]utbreaks?)\\b', 'After the story, whole areas get infected. Enemies there hit harder and drop better things.', 'more/endgame', 'Endgame'],
-    ['ingot', 'Ingots and planks', '\\b(?:[Ii]ngots?|[Pp]lanks?)\\b', 'Ore becomes ingots in a furnace, and wood becomes planks at a saw. Most building and crafting asks for these, not the raw thing.', 'me/craft', 'Crafting plan'],
+    ['ingot', 'Ingots and planks', '\\b(?:[Ii]ngots?|[A-Z][a-z]+ Planks?)\\b', 'Ore becomes ingots in a furnace, and wood becomes planks at a saw. Most building and crafting asks for these, not the raw thing.', 'me/craft', 'Crafting plan'],
     ['gesture', 'Gesture', '\\b[Gg]estures?\\b', 'A small move your character can do, such as a salute or a bow. A few people and places react to one.', '', '']
   ];
   L.forEach(function (x) { x.re = new RegExp(x[2]); });
