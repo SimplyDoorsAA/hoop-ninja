@@ -28,6 +28,9 @@ marks: [
 ["keep-courtyard","Main courtyard","l","keep",250,619,3],
 ["keep-west-bridge","West bridge","l","keep",137,593,3],
 ["keep-sea-tower","West sea tower","l","keep",136,656,3],
+["gordon","Gordon’s broken bridge","l","shallows",161,664,3],
+["keep-west-door","Western Bridge door","l","keep",196,603,2],
+["gordon-ladder","Ladder above Gordon","l","keep",147,654,2],
 ["market","Market","l","sacrament",496,465,2],
 ["rookery","The Rookery","l","sacrament",549,506,2],
 ["castle","Castle ring","l","sacrament",595,450,2],
@@ -67,6 +70,20 @@ marks: [
 ["gate-pass","East bridge to Nameless Pass","e","sacrament",650,453,3],
 ["gate-main","Main gate","e","sacrament",455,560,3],
 ["bridge-meadows","Bridge to Lowland Meadows","e","glades",422,618,3]],
+/* where a story step is: [pin, 1 = right there, 0 = only the area, a rough line to it]. Only steps we can place. A step with no entry has no public position. */
+steps: {
+"sac1-soup":["m1kp7iiq",1],"sac1-saltborn":["w-saltborn-tower",1],"sac1-ramp":["w-ramparts",1],"sac1-fillmore":["keep-courtyard",0],"sac1-gate":["mn6x7uy",1],
+"sac1-lift":["mu6upvt",0],"sac1-sage":["w-sage-road",1],"sac1-warrick":["boss-warrick",1],"sac1-watcher":["rookery",1],
+"town-market":["w-marketplace",1],"town-danos":["danos",1],"town-mercy1":["rookery",0],"town-mercy2":["beggars-alley",0],"town-mercy3":["beggars-alley",0],"town-mercy4":["eleanor",1],
+"town-gordon1":["gordon",1,[[183,684],[161,664]]],"town-gordon2":["keep-west-door",1],"town-gordon3":["gordon-ladder",1,[[196,603],[137,593],[136,656],[147,654]]],
+"town-iona1":["iona-ladder",1],"town-ichor":["watcher",1],"town-bounty":["randolph",1],
+"cruc-altar":["crucible-door",0],"serv-church":["church",1],"serv-pass":["w-ashen-road",0],
+"serv-quarry":["w-quarry-elevator",0],"serv-dungeon":["w-quarry-dungeon",1],"serv-finley":["finley-cell",1],
+"serv-gate":["mountain-gate",0],"serv-chamber":["w-cerim-chamber",1],"serv-twins":["boss-twins",1],
+"rats-drain":["trench-coast",1],"sis-hunters":["hunters-camp",1],"sis-mill":["lumber-yard",0],"sis-drain":["reservoir",0],"sis-boss":["boss-huntress",1],"sis-cave":["w-weeping-sisters",0],
+"roots-village":["w-marin-village",1],"roots-irm":["irmgard",1],"roots-temple":["temple",0],"roots-boss":["boss-caretaker",1],
+"faith-rook":["rookery",1],"faith-boss":["boss-brood",1],"end-watch":["watcher",1],"end-egg":["boss-egg",1]
+},
 roads: [
 ["shallows","keep",[[240,695],[222,660],[232,632]],"Walk north up the beach to the hole in the keep’s south wall.","Leave the keep by the south side and drop down to the beach.",3],
 ["keep","glades",[[250,619],[300,604],[347,597],[383,598]],"Go to the east side. Use the lift and lower the drawbridge. You come out by the Sage Road Whisper.","From the Sage Road Whisper go west over the drawbridge and take the lift down.",3],

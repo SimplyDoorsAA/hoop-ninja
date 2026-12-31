@@ -38,10 +38,6 @@ path: [
   ['town-mercy2', 'From Eleanor, take the stairs on the left, then the ladder by the bridge, down to the house with the red door in Beggar’s Alley. Talk to the girl, **Maeve**.'],
   ['town-mercy3', 'Inside Maeve’s house one door is locked. Break the boxes left of the stairs, cross the beams to the small balcony and go through the hole in the wall. Unlock the door from inside and talk to Maeve again.'],
   ['town-mercy4', 'Maeve gives you a rune. Take it to **Eleanor**, who is now in the marketplace. From now on she changes runes and enchants gear for you.'],
-  ['town-caro', 'Talk to **Caroline**, the innkeeper. She is by her burned-down inn, just right of the city’s south gate. This starts **The Innkeeper’s Husband**.'],
-  ['town-gordon1', 'Leave the city for the Shallows, the beach where you started, and go to its far west shore. Climb the broken tower to the bridge and talk to **Gordon**. Pick up the **Western Bridge Key** beside him.'],
-  ['town-gordon2', 'Take the Western Bridge Key to Mariner’s Keep. The locked door is on its west side, up a few steps and beside a Whisper. Fight your way through until you stand above Gordon’s bridge.'],
-  ['town-gordon3', 'Above Gordon on the broken bridge, kick down the ladder when he tells you to. Then tell Caroline in Sacrament. Gordon goes back to town and sells food there.'],
   ['town-iona1', 'Travel to the Sage Road Whisper and go back to where the two hunters rested. Take the ladder just south, down into **Iona’s Cavern**. Talk to **Markos**. This starts **The Potion Seller**.'],
   ['town-iona2', 'In Iona’s Cavern, from Markos go right and drop down, then east and north. Jump to the vines, climb the ladder, then climb the vines to the north-west.'],
   ['town-iona3', 'From the top of those vines go right, then north. Wake the Whisper, then touch **Iona’s Bloom**, the flower just below it.'],
@@ -54,7 +50,7 @@ path: [
 { id: 'cruc', title: 'Open the Crucible', under: 'Sacrament, below the stone mason’s shop', sure: 2, boss: 'echo',
   why: 'Side quest: **Spoken and Unspoken**. The Crucible is a run of fights that gives gear, Gloamseed and Fallen Embers. It is also where you reset your stats.',
   steps: [
-  ['cruc-elsa', 'Talk to **Elsa** in the market, up the stairs north of the Whisper.'],
+  ['cruc-elsa', 'Talk to **Elsa** in the market, up the stairs north of the Whisper. If she isn’t there yet, come back after Servant of God.'],
   ['cruc-altar', 'Meet her below the stone mason’s shop, by the cemetery on the north side. Make an offering at the altar facing the statue.'],
   ['cruc-pool', 'Go in, touch the Whisper, then make an offering at the inner altars. Step into the pool to start a run.'],
   ['cruc-first', 'Play one run. Dying is expected and moves the quest on.'],
@@ -68,7 +64,7 @@ path: [
   info: [['Starts with', 'Caretaker Alden, then Speaker Lucian, in Sacrament']],
   steps: [
   ['serv-church', 'If the church is boarded up, talk to **Orison Haley**, clear the church and ring its bell.', 1],
-  ['serv-lucian', 'Talk to **Speaker Lucian** in Sacrament.'],
+  ['serv-lucian', 'Talk to **Speaker Lucian** in Sacrament. He is at the cook fire just south of the marketplace.'],
   ['serv-pass', 'From the Rookery cross the bridge, turn right, go up the slope and over the next bridge to **Nameless Pass**. Wake the Whisper.'],
   ['serv-cottage', 'Take the **Old Cottage Key** beside the ladder shortcut above the first Whisper in Nameless Pass. The cottage is in the valley south of the quarry and holds the Ring of Broken Promises.', 1],
   ['serv-ashen', 'Climb the locked wooden fence and go up **Ashen Road**. Open the ladder shortcut on the left bridge.'],
@@ -103,7 +99,11 @@ path: [
   ['rats-loop', 'Use the **Sewer Lever Handle** on the bridge machine, then ride the next timed platform up. Go east, drop one level and raise the water. Swim south and climb back to the Whisper.'],
   ['rats-final', 'Fit the **Sewer Lever Handle** in the machine near the first Whisper and cross the new bridge.'],
   ['rats-darak2', 'Beat **Darak** again. He changes halfway through the fight.'],
-  ['rats-exit', 'Watch the scene, then leave by the ladder on the balcony.']],
+  ['rats-exit', 'Watch the scene, then leave by the ladder on the balcony.'],
+  ['town-caro', 'Only once **both** Servant of God and Of Rats and Raiders are finished: walk through the square where Danos stands and hear Ellsworth’s speech. **Gordon**, the cook, is now missing. Talk to **Caroline** by his empty kitchen. This starts **The Innkeeper’s Husband**.'],
+  ['town-gordon1', 'Travel to the **Saltborn Tower** Whisper in the Shallows, the first one you ever woke. **Gordon** is at the top of that same tower. Climb the ladders to the very top, go north-west onto the broken bridge and jump the gap. Pick up the **Western Bridge Key** by the dead guard, then talk to him.'],
+  ['town-gordon2', 'Take the Western Bridge Key to Mariner’s Keep. Its door is high up in the north-west: take the left stairs, climb the spiral stairs in the west tower, then a few steps north. Behind it, fight your way west to an iron gate and turn the wheel to open it.'],
+  ['town-gordon3', 'Past the iron gate, follow the narrow path south to the next ruined tower. You come out above Gordon’s bridge. Kick down the ladder and talk to him, then tell Caroline in Sacrament. He goes back to town and sells food there.']],
   tips: ['Turn on every shortcut you pass. The sewers are long and you will come back.'],
   warn: ['Finishing this quest or Servant of God raises the danger level in other areas. Finish low-level exploring first if you want it easy.'] },
 
@@ -184,7 +184,7 @@ quests: [
 { id: 'q-roots', ch: 'roots', kind: 'main', name: 'Roots That Bind', where: 'Marin Woods', giver: 'Will, Fillmore’s apprentice, in Sacrament', needs: 'Not confirmed. It opens around the same time as The Weeping Sisters.', gets: 'Marin Village and its cheaper shops', boss: 'The Caretaker and the Tusk', sure: 3 },
 { id: 'q-faith', ch: 'faith', kind: 'main', name: 'Faith and Flame', where: 'Nameless Pass and the Mountain Gate', giver: 'Roan and the Watcher, in the Rookery', needs: 'The Weeping Sisters and Roots That Bind finished', gets: 'The end of the live story', boss: 'The Winged Brood', sure: 3 },
 { id: 'q-mercy', ch: 'town', kind: 'side', name: 'A Small Mercy', where: 'Sacrament', giver: 'Eleanor, across the bridge from the Rookery', needs: 'Sacrament finished', gets: 'Eleanor’s rune service', sure: 3, note: 'A sad one: it deals with suicide.' },
-{ id: 'q-gordon', ch: 'town', kind: 'side', name: 'The Innkeeper’s Husband', where: 'The Shallows and Mariner’s Keep', giver: 'Caroline, the innkeeper in Sacrament', needs: 'The Western Bridge Key, which lies beside Gordon', gets: 'Gordon’s kitchen shop: meals, ingredients and recipes', sure: 3 },
+{ id: 'q-gordon', ch: 'rats', kind: 'side', name: 'The Innkeeper’s Husband', where: 'The Shallows and Mariner’s Keep', giver: 'Caroline, the innkeeper in Sacrament', needs: 'Both Servant of God and Of Rats and Raiders finished', gets: 'Gordon back at his kitchen, selling meals, ingredients and recipes', sure: 3, note: 'Until both of those are finished, Gordon is in Sacrament and not on the bridge. The makers moved this quest later in June 2025, so older guides send you too early. It is not in the class test version.' },
 { id: 'q-potion', ch: 'town', kind: 'side', name: 'The Potion Seller', where: 'Iona’s Cavern, below Orban Glades', giver: 'Markos, inside the cave', needs: 'Nothing', gets: 'Markos’s potion shop in Sacrament', sure: 3 },
 { id: 'q-crucible', ch: 'cruc', kind: 'side', name: 'Spoken and Unspoken', where: 'Below the stone mason’s shop, Sacrament', giver: 'Elsa, in the market', needs: 'Sacrament finished', gets: 'The Cerim Crucible', boss: 'Cyvion, the Echo Knight', sure: 3 },
 { id: 'q-blood', ch: 'end', kind: 'side', name: 'Spilled Blood', where: 'Sacrament, then infected areas', giver: 'Roan and the Watcher', needs: 'Plague Ichor for the first half. Faith and Flame for the second.', gets: 'Bag space and gear slots, then the Pestilence endgame', sure: 3, note: 'This runs through the whole game. Hand in Plague Ichor every time you beat a boss.' },
@@ -194,7 +194,7 @@ quests: [
 
 places: [
 { id: 'shallows', name: 'The Shallows', under: 'The beach where you start', what: 'Beaches, caves and tide pools on the south-west coast. Gather food here, and find the axe and fishing rod.', whispers: ['Saltborn Tower (greater)'],
-  find: ['Woodcutter’s Axe, by the water near a caged cave', 'Fishing rod, on the beach south-west of Mariner’s Keep', 'Chests in the cave behind the waterfall, behind a breakable wooden wall, and under the bridge', 'Gordon, stuck on the broken bridge at the far west', 'The sewer mouth, in the cove to the north-east. You use it in Of Rats and Raiders.'], sure: 2 },
+  find: ['Woodcutter’s Axe, by the water near a caged cave', 'Fishing rod, on the beach south-west of Mariner’s Keep', 'Chests in the cave behind the waterfall, behind a breakable wooden wall, and under the bridge', 'Gordon, on the broken bridge at the top of Saltborn Tower, but only during The Innkeeper’s Husband', 'The sewer mouth, in the cove to the north-east. You use it in Of Rats and Raiders.'], sure: 2 },
 { id: 'keep', name: 'Mariner’s Keep', under: 'Ruined fort just north of the beach', what: 'Your first real fights. The right-hand path goes straight on, and the left one is a long detour. Use ladders to make shortcuts.', whispers: ['Ramparts (lesser)'],
   find: ['Copper Pickaxe, on a body off the north-west tower', 'Storage Room Key and Copper Shovel, near the gate watchtower', 'Mess Hall Key, on a guard’s body by the boardwalk', 'A secret area: use the lift lever twice', 'The west door opens with the Western Bridge Key'], sure: 2 },
 { id: 'glades', name: 'Orban Glades', under: 'Woods and water before the city', what: 'The first open area. It is good for wood, copper and practice. The raiders’ camp in the west belongs to a later quest.', whispers: ['Sage Road (greater)', 'Forgotten Bridge (lesser)', 'Iona’s Cavern (lesser)'],
@@ -282,7 +282,7 @@ more: [
   { p: 'Start with the **Lodgings Staircase**, then **Grinnich** and **Danos’ Study**. The Study opens research, and the second level of the smithy, the tailors and the woodworker. After that it depends on your build.' },
   { go: ['Open the building plan', 'me/town'] } ] },
 { id: 'shops', name: 'Who sells what', under: 'Shops in Sacrament and Marin Village', sure: 2, blocks: [ { t: { name: 'Shops', head: ['Who', 'Where', 'For'], rows: [
-  ['Fillmore', 'Sacrament', 'Weapons, shields, ingots, weapon upgrades and repairs. You craft tools yourself now.'], ['Whittacker', 'Sacrament', 'Bows, planks and furniture'], ['Mira and Meri', 'Sacrament', 'Armour, armour upgrades, leather and cloth'], ['Eleanor', 'Sacrament', 'Runes, enchanting, gems and magic weapons'], ['Gordon', 'Sacrament, after his quest', 'Meals, ingredients and recipes'], ['Markos', 'Sacrament, after his quest', 'Potions, weapon oils and bombs'], ['Grinnich', 'Sacrament', 'A bit of everything. Look every day.'], ['Finley', 'Moves around, once freed', 'Magic and unique gear, from 20:00 to midnight. An update halved his prices.'], ['Ilaria', 'Sacrament', 'Gauntlets, and runes for kicks, throws and traps'], ['The Watcher', 'The Rookery', 'Bag space and gear slots for Plague Ichor'], ['Cyriel, Dolan, Trelo', 'Marin Village', 'Materials, tools and brews, about a quarter cheaper'], ['Irmgard', 'Marin Village', 'Trades hunting parts']] } } ] },
+  ['Fillmore', 'Sacrament', 'Weapons, shields, ingots, weapon upgrades and repairs. You craft tools yourself now.'], ['Whittacker', 'Sacrament', 'Bows, planks and furniture'], ['Mira and Meri', 'Sacrament', 'Armour, armour upgrades, leather and cloth'], ['Eleanor', 'Sacrament', 'Runes, enchanting, gems and magic weapons'], ['Gordon', 'Sacrament, at his kitchen. He goes missing after both big quests, until you rescue him.', 'Meals, ingredients and recipes'], ['Markos', 'Sacrament, after his quest', 'Potions, weapon oils and bombs'], ['Grinnich', 'Sacrament', 'A bit of everything. Look every day.'], ['Finley', 'Moves around, once freed', 'Magic and unique gear, from 20:00 to midnight. An update halved his prices.'], ['Ilaria', 'Sacrament', 'Gauntlets, and runes for kicks, throws and traps'], ['The Watcher', 'The Rookery', 'Bag space and gear slots for Plague Ichor'], ['Cyriel, Dolan, Trelo', 'Marin Village', 'Materials, tools and brews, about a quarter cheaper'], ['Irmgard', 'Marin Village', 'Trades hunting parts']] } } ] },
 { id: 'food', name: 'Cooking', under: 'Simple meals that heal', sure: 1, blocks: [
   { p: 'Cook at any fire pit. The 120 and 170 are from the official Together notes. The others are older, so read them as better or worse, not exact.' },
   { t: { name: 'Meals', head: ['Meal', 'Ingredients', 'Healing'], rows: [['Mushroom Soup', '1 Mushroom, 1 Artemisia Herb', '35'], ['Crab Chowder', '1 Horseshoe Crab', '35'], ['Chewy Steak', '1 Meat, 2 Dracaena Herb', '120'], ['Mushroom and Meat Curry', '1 Meat, 2 Mushroom, 1 Artemisia Herb', '50, and some stamina'], ['Tomato Bisque', '2 Tomato, 1 Dracaena Herb', '170'], ['Dracaena Dumpling', '1 Potato, 2 Dracaena Herb', '120'], ['Fish Salad', '2 Trout, 2 Mushroom, 1 Dracaena Herb', '80, and focus'], ['Angler’s Delight Chowder', '2 Bass, 1 Potato, 1 Dracaena Herb', '100, and focus']] } } ] },
