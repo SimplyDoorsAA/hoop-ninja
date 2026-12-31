@@ -13,6 +13,9 @@
   var REP = { katana: 'Midnight Blade', wakizashi: 'Hunter’s Knife', 'shield-small': '', 'shield-medium': '', 'shield-great': '' }, KIND = {};
   M.arms.forEach(function (a) { if (!KIND[a[1]] && !a[5] && has(a[0])) KIND[a[1]] = a[0]; }); M.arms.forEach(function (a) { if (!KIND[a[1]] && has(a[0])) KIND[a[1]] = a[0]; });
   for (var k in REP) if (REP[k] && has(REP[k]) && !KIND[k]) KIND[k] = REP[k];
+  /* a piece the guide doesn't list can still have a picture, by the name you typed */
+  var LOW = {}; I.w[2].forEach(function (n) { LOW[n.toLowerCase()] = n; });
+  function named(it) { var n = it.o && it.o.nm; return it.w || n && LOW[String(n).trim().toLowerCase()] || ''; }
   function weapon(kind, name) { return item(arm(kind, name), name && !has(name) ? 'no' : ''); }   /* pale = a stand-in, we have no picture of this one */
   function arm(kind, name) { return name && has(name) ? name : KIND[kind] || 'Claymore'; }
 
@@ -23,7 +26,7 @@
   function wear(n, s) { var q = pieceOf(n, s) || 'none', c = s === 'h' && SET[q] || CUT[s]; return '<span class="pc-i wr' + (q === 'none' ? ' no' : '') + '" aria-hidden="true" style="background-image:url(art/set/' + q + '.webp);background-size:' + (320 / c[2] * 100).toFixed(1) + '% auto;background-position:' + (c[0] / (320 - c[2]) * 100).toFixed(1) + '% ' + (c[1] / (473 - c[2]) * 100).toFixed(1) + '%"></span>'; }
   var WHAT = { r: 'Fierce Ring', w: 'Blood-Rusted Sword' };
   function icon(t, it) { /* what a slot shows: the thing itself, else one of its kind */
-    if (it && it.k) return weapon(it.k, it.w); if (CUT[t]) return wear(it ? it.n : '', t);
+    if (it && it.k) return weapon(it.k, named(it)); if (CUT[t]) return wear(it ? it.n : '', t);
     if (t === 'r') return item(it && has(it.n) ? it.n : WHAT.r, it ? '' : 'no'); return item(t === 's' ? arm('shield-medium') : t === 'b' ? arm('bow') : WHAT.w, it ? '' : 'no');
   }
   function crest(html, c) { return '<span class="crest real" style="--c:' + (c || '#bcd2e8') + '">' + html + '</span>'; }
@@ -32,7 +35,7 @@
   var BAND = { l: [[330, 480, 0, 320]], a: [[166, 334, 0, 320]], g: [[284, 368, 40, 128], [284, 368, 208, 290]], h: [[-20, 170, 0, 320]] }, SOFT = 9, VIEW = [52, 8, 217, 464];
   function plan(h) {
     var g = h.gear || {}, get = function (s) { var it = g[s]; return it && pieceOf(it.n, s) || 'none'; }, l = ['l', 'a', 'g', 'h'].map(function (s) { return [s, get(s)]; }), same = l.every(function (x) { return x[1] === l[0][1]; });
-    var arms = h.arms.map(function (a) { return [/shield/.test(a.k), arm(a.k, a.w)]; }), sh = arms.filter(function (a) { return a[0]; })[0], wp = arms.filter(function (a) { return !a[0]; });
+    var arms = h.arms.map(function (a) { return [/shield/.test(a.k), arm(a.k, named(a))]; }), sh = arms.filter(function (a) { return a[0]; })[0], wp = arms.filter(function (a) { return !a[0]; });
     return { parts: same ? [['all', l[0][1]]] : l, back: wp.slice(0, 2).map(function (a) { return a[1]; }), shield: sh && sh[1] };
   }
   var SPOT = { b0: [76, 122, 160], b1: [76, 122, 160], sh: [196, 252, 84] };

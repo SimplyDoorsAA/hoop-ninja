@@ -65,6 +65,6 @@ def light(im):
     v = Image.new('L', im.size); d = ImageDraw.Draw(v); d.rectangle((0, 0, *im.size), fill=70); d.ellipse((-im.width * .1, -im.height * .25, im.width * 1.1, im.height * 1.2), fill=0); v = v.filter(ImageFilter.GaussianBlur(im.width // 9)); im.paste(sh, (0, 0), v); return im
 for f in sorted(os.listdir(SCENES)):
     n = os.path.splitext(f)[0]; im = light(ImageOps.fit(Image.open(f'{SCENES}/{f}').convert('RGB'), (1280, 720 if n.startswith('boss') else 640), Image.LANCZOS)); im.save(f'{ART}/{n}.jpg', quality=82, optimize=True, progressive=True)
-    if n in ('view-camp', 'view-deep', 'view-quarry', 'view-smithy', 'view-temple', 'view-valley'): continue   # full screen only, no section uses a small one
+    if n in ('view-camp', 'view-deep', 'view-quarry', 'view-smithy', 'view-temple', 'view-valley', 'view-market'): continue   # full screen only, no section uses a small one
     c = json.load(open(SCENES + '.json')).get(n, .5) if os.path.exists(SCENES + '.json') else .5
     ImageOps.fit(im, (176, 176), Image.LANCZOS, centering=(c, .5)).save(f'{ART}/th/{n}.webp', quality=80, method=6); print('scene', n)
