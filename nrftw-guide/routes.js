@@ -15,7 +15,7 @@ window.NRFTW_ROUTES = {
       { name: 'Mariner’s Keep', place: 'keep', stops: [
         { id: 'sac1-keep', d: 'NE', far: 2, icon: 'gate', label: 'Hole in the wall', say: 'Go north-east up the beach and step through the crumbled wall.', sure: 2 },
         { id: 'sac1-pick', d: 'NW', far: 2, icon: 'tool', label: 'Copper Pickaxe', say: 'Take the smaller stairs on the left, climb the tower, then follow the ledge.', via: ['Small stone stairs', 'Spiral stairs'], sure: 2 },
-        { id: 'sac1-shovel', d: null, far: 1, icon: 'tool', label: 'Shovel and key', say: 'Take the small passage right of the wooden ladder, then find the storage room.', via: ['Wooden ladder', 'Gate watchtower'], sure: 1 },
+        { id: 'sac1-shovel', d: null, far: 1, icon: 'tool', label: 'Shovel and key', say: 'From the first fire pit take the left stairs, then drop to the boards on the west side.', via: ['Wooden ladder', 'Gate watchtower'], sure: 1 },
         { id: 'sac1-ramp', d: 'up', far: 1, icon: 'whisper', label: 'Ramparts', say: 'Climb to the upper walls and wake the checkpoint.', sure: 2 },
         { id: 'sac1-messkey', d: 'E', far: 2, icon: 'key', label: 'Mess Hall Key', say: 'Go east to the locked door, then south and down to the boards over the water.', via: ['Wreckage', 'Locked gate'], sure: 3 },
         { id: 'sac1-fillmore', d: 'W', far: 2, icon: 'fight', label: 'Free Fillmore', say: 'Return west to the main courtyard. The mess hall is on its south side.', via: ['Main courtyard'], sure: 2 },
@@ -42,7 +42,7 @@ window.NRFTW_ROUTES = {
         { id: 'town-market', d: null, far: 2, icon: 'whisper', label: 'Marketplace', say: 'Walk to the middle of town and wake the checkpoint.', sure: 2 },
         { id: 'town-danos', d: 'N', far: 1, icon: 'talk', label: 'Danos', say: 'He works just north of the market checkpoint.', sure: 1 },
         { id: 'town-mercy1', d: null, far: 2, icon: 'talk', label: 'Eleanor', say: 'Start at the Rookery and cross its bridge to find her.', via: ['Rookery bridge'], sure: 2 },
-        { id: 'town-mercy2', d: 'down', far: 2, icon: 'talk', label: 'Maeve’s red door', say: 'Take the stairs on the left, then the ladder by the bridge.', via: ['Stairs on the left', 'Ladder by the bridge'], sure: 2 },
+        { id: 'town-mercy2', d: 'down', far: 2, icon: 'talk', label: 'Maeve’s red door', say: 'Take the stairs on the left, a ladder, the passage, then a second ladder.', via: ['Stairs on the left', 'Ladder by the bridge'], sure: 2 },
         { id: 'town-mercy3', d: null, far: 1, icon: 'puzzle', label: 'Way inside', say: 'Break the boxes left of the stairs and cross the beams to the balcony hole.', via: ['Boxes', 'Small balcony'], sure: 2 },
         { id: 'town-mercy4', d: null, far: 2, icon: 'talk', label: 'Rune to Eleanor', say: 'Climb back out of the alley and return to the marketplace.', sure: 2 }
       ] },
@@ -51,7 +51,7 @@ window.NRFTW_ROUTES = {
         { id: 'town-iona2', d: 'E', far: 2, icon: 'climb', label: 'Vines and ladder', say: 'Drop down on the right, go east and north, then climb to the north-west.', via: ['Vines', 'Ladder'], sure: 2 },
         { id: 'town-iona3', d: null, far: 1, icon: 'whisper', label: 'Iona’s Bloom', say: 'From the top of the vines go right, then north, to the checkpoint. The flower is just below it.', sure: 2 },
         { id: 'town-iona4', d: 'S', far: 2, icon: 'puzzle', label: 'Hidden platforms', say: 'Go south, then east over the platforms, up the vines and north to the door.', via: ['Vines', 'North door'], sure: 2 },
-        { id: 'town-iona5', d: null, back: 0, far: 2, icon: 'talk', label: 'Back to Markos', say: 'Return to the cave mouth where you met him.', sure: 2 }
+        { id: 'town-iona5', d: null, back: 0, far: 2, icon: 'talk', label: 'Back to Markos', say: 'Jump into the waterfall, swim out, then kick down the ladder to Markos.', sure: 2 }
       ] },
       { name: 'Back in town', place: 'sacrament', stops: [
         { id: 'town-ichor', d: 'NE', far: 2, icon: 'talk', label: 'Roan', say: 'Go to the Rookery, the tall tower north-east of the market checkpoint. The Watcher is there too.', via: ['Rope bridge'], sure: 2 },
@@ -68,7 +68,7 @@ window.NRFTW_ROUTES = {
       { name: 'Down to the Crucible', place: 'sacrament', stops: [
         { id: 'cruc-elsa', d: 'N', far: 1, icon: 'talk', label: 'Elsa', say: 'From the market checkpoint, go north and up the stairs.', via: ['Market stairs'], sure: 2 },
         { id: 'cruc-altar', d: 'N', far: 2, icon: 'puzzle', label: 'Outer altar', say: 'Head for the cemetery and go below the stone mason’s shop.', via: ['Cemetery', 'Stone mason’s shop'], sure: 2 },
-        { id: 'cruc-pool', d: null, far: 1, icon: 'whisper', label: 'The pool', say: 'Go inside, wake the checkpoint and give to the inner altars.', via: ['Inner altars'], sure: 2 },
+        { id: 'cruc-pool', d: null, far: 1, icon: 'whisper', label: 'The pool', say: 'Go inside, wake the checkpoint, talk to Elsa and offer a Fallen Ember.', via: ['Inner altars'], sure: 2 },
         { id: 'cruc-first', d: null, far: 2, icon: 'fight', label: 'First run', say: 'Step into the pool and fight from room to room.', sure: 2 }
       ] },
       { name: 'Elsa, Roan and the Echo Knight', place: 'crucible', stops: [
@@ -83,25 +83,23 @@ window.NRFTW_ROUTES = {
   servant: {
     legs: [
       { name: 'Out of Sacrament', place: 'sacrament', stops: [
-        { id: 'serv-church', d: null, far: 2, icon: 'talk', label: 'Church bell', say: 'If it is boarded up, see Orison Haley, then clear it and ring the bell.', sure: 1 },
         { id: 'serv-lucian', d: null, far: 1, icon: 'talk', label: 'Speaker Lucian', say: 'He is at the cook fire just south of the marketplace.', sure: 2 },
-        { id: 'serv-pass', d: 'NE', far: 3, icon: 'whisper', label: 'Nameless Pass', say: 'From the Rookery bridge turn right, go up the slope and over the next bridge.', via: ['Rookery bridge', 'East gate'], sure: 3 }
+        { id: 'serv-pass', d: 'NE', far: 3, icon: 'whisper', label: 'Nameless Pass', say: 'From the Rookery bridge turn right, up the slope, over the next bridge, then into the cave to the north.', via: ['Rookery bridge', 'East gate'], sure: 3 }
       ] },
       { name: 'Ashen Road and the Quarry', place: 'pass', stops: [
-        { id: 'serv-cottage', d: 'up', far: 2, icon: 'key', label: 'Old Cottage Key', say: 'Look beside the ladder shortcut above the first checkpoint.', via: ['Ladder shortcut'], sure: 1 },
-        { id: 'serv-ashen', d: 'up', far: 2, icon: 'climb', label: 'Ashen Road', say: 'Climb the locked wooden fence, then take the left bridge to the ladder.', via: ['Locked fence', 'Left bridge'], sure: 2 },
+        { id: 'serv-ashen', d: 'up', far: 2, icon: 'climb', label: 'Ashen Road', say: 'Climb past the platform with the locked door, take the left bridge, then the slope south to the ladder.', via: ['Locked door', 'Left bridge'], sure: 2 },
+        { id: 'serv-cottage', d: 'up', far: 2, icon: 'key', label: 'Old Cottage Key', say: 'The key is right of the shortcut ladder. The cottage is east, up the vines and over the broken bridge.', via: ['Ladder shortcut'], sure: 1 },
         { id: 'serv-quarry', d: 'down', far: 2, icon: 'whisper', label: 'The Quarry', say: 'Climb the vines and branch to the wooden lift, then ride it to the bottom.', via: ['Vines', 'Wooden lift'], sure: 3 },
         { id: 'serv-crane', d: null, far: 2, icon: 'puzzle', label: 'Two cranes', say: 'First to 5 o’clock, second to 11, then the first to 10. Cross and jump north.', via: ['Prisoner’s cell'], sure: 2 },
-        { id: 'serv-dungeon', d: 'N', far: 1, icon: 'cave', label: 'Quarry Dungeon', say: 'Jump north from the crane. Open the door south of the checkpoint as a shortcut.', via: ['Whisper inside'], sure: 2 },
-        { id: 'serv-finley', d: 'W', far: 2, icon: 'key', label: 'Finley', say: 'Go west on the catwalk, then climb round to the hanging cages for his key.', via: ['Catwalk', 'Hanging cages'], sure: 1 }
+        { id: 'serv-dungeon', d: 'N', far: 1, icon: 'cave', label: 'Quarry Dungeon', say: 'Jump north from the crane. Past the checkpoint, pull the lever to open the gate to the cells.', via: ['Whisper inside'], sure: 2 },
+        { id: 'serv-finley', d: 'W', far: 2, icon: 'key', label: 'Finley', say: 'Go west on the catwalk, climb north, keep left, then jump the hanging cages to his key.', via: ['Catwalk', 'Hanging cages'], sure: 1 }
       ] },
       { name: 'Mountain Gate to the Twins', place: 'pass', stops: [
         { id: 'serv-gate', d: 'up', far: 2, icon: 'gate', label: 'Mountain Gate', say: 'Climb the vines to the top checkpoint, then take the stairs down to the scene.', via: ['Vines', 'Top Whisper'], sure: 2 },
-        { id: 'serv-chamber', d: 'W', far: 3, icon: 'cook', label: 'Cerim Chamber', say: 'Use the path that has just opened. Kick each pillar over and drop into the pool.', via: ['Stone pillars', 'Pool'], sure: 3 },
+        { id: 'serv-chamber', d: 'W', far: 3, icon: 'cook', label: 'Cerim Chamber', say: 'Take the passage on the left that has just opened. Kick the pillar over and jump into the pool.', via: ['Whisper', 'Stone pillar', 'Pool'], sure: 3 },
         { id: 'serv-twins', d: null, far: 1, icon: 'boss', label: 'Riven Twins', say: 'Eat first, then follow the main path from the fire pit to the entrance.', via: ['Fire pit'], sure: 2 },
         { id: 'serv-altar', d: null, far: 1, icon: 'talk', label: 'Altar stone', say: 'The way is clear once they fall. Walk on to the stone.', sure: 2 },
-        { id: 'serv-home', d: null, far: 3, icon: 'home', label: 'Back to market', say: 'Use the checkpoint to travel to Sacrament.', sure: 2 },
-        { id: 'cruc-tome', d: null, far: 2, icon: 'item', label: 'Roan’s tome', say: 'Meet Roan in the town square, then carry the book to Elsa in the Crucible.', via: ['Town square'], sure: 2 }
+        { id: 'serv-home', d: null, far: 3, icon: 'home', label: 'Back to market', say: 'Use the checkpoint to travel to Sacrament.', sure: 2 }
       ] }
     ],
     lost: [
@@ -125,7 +123,7 @@ window.NRFTW_ROUTES = {
       ] },
       { name: 'Into the Black Trench', place: 'trench', stops: [
         { id: 'rats-whisper1', d: 'NW', far: 1, icon: 'whisper', label: 'First checkpoint', say: 'Go left to the locked door, carry on north, then take the stairs down.', via: ['Locked door', 'Crossbow ledge'], sure: 2 },
-        { id: 'rats-cellar', d: 'N', far: 2, icon: 'key', label: 'Drainage Cellars Key', say: 'Go down the stairs and north through the green mist to the blue chest.', via: ['Green mist'], sure: 2 },
+        { id: 'rats-cellar', d: 'N', far: 2, icon: 'key', label: 'Drainage Cellars Key', say: 'Go down the stairs and north through the green mist to the blue glowing item.', via: ['Green mist'], sure: 2 },
         { id: 'rats-bridge1', d: 'W', far: 2, icon: 'lever', label: 'South bridge', say: 'Unlock the far west door and drop in. Pull the lever, cross south and jump.', via: ['Cellars door'], sure: 2 },
         { id: 'rats-water', d: 'N', far: 2, icon: 'water', label: 'Raise the water', say: 'Pull the north lever and swim back. Go west, then north, to the timed bridge.', via: ['Timed bridge'], sure: 2 },
         { id: 'rats-channel', d: 'up', far: 1, icon: 'key', label: 'Water Channel Key', say: 'Climb the stairs past the timed bridge and clear the room.', via: ['Locked north door'], sure: 2 }
@@ -140,8 +138,9 @@ window.NRFTW_ROUTES = {
       ] },
       { name: 'Gordon on the bridge', place: 'shallows', stops: [
         { id: 'town-caro', d: null, far: 2, icon: 'talk', label: 'Caroline', say: 'After both big quests, hear the speech in the square, then find her by Gordon’s empty kitchen.', sure: 2 },
+        { id: 'cruc-tome', d: null, far: 2, icon: 'item', label: 'Roan’s tome', say: 'Meet Roan in the town square, then carry the book to Elsa in the Crucible.', via: ['Town square'], sure: 1 },
         { id: 'town-gordon1', d: 'up', far: 3, icon: 'climb', label: 'Gordon and his key', say: 'Travel to the Saltborn Tower Whisper, climb to the top and jump the gap in the bridge.', via: ['Saltborn Tower', 'Broken bridge'], sure: 3 },
-        { id: 'town-gordon2', d: null, far: 3, icon: 'gate', label: 'Keep’s west door', say: 'High in the north-west of the keep. Climb the spiral stairs in the west tower.', via: ['Left stairs', 'Spiral stairs'], sure: 2 },
+        { id: 'town-gordon2', d: null, far: 3, icon: 'gate', label: 'Keep’s west door', say: 'Travel to the Ramparts Whisper. The locked door is close by, up a few steps.', via: ['Left stairs', 'Spiral stairs'], sure: 2 },
         { id: 'town-gordon3', d: null, far: 2, icon: 'climb', label: 'Kick the ladder', say: 'Open the iron gate with the wheel, then follow the path south until you stand above him.', via: ['Iron gate'], sure: 2 }
       ] }
     ],
@@ -193,14 +192,14 @@ window.NRFTW_ROUTES = {
         { id: 'roots-cave', d: null, far: 2, icon: 'cave', label: 'Mushroom cave', say: 'Climb over the tipped cart, go in, and find the vines left of the waterfall.', via: ['Tipped cart', 'Waterfall'], sure: 2 }
       ] },
       { name: 'Marin Village', place: 'marin', stops: [
-        { id: 'roots-village', d: 'N', far: 2, icon: 'whisper', label: 'Marin Village', say: 'Clear the root, go through the archway, turn right, then take the left path.', via: ['Archway'], sure: 2 },
+        { id: 'roots-village', d: 'N', far: 2, icon: 'whisper', label: 'Marin Village', say: 'Clear the root, go through the archway, then turn left.', via: ['Archway'], sure: 2 },
         { id: 'roots-odessa', d: 'up', far: 2, icon: 'talk', label: 'Odessa', say: 'Fetch a spore from behind the hut over the bridge. Clear the cart and climb.', via: ['Hut over the bridge', 'Blocked cart'], sure: 2 },
         { id: 'roots-short', d: 'N', far: 2, icon: 'climb', label: 'Village shortcuts', say: 'Take the north path to the first ladder, then go west to the second.', via: ['North ladder', 'Swaying beam'], sure: 2 },
         { id: 'roots-irm', d: 'W', far: 2, icon: 'cave', label: 'Irmgard', say: 'Crawl through the fungus cave and follow the stream to the stone cave.', via: ['Fungus cave', 'Stream'], sure: 2 },
         { id: 'roots-egg', d: null, far: 3, icon: 'item', label: 'Kestrel’s Egg', say: 'Go back through your shortcuts to Odessa in the village.', sure: 1 }
       ] },
       { name: 'Temple of Day and Night', place: 'marin', stops: [
-        { id: 'roots-beak', d: 'up', far: 3, icon: 'puzzle', label: 'Winged Door', say: 'Find the vine wall at the lower left and climb to the giant beak.', via: ['Vine wall'], sure: 2 },
+        { id: 'roots-beak', d: 'up', far: 3, icon: 'puzzle', label: 'Winged Door', say: 'Climb the stairs from Irmgard’s cave to the giant stone beak.', via: ['Vine wall'], sure: 2 },
         { id: 'roots-temple', d: null, far: 2, icon: 'whisper', label: 'Temple checkpoint', say: 'Go up through the hanging hut, then jump to the far left platform.', via: ['Hanging hut', 'Hanging platforms'], sure: 2 },
         { id: 'roots-boss', d: 'down', far: 1, icon: 'boss', label: 'Caretaker and Tusk', say: 'Run down the big stone steps from the checkpoint.', via: ['Stone steps'], sure: 2 },
         { id: 'roots-end', d: 'up', far: 3, icon: 'talk', label: 'Irmgard, then Odessa', say: 'Climb the great stairs in the upper right, then return to the village.', via: ['Great stairs'], sure: 2 }
@@ -249,7 +248,7 @@ window.NRFTW_ROUTES = {
         { id: 'end-watch', d: 'NE', far: 2, icon: 'talk', label: 'The Watcher', say: 'From the market, go to the Rookery tower.', via: ['Rope bridge'], sure: 2 },
         { id: 'end-torn', d: null, far: 3, icon: 'fight', label: 'Infected area', say: 'Travel to an area with an outbreak, then bring back what you find.', sure: 2 },
         { id: 'end-effigy', d: null, far: 3, icon: 'fire', label: 'Burn the effigy', say: 'Collect it from the Watcher, then find a fire pit inside an outbreak.', via: ['The Watcher', 'Fire pit'], sure: 2 },
-        { id: 'end-exalt', d: null, far: 2, icon: 'item', label: 'Exalt a weapon', say: 'Return to Sacrament with your materials.', sure: 1 }
+        { id: 'end-exalt', d: null, far: 2, icon: 'item', label: 'Exalt a weapon', say: 'Climb the Rookery with your materials.', sure: 1 }
       ] },
       { name: 'Hidden bosses and a home', place: 'marin', stops: [
         { id: 'end-egg', d: null, far: 3, icon: 'boss', label: 'Unbreakable Egg', say: 'Travel to Marin Woods and look above the treetops.', sure: 1 },

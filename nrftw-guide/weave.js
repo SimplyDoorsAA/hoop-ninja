@@ -15,11 +15,11 @@
     'town-market': 'x-sacrament-tower-top x-sacrament-tower-under', 'town-danos': 'x-sacrament-grinnich x-sacrament-tailors', 'town-mercy2': 'x-sacrament-low-chest', 'town-mercy4': 'x-sacrament-ilaria',
     'town-iona3': 'x-iona-vine-gap x-iona-far-rock x-iona-drop-chest', 'town-iona4': 'x-iona-crates x-iona-treant x-iona-top-ore',
     'cruc-first': 'x-crucible-seneschal x-crucible-echoes',
-    'serv-pass': 'x-pass-east-door x-pass-roof-altar x-pass-mud-chest x-pass-post-chest x-pass-cliff-chest x-pass-tent-ladder', 'serv-ashen': 'x-pass-grass-chest x-pass-crane-block x-pass-ashen-ladder',
-    'serv-quarry': 'x-pass-cart-ladder x-pass-quarry-crane x-pass-vine-door', 'serv-crane': 'x-pass-cage-roof', 'serv-dungeon': 'x-pass-wheel-cells x-pass-priest', 'serv-altar': 'x-pass-cerim-cave', 'serv-home': 'x-sacrament-finley',
-    'rats-darak1': 'x-glades-north-islet', 'rats-whisper1': 'x-trench-crossbow x-trench-spear', 'rats-plat': 'x-trench-central', 'rats-loop': 'x-trench-fungal x-trench-depths x-trench-gates-back',
-    'sis-meadow': 'x-meadows-north-caves x-meadows-gate-cave', 'sis-tower': 'x-meadows-tusk', 'sis-draw': 'x-meadows-spike-hut x-meadows-wool x-meadows-guard-hut', 'sis-mill': 'x-meadows-mill-chest', 'sis-drain': 'x-meadows-tree-path x-meadows-back-vines', 'sis-cave': 'x-meadows-whispers',
-    'roots-spore2': 'x-marin-leaf-wall', 'roots-cave': 'x-marin-falls-vine', 'roots-odessa': 'x-marin-floor-gap x-marin-shops', 'roots-short': 'x-marin-swing-beam x-marin-low-camp', 'roots-irm': 'x-marin-stream-pond', 'roots-temple': 'x-marin-hang-hut x-marin-whispers',
+    'serv-pass': 'x-pass-east-door x-pass-roof-altar x-pass-crane-block x-pass-mud-chest x-pass-post-chest', 'serv-ashen': 'x-pass-cliff-chest x-pass-tent-ladder', 'serv-cottage': 'x-pass-grass-chest',
+    'serv-quarry': 'x-pass-ashen-ladder x-pass-quarry-crane x-pass-cart-ladder x-pass-vine-door x-pass-cage-roof', 'serv-dungeon': 'x-pass-wheel-cells x-pass-priest', 'serv-chamber': 'x-pass-cerim-cave', 'serv-home': 'x-sacrament-finley',
+    'rats-darak1': 'x-glades-north-islet', 'rats-whisper1': 'x-trench-crossbow', 'rats-plat': 'x-trench-central', 'rats-loop': 'x-trench-fungal x-trench-depths x-trench-gates-back',
+    'sis-meadow': 'x-meadows-north-caves x-meadows-gate-cave', 'sis-tower': 'x-meadows-tusk', 'sis-draw': 'x-meadows-spike-hut x-meadows-wool x-meadows-guard-hut x-meadows-back-vines', 'sis-mill': 'x-meadows-mill-chest', 'sis-drain': 'x-meadows-tree-path', 'sis-cave': 'x-meadows-whispers',
+    'roots-spore2': 'x-marin-leaf-wall', 'roots-odessa': 'x-marin-shops', 'roots-irm': 'x-marin-stream-pond x-marin-low-camp', 'roots-temple': 'x-marin-whispers',
     'faith-water': 'x-pass-cave-journal', 'faith-desert': 'x-pass-deserter-chest', 'faith-fire': 'x-pass-lava-pond', 'faith-vines': 'x-pass-lava-top', 'faith-summit': 'x-pass-weak-wall x-pass-statue-kick',
     'end-egg': 'x-marin-egg-loot', 'end-cyv': 'x-crucible-reward x-crucible-statue' };
   /* the story does these too: one tick, not two */
