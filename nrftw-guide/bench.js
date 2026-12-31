@@ -144,7 +144,7 @@
   }
   function crown(h) {
     var n = E.nextPoints(h), all = WORN.filter(function (s) { return get(h, s); }), f = Math.round(all.reduce(function (a, s) { return a + score(h, get(h, s), typeOf(s, get(h, s))); }, 0) / WORN.length);
-    return '<header class="crown"><div><h1>' + esc(E.title(h)) + '</h1><p>' + all.length + ' of 10 slots filled. ' + E.WEIGHT[h.weight][0] + ' gear.</p></div><a class="lvlbig" href="#me/steps"><small>Level</small><b>' + h.level + '</b><span>' + (n.open > 0 ? n.open + (n.open === 1 ? ' point' : ' points') + ' to place' : 'Level up') + '</span></a>' + ringOf(f, 'Your gear is ' + f + '% finished') + '</header>';
+    return '<header class="crown"><div><h1>' + esc(E.title(h)) + '</h1><p>' + all.length + ' of 10 chosen. Plan: ' + E.WEIGHT[h.weight][0].toLowerCase() + ' gear.</p></div><a class="lvlbig" href="#me/steps"><small>Level</small><b>' + h.level + '</b><span>' + (n.open > 0 ? n.open + (n.open === 1 ? ' point' : ' points') + ' to place' : 'Level up') + '</span></a>' + ringOf(f, 'Your gear is ' + f + '% finished') + '</header>';
   }
   W.bench = function (h, s) {
     if (s === 's') { var sh = h.arms.findIndex(function (x) { return /shield/.test(x.k); }), to = 'w' + (sh > 0 ? sh : h.arms.length < 3 ? h.arms.length : 1); s = to; setTimeout(function () { location.replace('#me/slot-' + to); }, 0); }   /* from the search: wherever the shield is */

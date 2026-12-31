@@ -1,6 +1,6 @@
 /* Heat Games: keeps every game on the device so they all play with no internet.
    Built by tools/build_sw.py from tools/sw.heat.template.js. Don't edit sw.js by hand: the file list and the version come from the files themselves. */
-const RELEASE = '1.69.0', HASH = '9c073a2334';
+const RELEASE = '1.69.0', HASH = '7e8b794d50';
 const FILES = {
  "apple-touch-icon.png": "47e363e4438e",
  "art/hoop-ninja.jpg": "11ca3efbc840",
@@ -128,13 +128,13 @@ const FILES = {
  "nrftw-guide/art/view-windmill.jpg": "941d47735fc3",
  "nrftw-guide/atlas.js": "a215fea080c9",
  "nrftw-guide/bench.css": "a4991ddbbe13",
- "nrftw-guide/bench.js": "7fe3cfe95eb1",
+ "nrftw-guide/bench.js": "f947727d4f78",
  "nrftw-guide/builds.js": "48709562ce34",
  "nrftw-guide/classes.js": "fb538b94e907",
- "nrftw-guide/climb.css": "cc1afe014fe8",
+ "nrftw-guide/climb.css": "6090146eef38",
  "nrftw-guide/climb.js": "07e824ba5e63",
  "nrftw-guide/coach.js": "2cafdc538263",
- "nrftw-guide/data.js": "2880d8e8d442",
+ "nrftw-guide/data.js": "4a4d1cd7c4e5",
  "nrftw-guide/fonts/OFL-cormorant.txt": "60700d351cac",
  "nrftw-guide/fonts/OFL-karla.txt": "edf2c840acb9",
  "nrftw-guide/fonts/cormorant-latin-600-italic.woff2": "89530ea23b53",
@@ -144,7 +144,7 @@ const FILES = {
  "nrftw-guide/gear-data.js": "0e11a9090c4d",
  "nrftw-guide/gear.js": "9604934f8baf",
  "nrftw-guide/guide.css": "8d09213c4f66",
- "nrftw-guide/guide.js": "1366f402c01e",
+ "nrftw-guide/guide.js": "0f1a7bb3545c",
  "nrftw-guide/hundred.js": "9c80f76aac5b",
  "nrftw-guide/icon-192.png": "7a84dfb05b8b",
  "nrftw-guide/icon-512.png": "12950b4ec028",
@@ -165,7 +165,7 @@ const FILES = {
  "nrftw-guide/pics.js": "6e1003f8e6d5",
  "nrftw-guide/play.js": "9174e284d942",
  "nrftw-guide/quick.js": "e0f8db250ef7",
- "nrftw-guide/routes.js": "266d03886dcb",
+ "nrftw-guide/routes.js": "c54bdb2f76f2",
  "nrftw-guide/sets.css": "11fead657245",
  "nrftw-guide/sets.js": "d8bfb4c8e171",
  "nrftw-guide/setup.js": "90ca97fc494c",

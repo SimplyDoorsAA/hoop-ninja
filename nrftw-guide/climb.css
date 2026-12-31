@@ -9,6 +9,7 @@
 .climb{list-style:none;padding:0;margin:14px 0}.climb>li{display:grid;grid-template-columns:54px minmax(0,1fr);gap:0 14px;margin:0;padding:0 0 18px;position:relative}.climb>li:not(:last-child)::before{content:"";position:absolute;left:26px;top:50px;bottom:-4px;width:2px;background:var(--edge)}
 .ln2{width:54px;height:54px;border-radius:50%;border:2px solid var(--gold);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 1.375rem/1 var(--serif);color:var(--gold);z-index:1}.ln2 small{font:400 .8125rem/1.1 var(--sans);color:var(--dim)}.climb .far .ln2,.climb .was .ln2{border-color:var(--edge);color:var(--ink)}
 .orb{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;min-height:54px;align-items:center}.orb b{font:700 1.5rem/1 var(--serif);color:var(--k)}.orb small{color:var(--dim);font-size:1rem}
-.climb .steps li,.climb .steps li:last-child{border:0}.climb .steps li,.tipl li{flex-wrap:wrap}.go3{flex-basis:100%;padding:4px 0 10px 40px;margin-top:-6px}.climb .alt{color:var(--dim)}.kk{color:var(--k);font-weight:700}
+.climb .steps li,.climb .steps li:last-child{border:0}.climb .steps li,.tipl li{flex-wrap:wrap}.go3{min-height:44px;box-sizing:border-box;flex-basis:100%;padding:4px 0 10px 40px;margin-top:-6px}.climb .alt{color:var(--dim)}.kk{color:var(--k);font-weight:700}
 @media (min-width:900px){.sky{max-width:640px}}
 .aim{margin:0 0 12px}.aim a{display:inline-block;padding:6px 0}
+[data-log^="to:"]{min-width:44px}

@@ -128,7 +128,7 @@ window.NRFTW_ROUTES = {
       { name: 'Rattigan and the sewer', place: 'sacrament', stops: [
         { id: 'rats-guards', d: 'S', far: 1, icon: 'talk', label: 'Rattigan’s cage', say: 'Walk south from Winnick and Odessa, then listen to the guards beyond it.', sure: 3 },
         { id: 'rats-key', d: 'W', far: 1, icon: 'key', label: 'Cage key', say: 'Go down to the lower fountain. The drunk guard is by the bench.', via: ['Fountain', 'Bench'], sure: 2 },
-        { id: 'rats-drain', d: 'SW', far: 3, icon: 'water', label: 'Sewer mouth', say: 'Travel to the Shallows and go north to the green water. Come at it from the south.', via: ['The Shallows'], sure: 2 }
+        { id: 'rats-drain', d: null, far: 3, icon: 'water', label: 'Sewer mouth', say: 'Travel to the Shallows and go north to the green water. Come at it from the south.', via: ['The Shallows'], sure: 2 }
       ] },
       { name: 'Into the Black Trench', place: 'trench', stops: [
         { id: 'rats-whisper1', d: 'NW', far: 1, icon: 'whisper', label: 'First checkpoint', say: 'Go left to the locked door, carry on north, then take the stairs down.', via: ['Locked door', 'Crossbow ledge'], sure: 2 },
