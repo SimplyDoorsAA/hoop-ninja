@@ -23,6 +23,7 @@
     feather: ['M41 4C22 5 9 16 9 33l-3 11 5-2 3-6c17-1 26-13 27-32z', 'M41 4C22 5 9 16 9 33z', 'M41 4C40 23 31 35 14 36z', 'M41 4L10 40M31 13l-1 11M24 19v11M31 13L20 15M24 19l-11 3'],
     spike: ['M24 2l7 28 5 6-12 10-12-10 5-6z', 'M24 2l-7 28-5 6 12 4z', 'M24 2l7 28 5 6-12 10z', 'M24 2v38M17 30l7 4 7-4'] };
   var CUTS = { Ruby: 'step', Sapphire: 'round', Quartz: 'shard', Amethyst: 'hex', Spike: 'spike', 'Blood Stone': 'pear', 'Small Skull': 'skull', 'Shield Emblem': 'shield', Meteorite: 'rock', Granite: 'rock', 'Granite Gem': 'rock', Emerald: 'step', Jade: 'orb', 'Tiny Fang': 'fang', 'Moon Stone': 'orb', Topaz: 'pear', Dianite: 'hex', Jewel: 'round', Marble: 'orb', 'Black Pearl': 'orb', 'Tiny Feather': 'feather', Feather: 'feather', Diamond: 'brill' };
+  window.NRFTW_FACTS.gems.forEach(function (g) { GEMC[g[0]] = GEMC[g[1]]; CUTS[g[0]] = CUTS[g[1]]; });   /* the bigger gem looks like the small one */
   function gem(n) { var c = CUT[CUTS[n] || 'round']; return svg('gm', p(c[0], 'b') + p(c[1], 'l') + p(c[2], 'd') + p(c[3], 'ln') + (c[4] ? p(c[4], 'hole') : ''), '--g:' + (GEMC[n] || '#8accb4')); }
 
   /* ---- runes: a stone with a sign of its own, made from the name ---- */
