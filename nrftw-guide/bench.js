@@ -178,7 +178,7 @@
   function cloth(n, s) { var w = F.wear.hasOwnProperty(n) && F.wear[n][s]; return w ? CLOTHS[w[1]] || '' : ''; }
   function plain(n) { /* a fresh copy, in a few words */ var a = F.arms.hasOwnProperty(n) && F.arms[n]; return a ? [a[0] ? a[0] + ' damage' : '', a[1] ? a[1] + '% critical chance' : '', a[6] ? 'weight ' + a[6] : ''].filter(Boolean).join(', ') : ''; }
   function fill(it) { /* what a piece always comes with: gold for a named unique, and its own runes. Never over something you set */
-    var a = it.k && it.w && E.arm(it.w), r, n; if (!a) return 0; n = 0; if (a[5] && !it.c && !it.e && !it.b) { it.c = 'g'; it.g = (it.g || []).slice(0, G.COL.g[1]); if (!it.g.some(Boolean)) delete it.g; n = 1; }
+    var a = it.k && it.w && E.arm(it.w), r, n; if (!a) return 0; n = 0; if (a[5] && !it.c && !it.e && !it.b && (it.g || []).filter(Boolean).length <= G.COL.g[1]) { it.c = 'g'; it.g = (it.g || []).filter(Boolean); if (!it.g.some(Boolean)) delete it.g; n = 1; }
     r = F.runes(it.w).slice(0, G.COL[col(it)][3]); if (r.length && !(it.r || []).some(Boolean) && !/shield/.test(it.k)) { it.r = r; n = 1; } return n;
   }
   function facts(h, s, it, t) {
