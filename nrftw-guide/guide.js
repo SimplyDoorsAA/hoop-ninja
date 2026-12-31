@@ -51,6 +51,7 @@
   function isDone(c) { var n = count(c); return n[1] > 0 && n[0] === n[1]; }
   function total() { var a = 0, b = 0; D.path.forEach(function (c) { var n = count(c); a += n[0]; b += n[1]; }); return [a, b]; }
   function nextStep() { for (var i = 0; i < D.path.length; i++) { var m = must(D.path[i]); for (var k = 0; k < m.length; k++) if (!S.done[m[k][0]]) return [D.path[i], m[k]]; } return null; }
+  function last() { /* the last ticked step before the one that is up now */ var n = nextStep(), a = '', on = 1; D.path.forEach(function (c) { must(c).forEach(function (s) { if (n && s === n[1]) on = 0; if (on) a = s[0]; }); }); return a; }
   function bar() { var n = total(); $('overall').textContent = n[0] + ' of ' + n[1] + ' steps done'; document.documentElement.style.setProperty('--all', n[1] ? n[0] / n[1] : 0); }
   var PLACE = { sac1: 'shallows', town: 'sacrament', cruc: 'crucible', servant: 'pass', rats: 'trench', sisters: 'meadows', roots: 'marin', faith: 'pass', end: 'glades' };
   function stop(id) { var R = window.NRFTW_ROUTES; for (var c in R) for (var i = 0; i < R[c].legs.length; i++) { var l = R[c].legs[i]; for (var k = 0; k < l.stops.length; k++) if (l.stops[k].id === id) return { leg: l, stop: l.stops[k], n: k + 1, i: i, ch: c }; } return null; }
@@ -65,7 +66,7 @@
     var n = nextStep(); if (!n) return hero('place-pass', 'The road is walked', 'Every step is ticked.', { tall: 0, more: '<div class="row"><a class="btn main" href="#more/endgame">What to do now</a><a class="btn" href="#more/journal">Open your journal</a></div>' });
     var c = n[0], id = n[1][0], s = stop(id), r = rest(c, id), k = count(c);
     return '<section class="hero now first" id="nextbox" aria-label="Do this next"><img src="art/' + artOf(id, c) + '.jpg" alt="" width="1280" height="640" fetchpriority="high"><div class="embers" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div><div class="in"><p class="lab">' + (all ? 'Next in the story' : 'Your next step') + '</p><h1>' + esc(c.title) + '</h1>' +
-      '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : '') + '<p class="big">' + md(n[1][1]) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button><a class="btn" href="#path/' + c.id + '">See the route</a>' + (all ? '<button type="button" class="btn" data-play>Play mode</button>' : '') + WG.flag(id, 2) + '</div>' +
+      '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : '') + '<p class="big">' + WG.words(md(n[1][1])) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button><a class="btn" href="#path/' + c.id + '/' + id + '">See the route</a>' + (all ? '<button type="button" class="btn" data-play>Play mode</button>' : '') + WG.flag(id, 2) + '</div>' + (last() ? '<p class="bk"><button type="button" data-untick="' + last() + '">Go back one step</button></p>' : '') +
       (all ? '<p class="stop">' + (r ? (r[0] === 1 ? 'This step ends at a safe place to stop.' : r[0] + ' steps to the next safe place to stop: ' + esc(r[1]) + '.') : k[1] - k[0] + ' steps left in this chapter.') + '</p>' : '') + '</div></section>';
   }
   function card(c, i) {
@@ -74,7 +75,7 @@
 
   /* ---- a chapter: a route map for each walk, and its steps beside it ---- */
   function step(s, st, n) {
-    var nx = nextStep(), on = nx && nx[1][0] === s[0]; return '<li id="s-' + s[0] + '"' + (on ? ' class="on" aria-current="step"' : '') + '><label><input type="checkbox" data-step="' + s[0] + '"' + (S.done[s[0]] ? ' checked' : '') + '><span class="t">' + (n ? '<b class="k">' + n + '</b>' : '') + (on ? '<span class="opt nxt">Next</span> ' : '') + md(s[1]) + (s[2] ? ' <span class="opt">Extra</span>' : '') + '</span></label>' + (st ? WG.arrow(st) : '') + WG.flag(s[0]) + '</li>';
+    var nx = nextStep(), on = nx && nx[1][0] === s[0]; return '<li id="s-' + s[0] + '"' + (on ? ' class="on" aria-current="step"' : '') + '><label><input type="checkbox" data-step="' + s[0] + '"' + (S.done[s[0]] ? ' checked' : '') + '><span class="t">' + (n ? '<b class="k">' + n + '</b>' : '') + (on ? '<span class="opt nxt">Next</span> ' : '') + WG.words(md(s[1])) + (s[2] ? ' <span class="opt">Extra</span>' : '') + '</span></label>' + (st ? WG.arrow(st) : '') + WG.flag(s[0]) + '</li>';
   }
   function chapter(c) {
     var i = D.path.indexOf(c), n = count(c), R = window.NRFTW_ROUTES[c.id], P = D.path[i - 1], N = D.path[i + 1], b = c.boss && by(D.bosses, c.boss), seen = {};
@@ -159,7 +160,7 @@
   }
 
   /* ---- moving around: the address remembers where you are, so Back works ---- */
-  var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'road', quests: 'road', bosses: 'road', classes: 'gear', me: 'gear', sights: 'more', tonight: 'path', stuck: 'path', after: 'more', coop: 'more', move: 'more', flags: 'more', start: 'more', timers: 'more', deaths: 'more', news: 'more' };
+  var PRE = { path: 'c-', quests: 'q-', gear: 'g-', more: 'm-', full: 'f-' }, UNDER = { full: 'road', quests: 'road', bosses: 'road', classes: 'gear', me: 'gear', sights: 'more', tonight: 'path', stuck: 'path', after: 'more', coop: 'more', move: 'more', flags: 'more', start: 'more', timers: 'more', deaths: 'more', news: 'more', words: 'more' };
   function under() { return tab === 'path' && sub ? 'road' : UNDER[tab] || tab; }
   var pend = null; try { history.scrollRestoration = 'manual'; } catch (e) {}
   function keep() { try { history.replaceState({ y: window.scrollY, q: $('q').value.trim(), open: [].map.call(view.querySelectorAll('details[open]'), function (d) { return d.id; }), map: tab === 'places' && WG.mapState ? WG.mapState() : null }, ''); } catch (e) {} }
@@ -173,6 +174,7 @@
     var t = sub && PRE[tab] && $(PRE[tab] + sub);
     if (t && t.tagName === 'DETAILS') { t.open = true; t.scrollIntoView({ block: 'start', behavior: 'instant' }); t.querySelector('summary').focus({ preventScroll: true }); }
     else { window.scrollTo({ top: 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); var w = (tab === 'gear' && (sub === 'weapons' || sub.indexOf('w-') === 0) || tab === 'me' && /^(echo|mat|rec)-/.test(sub)) && $(sub); if (w) { for (var wd = w.closest('details'); wd; wd = wd.parentNode.closest('details')) wd.open = true; w.scrollIntoView({ block: 'start', behavior: 'instant' }); if (sub !== 'weapons') { w.classList.add('flash'); w.focus({ preventScroll: true }); } } }
+    var j = tab === 'path' && h[2] ? $('s-' + h[2]) : tab === 'words' && sub ? $('wd-' + sub) : null; if (j) { j.scrollIntoView({ block: 'center', behavior: 'instant' }); j.classList.add('flash'); }
     if (tab === 'places') WG.landed(); name(); route.on = 1;
   }
   function name() { var h1 = view.querySelector('h1'); document.title = (h1 && tab + sub !== 'path' ? h1.textContent + ' · ' : '') + 'Wicked Guide';
@@ -191,6 +193,7 @@
 
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { go(g.getAttribute('data-go')); return; }
+    var ub = e.target.closest('[data-untick]'); if (ub) { var u0 = ub.getAttribute('data-untick'); set(u0, false); redraw(); var t0 = view.querySelector('[data-tick]'); if (t0) t0.focus({ preventScroll: true }); toast('Tick taken off.', function () { set(u0, true); redraw(); }); return; }
     var k = e.target.closest('[data-tick]');
     if (k) { var id = k.getAttribute('data-tick'); set(id, true); redraw(); var b = view.querySelector('[data-tick]') || view.querySelector('.hero a'); if (b) b.focus({ preventScroll: true }); toast('Ticked.', function () { set(id, false); redraw(); }); return; }
     var f = e.target.closest('[data-qf]'); if (f) { qf = f.getAttribute('data-qf'); draw(); view.querySelector('[data-qf="' + qf + '"]').focus(); return; }
@@ -218,6 +221,6 @@
 
   /* the top bar is see-through while it lies on a painting */
   function lie() { document.body.classList.toggle('dn', scrollY > 30); } addEventListener('scroll', lie, { passive: true }); lie();
-  var WG = window.WG = { PAGES: PAGES, sub3: sub3, top: under, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, keyed: function () { return keys; }, fix: fix, swap: swap, KEY: KEY, stored: function () { return !noStore; }, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route, broke: function () { return broke; } };
+  var WG = window.WG = { lastStep: last, PAGES: PAGES, sub3: sub3, top: under, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, keyed: function () { return keys; }, fix: fix, swap: swap, KEY: KEY, stored: function () { return !noStore; }, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route, broke: function () { return broke; } };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
 })();

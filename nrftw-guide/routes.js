@@ -44,24 +44,24 @@ window.NRFTW_ROUTES = {
         { id: 'town-mercy1', d: null, far: 2, icon: 'talk', label: 'Eleanor', say: 'Start at the Rookery and cross its bridge to find her.', via: ['Rookery bridge'], sure: 2 },
         { id: 'town-mercy2', d: 'down', far: 2, icon: 'talk', label: 'Maeve’s red door', say: 'Take the stairs on the left, then the ladder by the bridge.', via: ['Stairs on the left', 'Ladder by the bridge'], sure: 2 },
         { id: 'town-mercy3', d: null, far: 1, icon: 'puzzle', label: 'Way inside', say: 'Break the boxes left of the stairs and cross the beams to the balcony hole.', via: ['Boxes', 'Small balcony'], sure: 2 },
-        { id: 'town-mercy4', d: 'up', far: 2, icon: 'talk', label: 'Rune to Eleanor', say: 'Climb back out of the alley and return to the marketplace.', sure: 2 },
-        { id: 'town-caro', d: null, far: 1, icon: 'talk', label: 'Caroline', say: 'Find the innkeeper in town.', sure: 2 }
+        { id: 'town-mercy4', d: null, far: 2, icon: 'talk', label: 'Rune to Eleanor', say: 'Climb back out of the alley and return to the marketplace.', sure: 2 },
+        { id: 'town-caro', d: null, far: 1, icon: 'talk', label: 'Caroline', say: 'She is by her burned-down inn, just right of the city’s south gate.', sure: 2 }
       ] },
       { name: 'Gordon on the bridge', place: 'shallows', stops: [
         { id: 'town-gordon1', d: 'W', far: 3, icon: 'climb', label: 'Gordon and his key', say: 'Go to the far west shore and climb the broken tower to the bridge.', via: ['Broken tower'], sure: 2 },
-        { id: 'town-gordon2', d: null, far: 3, icon: 'gate', label: 'Keep’s west door', say: 'Return to the Ramparts checkpoint. The door is right beside it.', via: ['Ramparts Whisper'], sure: 2 },
+        { id: 'town-gordon2', d: null, far: 3, icon: 'gate', label: 'Keep’s west door', say: 'It is on the west side of the keep, up a few steps, beside a checkpoint.', via: ['Small stairs'], sure: 2 },
         { id: 'town-gordon3', d: null, far: 2, icon: 'climb', label: 'Kick the ladder', say: 'Fight through and loop round until you stand above him.', sure: 2 }
       ] },
       { name: 'Iona’s Cavern', place: 'iona', stops: [
         { id: 'town-iona1', d: 'S', far: 2, icon: 'cave', label: 'Markos', say: 'From the hunters’ old fire pit, take the ladder just south and climb down.', via: ['Hunters’ fire pit'], sure: 3 },
         { id: 'town-iona2', d: 'E', far: 2, icon: 'climb', label: 'Vines and ladder', say: 'Drop down on the right, go east and north, then climb to the north-west.', via: ['Vines', 'Ladder'], sure: 2 },
-        { id: 'town-iona3', d: null, far: 1, icon: 'whisper', label: 'Iona’s Bloom', say: 'Rest at the checkpoint first. The flower is just below it.', sure: 2 },
+        { id: 'town-iona3', d: null, far: 1, icon: 'whisper', label: 'Iona’s Bloom', say: 'From the top of the vines go right, then north, to the checkpoint. The flower is just below it.', sure: 2 },
         { id: 'town-iona4', d: 'S', far: 2, icon: 'puzzle', label: 'Hidden platforms', say: 'Go south, then east over the platforms, up the vines and north to the door.', via: ['Vines', 'North door'], sure: 2 },
-        { id: 'town-iona5', d: null, far: 2, icon: 'talk', label: 'Back to Markos', say: 'Return to the cave mouth where you met him.', sure: 2 }
+        { id: 'town-iona5', d: null, back: 0, far: 2, icon: 'talk', label: 'Back to Markos', say: 'Return to the cave mouth where you met him.', sure: 2 }
       ] },
       { name: 'Back in town', place: 'sacrament', stops: [
         { id: 'town-ichor', d: 'NE', far: 2, icon: 'talk', label: 'Roan', say: 'Go to the Rookery, the tall tower north-east of the market checkpoint. The Watcher is there too.', via: ['Rope bridge'], sure: 2 },
-        { id: 'town-bounty', d: null, far: 2, icon: 'talk', label: 'Captain Randolph', say: 'Return to town and look for the captain.', sure: 1 }
+        { id: 'town-bounty', d: null, far: 2, icon: 'talk', label: 'Captain Randolph', say: 'He stands at the foot of the steps south of the square, across from the market checkpoint.', sure: 2 }
       ] }
     ],
     lost: [

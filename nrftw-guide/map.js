@@ -6,7 +6,7 @@
   W.arrow = function (s, big) { // the little direction badge
     if (!s.d) return big ? '' : '<span class="dir none"></span>';
     var turn = s.d === 'up' ? 0 : s.d === 'down' ? 180 : DEG[s.d], v = s.d === 'up' || s.d === 'down';
-    return '<span class="dir' + (big ? ' lg' : '') + (v ? ' v' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="transform:rotate(' + turn + 'deg)" d="' + (v ? 'M5 13l7-7 7 7M5 20l7-7 7 7' : 'M12 2l7 18-7-5-7 5z') + '"/></svg>' + FULL[s.d] + '</span>';
+    return '<span class="dir' + (big ? ' lg' : '') + (v ? ' v' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="transform:rotate(' + turn + 'deg)" d="' + (v ? 'M5 13l7-7 7 7M5 20l7-7 7 7' : 'M12 2l7 18-7-5-7 5z') + '"/></svg>' + (big && !v ? 'Head ' + FULL[s.d].toLowerCase() : FULL[s.d]) + '</span>';
   };
   var GLYPH = { start: 'M5 21V4l13 4-13 5', talk: 'M4 5h16v11h-9l-5 4v-4H4z', whisper: 'M12 3c4 5 5 7 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 1 2 2 2 3-6z', key: 'M8 8a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM11.500 11.500H21v4M17 11.500V15', tool: 'M4 20L15 9M9 5c5-2 9 0 11 6-3-3-6-4-8-3z', lever: 'M5 20h14M12 20L7 7M7 7a2 2 0 1 0-.1 0', gate: 'M5 21V10a7 7 0 0 1 14 0v11M9.500 21V6M14.500 21V6M5 13h14', fight: 'M4 4l13 13M20 4L7 17M4 17l3 3M20 17l-3 3', boss: 'M5 11a7 7 0 0 1 14 0c0 3-1 4-2 5v4H7v-4c-1-1-2-2-2-5zM9 12h.01M15 12h.01', cook: 'M4 10h16l-2 9H6zM8 7V4M12 7V3M16 7V4', climb: 'M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8', water: 'M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0', cave: 'M3 20c0-9 4-15 9-15s9 6 9 15M9 20c0-4 1-6 3-6s3 2 3 6', item: 'M12 3l8 9-8 9-8-9z', home: 'M4 11l8-7 8 7M6 10v10h12V10', fire: 'M12 3c4 5 5 7 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 1 2 2 2 3-6z', puzzle: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 10a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .700-1 1.700M12 17h.01' };
 
@@ -20,6 +20,7 @@
       if (i) {
         var tries = v ? [v] : [last, [-last[1], last[0]], [last[1], -last[0]], [1, 0], [0, 1], [-1, 0], [0, -1]], q = null, k, t;
         for (t = 0; t < 7 && !q; t++) for (k = 0; k < tries.length && !q; k++) { var c = [x + tries[k][0] * (len + t * 38), y + tries[k][1] * (len + t * 38)]; if (free(c)) { q = c; if (v || t < 9) last = tries[k]; } }
+        if (s.back != null && pts[s.back]) q = [pts[s.back].x - 58, pts[s.back].y + 26]; /* you return to an earlier stop */
         if (!q) q = [x + (v || last)[0] * len, y + (v || last)[1] * len]; x = q[0]; y = q[1]; side = -side;
       }
       pts.push({ x: x, y: y, s: s });
@@ -56,7 +57,7 @@
       if (best) { boxes.push(best.b); labels += '<text class="lb' + (i === here ? ' on' : '') + '" text-anchor="' + best.o[2] + '">' + best.rows.map(function (t, k) { return '<tspan x="' + best.o[0].toFixed(1) + '" y="' + (best.y + k * 16).toFixed(1) + '">' + esc(t) + '</tspan>'; }).join('') + '</text>'; }
     });
     var ah = function (i, c) { return '<marker id="ah' + AH + i + '" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0l8 4-8 4z" fill="' + c + '"/></marker>'; };
-    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + P.h.toFixed(0) + '" width="' + w + '" height="' + P.h.toFixed(0) + '" role="img" aria-label="Route sketch for ' + esc(leg.name) + '. The steps in the list give the same directions in words."><defs>' + ah('', '#e6dcc3') + ah('d', '#a9dcff') + ah('o', '#ffb27a') + '</defs>' + lines + nodes + labels + '<g class="rose" transform="translate(' + cor[0] + ' ' + cor[1] + ')"><circle r="19"/><path class="nn" d="M0-15l4 13h-8z"/><path d="M0 15l4-13h-8z"/><text y="-20" text-anchor="middle">N</text></g></svg>' + (leg.stops.some(function (s, i) { return i && !s.d; }) ? '<p class="key">Dashed: no source gives this direction.</p>' : '');
+    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + P.h.toFixed(0) + '" width="' + w + '" height="' + P.h.toFixed(0) + '" role="img" aria-label="Route sketch for ' + esc(leg.name) + '. The steps in the list give the same directions in words."><defs>' + ah('', '#e6dcc3') + ah('d', '#a9dcff') + ah('o', '#ffb27a') + '</defs>' + lines + nodes + labels + '<g class="rose" transform="translate(' + cor[0] + ' ' + cor[1] + ')"><circle r="19"/><path class="nn" d="M0-15l4 13h-8z"/><path d="M0 15l4-13h-8z"/><text y="-20" text-anchor="middle">N</text></g></svg>' + (leg.stops.some(function (s, i) { return i && !s.d; }) ? '<p class="key">Dashed line: we don’t know which way this goes. Follow the words.</p>' : '');
   }
   W.routes = function () { [].forEach.call(document.querySelectorAll('[data-route]'), draw); };
   document.addEventListener('click', function (e) { var g = e.target.closest('[data-stop]'), t = g && W.$('s-' + g.getAttribute('data-stop')); if (!t) return; t.scrollIntoView({ block: 'center' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); });
