@@ -229,5 +229,12 @@
   /* the top bar is see-through while it lies on a painting */
   function lie() { document.body.classList.toggle('dn', scrollY > 30); } addEventListener('scroll', lie, { passive: true }); lie();
   var WG = window.WG = { lastStep: last, where: where, PAGES: PAGES, sub3: sub3, top: under, D: D, S: S, $: $, view: view, save: save, esc: esc, md: md, by: by, list: list, dl: dl, table: table, sure: sure, fold: fold, toast: toast, keyed: function () { return keys; }, fix: fix, swap: swap, KEY: KEY, stored: function () { return !noStore; }, say: say, slug: slug, box: box, hero: hero, meter: meter, count: count, isDone: isDone, total: total, nextStep: nextStep, stop: stop, artOf: artOf, set: set, go: go, redraw: redraw, blocks: blocks, PLACE: PLACE, TABS: TABS, tab: function () { return tab; }, sub: function () { return sub; }, start: route, broke: function () { return broke; } };
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function () {});
+  if ('serviceWorker' in navigator) (function () { /* a new version downloads by itself. Nothing touched yet: show it at once. In use: offer it, so a tick or a half-typed note is never lost */
+    var sw = navigator.serviceWorker, had = sw.controller, used = 0, reg, at = Date.now();
+    ['pointerdown', 'keydown', 'input'].forEach(function (n) { addEventListener(n, function () { used = 1; }, true); }); addEventListener('scroll', function () { if (scrollY > 120) used = 1; }, { passive: true });
+    function fresh() { keep(); location.reload(); }
+    sw.addEventListener('controllerchange', function () { if (!had) { had = 1; return; } if (!used && !document.hidden) { fresh(); return; } if ($('newv')) return; var b = document.createElement('button'); b.type = 'button'; b.id = 'newv'; b.textContent = 'New version ready. Tap to show it'; b.onclick = fresh; document.body.insertBefore(b, $('view')); say('A new version of the guide is ready.'); });
+    sw.register('../sw.js', { scope: '../' }).then(function (r) { reg = r; }).catch(function () {});
+    document.addEventListener('visibilitychange', function () { if (document.hidden || !reg || Date.now() - at < 6e5) return; at = Date.now(); reg.update().catch(function () {}); });   /* a tab that stays open for days asks again */
+  })();
 })();
