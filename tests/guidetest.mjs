@@ -18,6 +18,8 @@ const tables = []; JSON.stringify(D, (k, v) => { if (v && v.head && v.rows) tabl
 ok(!/TODO|undefined|\?\?\?|lorem/i.test(raw), 'nothing half-written'); ok(!/—/.test(raw), 'plain punctuation'); ok((raw.match(/\*\*/g) || []).length % 2 === 0, 'bold marks are paired');
 // ticks already saved must keep their names: this list only ever grows
 const kept = JSON.parse(fs.readFileSync(new URL('./guide-steps.json', import.meta.url), 'utf8')); ok(kept.every(s => steps.includes(s)), 'no saved tick lost its step ' + kept.filter(s => !steps.includes(s)));
+ok(steps.indexOf('town-gordon1') > steps.indexOf('serv-home') && steps.indexOf('town-gordon1') > steps.indexOf('rats-exit') && steps.indexOf('town-caro') > steps.indexOf('rats-exit'), 'Gordon comes after both big quests');
+ok(Object.keys(A.steps).every(s => steps.includes(s)), 'every map pin belongs to a step');
 ok(steps.every(s => kept.includes(s)), 'new steps are in guide-steps.json ' + steps.filter(s => !kept.includes(s)));
 // version 3: classes, the 100% walkthrough and the marks on the map
 { const w = {}; for (const f of ['classes', 'hundred', 'marks']) { const t = fs.readFileSync(new URL('../nrftw-guide/' + f + '.js', import.meta.url), 'utf8'); new Function('window', t)(w); ok(!/undefined|TODO|lorem|—/.test(t) && (t.match(/\*\*/g) || []).length % 2 === 0, f + ' is clean'); }

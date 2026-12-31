@@ -59,7 +59,43 @@
     var ah = function (i, c) { return '<marker id="ah' + AH + i + '" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0l8 4-8 4z" fill="' + c + '"/></marker>'; };
     el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + P.h.toFixed(0) + '" width="' + w + '" height="' + P.h.toFixed(0) + '" role="img" aria-label="Route sketch for ' + esc(leg.name) + '. The steps in the list give the same directions in words."><defs>' + ah('', '#e6dcc3') + ah('d', '#a9dcff') + ah('o', '#ffb27a') + '</defs>' + lines + nodes + labels + '<g class="rose" transform="translate(' + cor[0] + ' ' + cor[1] + ')"><circle r="19"/><path class="nn" d="M0-15l4 13h-8z"/><path d="M0 15l4-13h-8z"/><text y="-20" text-anchor="middle">N</text></g></svg>' + (leg.stops.some(function (s, i) { return i && !s.d; }) ? '<p class="key">Dashed line: we don’t know which way this goes. Follow the words.</p>' : '');
   }
-  W.routes = function () { [].forEach.call(document.querySelectorAll('[data-route]'), draw); };
+  /* ---- the real map of a walk: a cut of the painted island, with a pin for each step we can place ---- */
+  function pinOf(id) { // where a story step is on the island
+    var s = A.steps[id], p = s && s[0], q; if (!s) return null;
+    if (p.indexOf('boss-') === 0) q = A.bosses[p.slice(5)]; else { q = A.marks.filter(function (m) { return m[0] === p; })[0]; q = q ? [q[4], q[5]] : (q = M.marks.filter(function (m) { return m[0] === p; })[0]) && [q[2], q[3]]; }
+    return q ? { id: p, x: q[0], y: q[1], near: !s[1], way: s[2] } : null;
+  }
+  W.pinOf = pinOf;
+  W.pinLink = function (id) { var p = pinOf(id); return p ? '<p class="pinl"><a class="btn" href="#places/at-' + p.id + '">' + (p.near ? 'See the area on the map' : 'See it on the map') + '</a></p>' : ''; };
+  W.placed = function (l) { var n = 0, seen = {}; l.stops.forEach(function (s) { var p = pinOf(s.id); if (p) { n++; seen[p.id] = 1; } }); return n * 2 >= l.stops.length && Object.keys(seen).length > 1; };
+  function land(el) {
+    var a = el.getAttribute('data-lmap').split('/'), leg = R[a[0]].legs[+a[1]], w = Math.max(280, Math.round(el.clientWidth)), nx = W.nextStep(), S = W.S, G2 = [], ways = [], miss = [];
+    leg.stops.forEach(function (s, i) { var p = pinOf(s.id); if (!p) { miss.push(i + 1); return; } if (p.way) ways.push(p.way); var o = G2.filter(function (g) { return g.x === p.x && g.y === p.y; })[0]; if (!o) G2.push(o = { x: p.x, y: p.y, near: p.near, n: [], s: [] }); o.n.push(i + 1); o.s.push(s); });
+    var all = G2.map(function (g) { return [g.x, g.y]; }).concat([].concat.apply([], ways)), xs = all.map(function (q) { return q[0]; }), ys = all.map(function (q) { return q[1]; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+    var h = Math.round(Math.max(230, Math.min(360, w * Math.max(.72, Math.min(1, (y1 - y0) / Math.max(1, x1 - x0)))))), z = Math.min((w - 110) / Math.max(40, x1 - x0), (h - 96) / Math.max(40, y1 - y0), 4), X = Math.max(0, Math.min(1000 - w / z, (x0 + x1) / 2 - w / z / 2)), Y = Math.max(0, Math.min(1000 - h / z, (y0 + y1) / 2 - h / z / 2)), px = function (q) { return [(q[0] - X) * z, (q[1] - Y) * z]; };
+    G2.forEach(function (g) { var q = px([g.x, g.y]); g.X = q[0]; g.Y = q[1]; g.r = g.n.length > 1 ? 11 + g.n.length * 4 : 14; });
+    for (var t = 0; t < 14; t++) G2.forEach(function (p, i) { G2.slice(0, i).forEach(function (o) { var dx = p.X - o.X, dy = p.Y - o.Y, d = Math.hypot(dx, dy) || 1, m = p.r + o.r + 3; if (d < m) { m = (m - d) / 2 + .5; if (d === 1) dx = 1; p.X += dx / d * m; p.Y += dy / d * m; o.X -= dx / d * m; o.Y -= dy / d * m; } }); });
+    var pic = '<image href="art/atlas.jpg" x="' + (-X * z) + '" y="' + (-Y * z) + '" width="' + 1000 * z + '" height="' + 1000 * z + '"/>', T = 125 * z;
+    for (var j = Math.floor(Y / 125); j <= Math.min(7, Math.floor((Y + h / z) / 125)); j++) for (var i = Math.floor(X / 125); i <= Math.min(7, Math.floor((X + w / z) / 125)); i++) pic += '<image href="art/map/' + i + '-' + j + '.webp" x="' + (i * T - X * z - .3).toFixed(1) + '" y="' + (j * T - Y * z - .3).toFixed(1) + '" width="' + (T + .6).toFixed(1) + '" height="' + (T + .6).toFixed(1) + '"/>';
+    var box = G2.map(function (g) { return [g.X - g.r - 2, g.Y - g.r - 2, g.X + g.r + 2, g.Y + g.r + 2]; }), txt = '', nodes = '';
+    function word(label, x, y, r, c, must) { // a name beside its pin, on whichever side is free
+      var tw = label.length * 7.3 + 6, best = null; [[x + r + 5, y + 5, 'start'], [x - r - 5, y + 5, 'end'], [x, y + r + 16, 'middle'], [x, y - r - 7, 'middle'], [x + r, y + r + 12, 'start'], [x - r, y + r + 12, 'end'], [x + r, y - r - 3, 'start'], [x - r, y - r - 3, 'end'], [x + r, y + r + 16, 'end'], [x - r, y + r + 16, 'start'], [x + r, y - r - 7, 'end'], [x - r, y - r - 7, 'start'], [x, y + r + 32, 'middle'], [x, y - r - 23, 'middle']].forEach(function (o) {
+        var l = o[2] === 'start' ? o[0] : o[2] === 'end' ? o[0] - tw : o[0] - tw / 2, b = [l, o[1] - 13, l + tw, o[1] + 4]; if (b[0] < 4 || b[2] > w - 4 || b[1] < 3 || b[3] > h - 3) return; var hit = box.reduce(function (n, q) { return n + (q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1] ? 1 : 0); }, 0); if (!best || hit < best[0]) best = [hit, o, b];
+      }); if (!best || best[0] && !must) return false; box.push(best[2]); txt += '<text class="lb ' + c + '" x="' + best[1][0].toFixed(1) + '" y="' + best[1][1].toFixed(1) + '" text-anchor="' + best[1][2] + '">' + esc(label) + '</text>'; return true;
+    }
+    G2.forEach(function (g) {
+      var here = g.s.some(function (s) { return nx && s.id === nx[1][0]; }), ok = g.s.every(function (s) { return S.done[s.id]; }); word((g.s.filter(function (s) { return nx && s.id === nx[1][0]; })[0] || g.s[0]).label, g.X, g.Y, g.r, here ? 'on' : '', 1);
+      nodes += '<g class="rn lp' + (ok ? ' ok' : '') + (here ? ' here' : '') + (g.near ? ' ab' : '') + '" data-stop="' + (g.s.filter(function (s) { return !S.done[s.id]; })[0] || g.s[0]).id + '" transform="translate(' + g.X.toFixed(1) + ' ' + g.Y.toFixed(1) + ')">' + (here ? '<circle class="pulse" r="' + g.r + '"/>' : '') + '<rect class="bg" x="' + -g.r + '" y="-14" width="' + g.r * 2 + '" height="28" rx="14"/><text class="nt3" y="5" text-anchor="middle">' + g.n.join(', ') + '</text></g>';
+    });
+    var know = ''; A.marks.forEach(function (m) { // Whispers near by, so you know where to travel to
+      if (m[2] !== 'w' || G2.some(function (g) { return g.x === m[4] && g.y === m[5]; })) return; var q = px([m[4], m[5]]); if (q[0] < 14 || q[1] < 14 || q[0] > w - 14 || q[1] > h - 14 || box.some(function (b) { return b[0] < q[0] + 9 && b[2] > q[0] - 9 && b[1] < q[1] + 9 && b[3] > q[1] - 9; })) return;
+      box.push([q[0] - 10, q[1] - 10, q[0] + 10, q[1] + 10]); word(m[1], q[0], q[1], 10, 'wl', 0); know += '<g transform="translate(' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + ')"><circle r="10" fill="#0e263e" stroke="#ffb27a" stroke-width="1.6"/><path transform="translate(-7 -7) scale(.58)" fill="#ffb27a" d="M12 2.500c4.500 5 6 7.500 6 11a6 6 0 0 1-12 0c0-2.200 1.200-3.600 2.400-4.700.4 1.500 1 2.200 1.800 2.200 1.300-1.700 1.800-4.500 1.800-8.500z"/></g>';
+    });
+    var road = ways.map(function (q) { return '<path class="rl q on" d="M' + q.map(function (c) { return px(c).map(function (v) { return v.toFixed(1); }).join(' '); }).join('L') + '"/>'; }).join('');
+    el.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="Map of ' + esc(leg.name) + '. North is up. The steps in the list give the same directions in words.">' + pic + road + know + nodes + txt + '</svg><p>North is up. ' + (know ? 'A flame is a Whisper you can travel to. ' : '') + (ways.length ? 'The dotted line is the rough way round. ' : '') + (G2.some(function (g) { return g.near; }) ? 'A dashed pin shows the area, not the exact spot. ' : '') + (miss.length ? (miss.length > 1 ? 'Steps ' : 'Step ') + miss.join(', ').replace(/, (\d+)$/, ' and $1') + (miss.length > 1 ? ' are' : ' is') + ' not on this map. Follow the words for ' + (miss.length > 1 ? 'those.' : 'that one.') : '') + '</p>';
+  }
+  document.addEventListener('toggle', function (e) { if (e.target.className === 'lsk' && e.target.open) [].forEach.call(e.target.querySelectorAll('[data-route]'), draw); }, true);
+  W.routes = function () { [].forEach.call(document.querySelectorAll('[data-route]'), draw); [].forEach.call(document.querySelectorAll('[data-lmap]'), land); };
   document.addEventListener('click', function (e) { var g = e.target.closest('[data-stop]'), t = g && W.$('s-' + g.getAttribute('data-stop')); if (!t) return; t.scrollIntoView({ block: 'center' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); });
 
   /* ---- the island ----

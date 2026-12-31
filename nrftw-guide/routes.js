@@ -44,13 +44,7 @@ window.NRFTW_ROUTES = {
         { id: 'town-mercy1', d: null, far: 2, icon: 'talk', label: 'Eleanor', say: 'Start at the Rookery and cross its bridge to find her.', via: ['Rookery bridge'], sure: 2 },
         { id: 'town-mercy2', d: 'down', far: 2, icon: 'talk', label: 'Maeve’s red door', say: 'Take the stairs on the left, then the ladder by the bridge.', via: ['Stairs on the left', 'Ladder by the bridge'], sure: 2 },
         { id: 'town-mercy3', d: null, far: 1, icon: 'puzzle', label: 'Way inside', say: 'Break the boxes left of the stairs and cross the beams to the balcony hole.', via: ['Boxes', 'Small balcony'], sure: 2 },
-        { id: 'town-mercy4', d: null, far: 2, icon: 'talk', label: 'Rune to Eleanor', say: 'Climb back out of the alley and return to the marketplace.', sure: 2 },
-        { id: 'town-caro', d: null, far: 1, icon: 'talk', label: 'Caroline', say: 'She is by her burned-down inn, just right of the city’s south gate.', sure: 2 }
-      ] },
-      { name: 'Gordon on the bridge', place: 'shallows', stops: [
-        { id: 'town-gordon1', d: 'W', far: 3, icon: 'climb', label: 'Gordon and his key', say: 'Go to the far west shore and climb the broken tower to the bridge.', via: ['Broken tower'], sure: 2 },
-        { id: 'town-gordon2', d: null, far: 3, icon: 'gate', label: 'Keep’s west door', say: 'It is on the west side of the keep, up a few steps, beside a checkpoint.', via: ['Small stairs'], sure: 2 },
-        { id: 'town-gordon3', d: null, far: 2, icon: 'climb', label: 'Kick the ladder', say: 'Fight through and loop round until you stand above him.', sure: 2 }
+        { id: 'town-mercy4', d: null, far: 2, icon: 'talk', label: 'Rune to Eleanor', say: 'Climb back out of the alley and return to the marketplace.', sure: 2 }
       ] },
       { name: 'Iona’s Cavern', place: 'iona', stops: [
         { id: 'town-iona1', d: 'S', far: 2, icon: 'cave', label: 'Markos', say: 'From the hunters’ old fire pit, take the ladder just south and climb down.', via: ['Hunters’ fire pit'], sure: 3 },
@@ -65,7 +59,6 @@ window.NRFTW_ROUTES = {
       ] }
     ],
     lost: [
-      'You can’t free Gordon from his side. Take the key beside him to the west door of Mariner’s Keep and come round above him.',
       'Maeve’s inner door only unlocks from inside. The way in is over the beams to the balcony.',
       'In Iona’s Cavern the platforms only show after you touch the flower. Touch it again if you die.'
     ]
@@ -92,7 +85,7 @@ window.NRFTW_ROUTES = {
     legs: [
       { name: 'Out of Sacrament', place: 'sacrament', stops: [
         { id: 'serv-church', d: null, far: 2, icon: 'talk', label: 'Church bell', say: 'If the church is boarded up, see Orison Haley, then clear it and ring the bell.', sure: 1 },
-        { id: 'serv-lucian', d: null, far: 1, icon: 'talk', label: 'Speaker Lucian', say: 'Find him in Sacrament.', sure: 2 },
+        { id: 'serv-lucian', d: null, far: 1, icon: 'talk', label: 'Speaker Lucian', say: 'He is at the cook fire just south of the marketplace.', sure: 2 },
         { id: 'serv-pass', d: 'NE', far: 3, icon: 'whisper', label: 'Nameless Pass', say: 'From the Rookery bridge turn right, go up the slope and over the next bridge.', via: ['Rookery bridge', 'East gate'], sure: 3 }
       ] },
       { name: 'Ashen Road and the Quarry', place: 'pass', stops: [
@@ -144,9 +137,17 @@ window.NRFTW_ROUTES = {
         { id: 'rats-final', d: null, far: 1, icon: 'lever', label: 'Last bridge', say: 'Use the handle in the machine by the first checkpoint, then cross.', via: ['First Whisper'], sure: 2 },
         { id: 'rats-darak2', d: null, far: 1, icon: 'boss', label: 'Darak again', say: 'Follow the path straight ahead from the bridge.', sure: 2 },
         { id: 'rats-exit', d: null, far: 1, icon: 'climb', label: 'Balcony ladder', say: 'Walk to the balcony and take the ladder out.', sure: 2 }
+      ] },
+      { name: 'Gordon on the bridge', place: 'shallows', stops: [
+        { id: 'town-caro', d: null, far: 2, icon: 'talk', label: 'Caroline', say: 'After both big quests, hear the speech in the square, then find her by Gordon’s empty kitchen.', sure: 2 },
+        { id: 'town-gordon1', d: 'up', far: 3, icon: 'climb', label: 'Gordon and his key', say: 'Travel to the Saltborn Tower Whisper, climb to the top and jump the gap in the bridge.', via: ['Saltborn Tower', 'Broken bridge'], sure: 3 },
+        { id: 'town-gordon2', d: null, far: 3, icon: 'gate', label: 'Keep’s west door', say: 'High in the north-west of the keep. Climb the spiral stairs in the west tower.', via: ['Left stairs', 'Spiral stairs'], sure: 2 },
+        { id: 'town-gordon3', d: null, far: 2, icon: 'climb', label: 'Kick the ladder', say: 'Open the iron gate with the wheel, then follow the path south until you stand above him.', via: ['Iron gate'], sure: 2 }
       ] }
     ],
     lost: [
+      'No Gordon on the bridge? He only goes there once both Servant of God and Of Rats and Raiders are finished.',
+      'You can’t free Gordon from his side. Take the key beside him to the west door of Mariner’s Keep and come round above him.',
       'If Rattigan is not at the sewer mouth, come at it from the south. One guide also says he only shows up at night.',
       'The broken-looking bridge by the first Whisper needs the Sewer Lever Handle. Leave it until the end.',
       'Raised platforms and stretched bridges are timed. Run the moment you pull the lever.',

@@ -11,7 +11,7 @@
   function show() {
     var a = steps(), x = a[P.i], c = x[0], s = x[1], t = W.stop(s[0]), n = c.steps.indexOf(s) + 1, done = W.S.done[s[0]], o = P.el, art = W.artOf(s[0], c);
     var im = o.querySelector('.pi'); if (im.dataset.a !== art) { im.dataset.a = art; im.src = 'art/' + art + '.jpg'; }
-    o.querySelector('.pc').innerHTML = '<p class="lab">' + esc(c.title) + '<span>Step ' + n + ' of ' + c.steps.length + (s[2] ? ', extra' : '') + (W.where(s[0]) ? ', ' + W.where(s[0]) : '') + '</span></p>' + (t && t.stop.d ? '<div class="pd">' + W.arrow(t.stop, 1) + '</div>' : '') + '<p class="pt" tabindex="-1">' + W.words(md(s[1])) + '</p>' + (done ? '<p class="good">Already done <button type="button" class="btn" data-p="undo">Take the tick off</button></p>' : '') + W.flag(s[0], 1);
+    o.querySelector('.pc').innerHTML = '<p class="lab">' + esc(c.title) + '<span>Step ' + n + ' of ' + c.steps.length + (s[2] ? ', extra' : '') + (W.where(s[0]) ? ', ' + W.where(s[0]) : '') + '</span></p>' + (t && t.stop.d ? '<div class="pd">' + W.arrow(t.stop, 1) + '</div>' : '') + '<p class="pt" tabindex="-1">' + W.words(md(s[1])) + '</p>' + W.pinLink(s[0]) + (done ? '<p class="good">Already done <button type="button" class="btn" data-p="undo">Take the tick off</button></p>' : '') + W.flag(s[0], 1);
     o.querySelector('[data-p="prev"]').disabled = P.i === 0; o.querySelector('[data-p="next"]').disabled = P.i === a.length - 1; o.querySelector('[data-p="next"]').hidden = !!done; o.querySelector('[data-p="done"]').textContent = done ? 'Next' : 'Done'; read(); var f = document.activeElement; if (o.open && (!o.contains(f) || f.disabled || f === o)) o.querySelector('[data-p="done"]').focus();
   }
   function open() {
