@@ -56,40 +56,41 @@
   var PLACE = { sac1: 'shallows', town: 'sacrament', cruc: 'crucible', servant: 'pass', rats: 'trench', sisters: 'meadows', roots: 'marin', faith: 'pass', end: 'glades' };
   function stop(id) { var R = window.NRFTW_ROUTES; for (var c in R) for (var i = 0; i < R[c].legs.length; i++) { var l = R[c].legs[i]; for (var k = 0; k < l.stops.length; k++) if (l.stops[k].id === id) return { leg: l, stop: l.stops[k], n: k + 1, i: i, ch: c }; } return null; }
   var VIEW = [[/quarry|crane|finley|cage key/i, 'quarry'], [/windmill/i, 'windmill'], [/altar stone|temple/i, 'temple'], [/rookery|watcher|roan/i, 'rookery'], [/sewer mouth|water|reservoir|flooded/i, 'deep'], [/fire pit/i, 'camp'], [/checkpoint|saltborn|ramparts|gate$|road$/i, 'whisper']];
-  function artOf(id, c) { var s = stop(id), v = s && VIEW.filter(function (x) { return x[0].test(s.stop.label) && !(x[1] === 'whisper' && s.stop.icon !== 'whisper') && !(x[1] === 'deep' && s.leg.place !== 'trench'); })[0]; return v ? 'view-' + v[1] : 'place-' + (s ? s.leg.place : PLACE[c.id]); }
+  function artOf(id, c) { var o = WG.weave.get(id); if (o) return 'place-' + o.a; var s = stop(id), v = s && VIEW.filter(function (x) { return x[0].test(s.stop.label) && !(x[1] === 'whisper' && s.stop.icon !== 'whisper') && !(x[1] === 'deep' && s.leg.place !== 'trench'); })[0]; return v ? 'view-' + v[1] : 'place-' + (s ? s.leg.place : PLACE[c.id]); }
   /* the area a step happens in, so one step on its own still says where you are */
   var AREA = { shallows: 'in the Shallows', keep: 'in Mariner’s Keep', glades: 'in Orban Glades', sacrament: 'in Sacrament', iona: 'in Iona’s Cavern', crucible: 'in the Crucible', pass: 'in Nameless Pass', trench: 'in the Black Trench', meadows: 'in the Lowland Meadows', marin: 'in Marin Woods', village: 'in Marin Village', temple: 'at the Temple', quarry: 'in the Quarry', dungeon: 'in the Quarry Dungeon' };
   var AT = { 'sac1-lift': 'keep', 'cruc-first': 'crucible', 'cruc-roan': 'sacrament', 'cruc-tome': 'sacrament', 'serv-quarry': 'quarry', 'serv-crane': 'quarry', 'serv-dungeon': 'dungeon', 'serv-finley': 'dungeon', 'serv-home': 'sacrament', 'rats-winnick': 'sacrament', 'rats-report': 'sacrament', 'town-caro': 'sacrament', 'town-gordon2': 'keep', 'town-gordon3': 'keep', 'rats-drain': 'shallows', 'roots-will': 'sacrament', 'roots-beak': 'marin', 'roots-end': 'village', 'faith-rook': 'sacrament', 'faith-home': 'sacrament' };
-  function where(id) { var t = stop(id); if (!t || !id.indexOf('end-')) return ''; return AREA[AT[id] || (t.leg.name === 'Marin Village' ? 'village' : /^Temple/.test(t.leg.name) ? 'temple' : t.leg.place)] || ''; }
+  function where(id) { var o = WG.weave.get(id); if (o) return AREA[o.a]; var t = stop(id); if (!t || !id.indexOf('end-')) return ''; return AREA[AT[id] || (t.leg.name === 'Marin Village' ? 'village' : /^Temple/.test(t.leg.name) ? 'temple' : t.leg.place)] || ''; }
   function rest(c, id) { // how many steps until the next Whisper, a safe place to stop playing
     var on = false, n = 0; for (var i = 0; i < c.steps.length; i++) { var s = c.steps[i]; if (s[0] === id) on = true; if (!on || S.done[s[0]]) continue; if (!s[2]) n++; var t = stop(s[0]); if (t && t.stop.icon === 'whisper') return [n, t.stop.label]; } return null;
   }
 
   /* ---- the front page ---- */
   function nextBox(all) {
-    var n = nextStep(); if (!n) return hero('place-pass', 'The road is walked', 'Every step is ticked.', { tall: 0, more: '<div class="row"><a class="btn main" href="#more/endgame">What to do now</a><a class="btn" href="#more/journal">Open your journal</a></div>' });
-    var c = n[0], id = n[1][0], s = stop(id), r = rest(c, id), k = count(c);
-    return '<section class="hero now first" id="nextbox" aria-label="Do this next"><img src="art/' + artOf(id, c) + '.jpg" alt="" width="1280" height="640" fetchpriority="high"><div class="embers" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div><div class="in"><p class="lab">' + (all ? 'Next in the story' : 'Your next step') + (where(id) ? ', ' + where(id) : '') + '</p><h1>' + esc(c.title) + '</h1>' +
-      '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : '') + '<p class="big">' + WG.words(md(n[1][1])) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button><a class="btn" href="#path/' + c.id + '/' + id + '">See the route</a>' + (all ? '<button type="button" class="btn" data-play>Play mode</button>' : '') + WG.flag(id, 2) + '</div>' + (last() ? '<p class="bk"><button type="button" data-untick="' + last() + '">Go back one step</button></p>' : '') +
+    var F = WG.weave, n = F.next(), lb = F.left().length; if (!n) return hero('place-pass', 'The road is walked', lb ? 'The story is done. ' + lb + (lb > 1 ? ' finds are' : ' find is') + ' still out there.' : 'Every step is ticked.', { tall: 0, more: '<div class="row">' + (lb ? '<a class="btn main" href="#full/left">Show what I left behind</a>' : '') + '<a class="btn' + (lb ? '' : ' main') + '" href="#more/endgame">What to do now</a><a class="btn" href="#more/journal">Open your journal</a></div>' });
+    var c = n[0], id = n[1][0], s = stop(id), r = rest(c, id), k = count(c), tg = F.tag(id), dr = F.dir(id), ls = F.last();
+    return '<section class="hero now first" id="nextbox" aria-label="Do this next"><img src="art/' + artOf(id, c) + '.jpg" alt="" width="1280" height="640" fetchpriority="high"><div class="embers" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div><div class="in"><p class="lab">' + (tg ? 'On your way: ' + tg.toLowerCase() : all ? 'Next in the story' : 'Your next step') + (where(id) ? ', ' + where(id) : '') + '</p><h1>' + esc(c.title) + '</h1>' +
+      '<div class="todo">' + (s ? WG.arrow(s.stop, 1) : dr ? WG.arrow(dr, 1) : '') + '<p class="big">' + WG.words(md(n[1][1])) + '</p></div><div class="row"><button type="button" class="btn main" data-tick="' + id + '">Done, show the next one</button>' + (n[1][2] ? '<button type="button" class="btn" data-pass="' + id + '">Skip it</button>' : '') + '<a class="btn" href="#path/' + c.id + '/' + id + '">See the route</a>' + (all ? '<button type="button" class="btn" data-play>Play mode</button>' : '') + WG.miss(id, 1) + '</div>' + WG.ready(id) + (ls ? '<p class="bk"><button type="button" data-untick="' + ls + '">Go back one step</button></p>' : '') +
       (all ? '<p class="stop">' + (r ? (r[0] === 1 ? 'This step ends at a safe place to stop.' : r[0] + ' steps to the next safe place to stop: ' + esc(r[1]) + '.') : k[1] - k[0] + ' steps left in this chapter.') + '</p>' : '') + '</div></section>';
   }
   function card(c, i) {
-    var n = count(c), d = isDone(c); return '<a class="chap' + (d ? ' done' : '') + '" href="#path/' + c.id + '" id="c-' + c.id + '"><img src="art/place-' + PLACE[c.id] + '.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>' + (i + 1) + '. ' + esc(c.title) + '</b><span>' + esc(c.under) + '</span>' + meter(n[0], n[1]) + '</span><span class="ct">' + (d ? 'Done' : n[0] + '/' + n[1]) + '</span></a>';
+    var n = count(c), d = isDone(c), w = WG.weave.full() ? WG.weave.sum(c) : [0, 0]; return '<a class="chap' + (d ? ' done' : '') + '" href="#path/' + c.id + '" id="c-' + c.id + '"><img src="art/place-' + PLACE[c.id] + '.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>' + (i + 1) + '. ' + esc(c.title) + '</b><span>' + esc(c.under) + '</span>' + (w[1] ? '<span class="fd">' + w[0] + ' of ' + w[1] + ' finds</span>' : '') + meter(n[0], n[1]) + '</span><span class="ct">' + (d ? 'Done' : n[0] + '/' + n[1]) + '</span></a>';
   }
 
   /* ---- a chapter: a route map for each walk, and its steps beside it ---- */
   function step(s, st, n) {
-    var nx = nextStep(), on = nx && nx[1][0] === s[0]; return '<li id="s-' + s[0] + '"' + (on ? ' class="on" aria-current="step"' : '') + '><label><input type="checkbox" data-step="' + s[0] + '"' + (S.done[s[0]] ? ' checked' : '') + '><span class="t">' + (n ? '<b class="k">' + n + '</b>' : '') + (on ? '<span class="opt nxt">Next</span> ' : '') + WG.words(md(s[1])) + (s[2] ? ' <span class="opt">Extra</span>' : '') + '</span></label>' + (st ? WG.arrow(st) : '') + (st ? WG.pinLink(s[0]) : '') + WG.flag(s[0]) + '</li>';
+    var F = WG.weave, nx = F.next(), on = nx && nx[1][0] === s[0], tg = F.tag(s[0]), dr = F.dir(s[0]), cl = (on ? 'on' : '') + (tg ? ' fnd' : ''); return '<li id="s-' + s[0] + '"' + (cl ? ' class="' + cl.trim() + '"' : '') + (on ? ' aria-current="step"' : '') + '><label><input type="checkbox" data-step="' + s[0] + '"' + (S.done[s[0]] ? ' checked' : '') + '><span class="t">' + (n ? '<b class="k">' + n + '</b>' : '') + (on ? '<span class="opt nxt">Next</span> ' : '') + (tg ? '<b class="tagk">' + tg + '</b> ' : '') + WG.words(md(s[1])) + (tg ? F.skip()[s[0]] && !S.done[s[0]] ? ' <span class="opt">Skipped</span>' : '' : s[2] ? ' <span class="opt">Extra</span>' : '') + '</span></label>' + (st ? WG.arrow(st) : dr ? WG.arrow(dr) : '') + (st ? WG.pinLink(s[0]) : '') + (on ? WG.ready(s[0]) : WG.wait(s[0])) + WG.miss(s[0]) + '</li>' + (F.full() && !tg ? F.finds(s[0]).map(function (x) { return step(x); }).join('') : '');
   }
   function chapter(c) {
-    var i = D.path.indexOf(c), n = count(c), R = window.NRFTW_ROUTES[c.id], P = D.path[i - 1], N = D.path[i + 1], b = c.boss && by(D.bosses, c.boss), seen = {};
+    var i = D.path.indexOf(c), n = count(c), R = window.NRFTW_ROUTES[c.id], P = D.path[i - 1], N = D.path[i + 1], b = c.boss && by(D.bosses, c.boss), seen = {}, fd = WG.weave.full() ? WG.weave.sum(c) : [0, 0];
     var legs = R.legs.map(function (l, k) {
       l.stops.forEach(function (x) { seen[x.id] = 1; });
       var sk = '<div class="route" data-route="' + c.id + '/' + k + '" style="--art:url(art/place-' + l.place + '.jpg)"></div>'; return '<section class="leg"><h2>' + esc(l.name) + '</h2><div class="cols">' + (WG.placed(l) ? '<div class="lm"><div class="lmap" data-lmap="' + c.id + '/' + k + '"></div><details class="lsk"><summary>Show the order as a sketch</summary>' + sk + '</details></div>' : sk) + '<ol class="steps">' + l.stops.map(function (x, m) { return step(c.steps.filter(function (s) { return s[0] === x.id; })[0], x, m + 1); }).join('') + '</ol></div></section>';
     }).join(''), other = c.steps.filter(function (s) { return !seen[s[0]]; });
-    return hero('place-' + PLACE[c.id], c.title, c.under, { up: ['road', 'Chapter ' + (i + 1) + ' of ' + D.path.length], more: meter(n[0], n[1]) + '<p class="stop">' + n[0] + ' of ' + n[1] + ' steps done</p>' }) +
-      '<div class="page"><p class="lead">' + md(c.why || '') + '</p>' + (c.info ? dl(c.info) : '') + (c.warn || []).map(function (t) { return box('warnbox', 'Before you start', '<p>' + md(t) + '</p>'); }).join('') + legs +
+    return hero('place-' + PLACE[c.id], c.title, c.under, { up: ['road', 'Chapter ' + (i + 1) + ' of ' + D.path.length], more: meter(n[0], n[1]) + '<p class="stop">' + n[0] + ' of ' + n[1] + ' steps done' + (fd[1] ? ', ' + fd[0] + ' of ' + fd[1] + ' finds' : '') + '</p>' }) +
+      '<div class="page">' + WG.weaveSwitch(1) + '<p class="lead">' + md(c.why || '') + '</p>' + (c.info ? dl(c.info) : '') + (c.warn || []).map(function (t) { return box('warnbox', 'Before you start', '<p>' + md(t) + '</p>'); }).join('') + legs +
       (other.length ? '<ol class="steps">' + other.map(function (s) { return step(s); }).join('') + '</ol>' : '') +
+      (function (nx) { return isDone(c) && nx && nx[0] !== c ? box('tip', 'This chapter is done', '<p>' + (c.steps.some(function (s) { return s[2] && !S.done[s[0]]; }) ? 'What is left here is extra. ' : '') + 'Next is <b>' + esc(nx[0].title) + '</b>.</p><a class="btn main" href="#path">Show my next step</a>') : ''; })(WG.weave.next()) + WG.weaveLeft() + WG.whenRow(c.id) +
       '<div class="pair">' + (R.lost && R.lost.length ? box('lost', 'Where people get stuck', list(R.lost)) : '') + (c.tips ? box('tip', 'Tips', list(c.tips)) : '') + '</div>' +
       (b ? '<a class="banner" href="#bosses/' + b.id + '"><img src="art/boss-' + b.id + '.jpg" alt="" loading="lazy" width="1200" height="675"><span class="tx"><span>Boss in this chapter</span><b>' + esc(b.name) + '</b><span>See the fight plan</span></span></a>' : '') + sure(c.sure) +
       '<nav class="pn" aria-label="Chapters">' + (P ? '<a href="#path/' + P.id + '"><span>Before</span>' + esc(P.title) + '</a>' : '<span></span>') + (N ? '<a href="#path/' + N.id + '"><span>Next</span>' + esc(N.title) + '</a>' : '') + '</nav></div>';
@@ -106,7 +107,7 @@
       return !WG.ME.me() && !begun && !Object.keys(S.done).length ? WG.welcome() : nextBox() + '<div class="page">' + WG.peek() + '<div class="small2 help2">' + WG.go2('tonight', 'Effects', 'Tonight', 'Three things to do') + WG.go2('stuck', 'Health', 'I’m stuck', 'Get one fix') + '</div></div>';
     },
     road: function () {
-      return '<div class="page subt">' + sub3('road') + '</div>' + nextBox(1) + '<div class="page"><h2>The whole road</h2><p class="lead">Nine chapters, in the order that works best.</p><div class="chaps">' + D.path.map(card).join('') + '</div><a class="banner" href="#full"><img src="art/view-rookery.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>The 100% walkthrough</b><span>Every chest, secret and list we found</span></span></a><p class="covers">' + esc(D.meta.covers) + ' <a href="#more/about">What’s checked and what isn’t</a></p></div>';
+      return '<div class="page subt">' + sub3('road') + WG.weaveSwitch() + '</div>' + nextBox(1) + '<div class="page"><h2>The whole road</h2><p class="lead">Nine chapters, in the order that works best.</p><div class="chaps">' + D.path.map(card).join('') + '</div>' + WG.weaveLeft() + '<a class="banner" href="#full"><img src="art/view-rookery.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>How far to 100%</b><span>Counts, lists and what is left</span></span></a><p class="covers">' + esc(D.meta.covers) + ' <a href="#more/about">What’s checked and what isn’t</a></p></div>';
     },
     quests: function () {
       var f = { all: 'All', main: 'Main story', side: 'Side quests', left: 'Not finished' };
@@ -172,7 +173,7 @@
   function route() {
     var was = pend; pend = null;
     var h; try { h = decodeURIComponent(location.hash.slice(1)).split('/'); } catch (e) { h = ['']; } var top0 = route.on && under(); tab = PAGES[h[0]] ? h[0] : 'path'; sub = h[1] || '';
-    WG.from = tab === 'me' ? top0 === 'gear' && WG.from === 'more' && /^(town|craft|crucible|now)$/.test(sub) || top0 === 'more' ? 'more' : '' : ''; $('q').value = ''; if (sub && tab === 'quests') qf = 'all'; draw();
+    WG.from = tab === 'me' ? top0 === 'gear' && WG.from === 'more' && /^(town|craft|crucible|now|when)$/.test(sub) || top0 === 'more' ? 'more' : '' : ''; $('q').value = ''; if (sub && tab === 'quests') qf = 'all'; draw();
     if (was && was.q) { $('q').value = was.q; find(); }
     if (was) { reopen(was.open); if (tab === 'places') WG.mapBack(was.map); window.scrollTo({ top: was.y || 0, behavior: 'instant' }); if (route.on) view.focus({ preventScroll: true }); route.on = 1; name(); return; }
     var t = sub && PRE[tab] && $(PRE[tab] + sub);
@@ -192,7 +193,7 @@
   }
   var begun = 0;   /* ticked something since the page opened: then the welcome does not come back */
   function set(id, on) {
-    begun = 1;
+    begun = 1; if (WG.onset) WG.onset(id, on);
     var c = on && D.path.filter(function (c) { return c.steps.some(function (s) { return s[0] === id; }); })[0], was = c && isDone(c);
     if (on) S.done[id] = 1; else delete S.done[id]; save(); if (c && !was && isDone(c)) WG.sealed(c.title, 'Chapter finished', 'place-' + PLACE[c.id]); else if (on && id.indexOf('boss-') === 0) { var b = by(D.bosses, id.slice(5)); if (b) WG.sealed(b.name, 'Beaten', 'boss-' + b.id); }
   }
@@ -206,7 +207,7 @@
     if (e.target.id === 'reset') {
       var old = S.done, oldF = S.found; if (!Object.keys(old).length && !Object.keys(oldF).length) { toast('There are no ticks to clear.'); return; }
       if (!e.target.dataset.sure) { e.target.dataset.sure = '1'; e.target.textContent = 'Tap again to clear everything'; return; }
-      S.done = {}; S.found = {}; save(); redraw(); toast('Ticks cleared.', function () { S.done = old; S.found = oldF; save(); redraw(); });
+      var oldK = S.extra.skip; S.done = {}; S.found = {}; delete S.extra.skip; save(); redraw(); toast('Ticks cleared.', function () { S.done = old; S.found = oldF; if (oldK) S.extra.skip = oldK; save(); redraw(); });
     }
   });
   document.addEventListener('change', function (e) {
