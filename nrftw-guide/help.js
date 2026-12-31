@@ -10,9 +10,9 @@
   var MISS = {
     'town-market': ['The market square is the open space in the middle of the city, not the gate where you came in.'],
     'cruc-elsa': ['She stands up the stairs, not in the market itself.', 'One wiki says she comes only after Servant of God. If you can’t find her, do that chapter first and come back.'],
-    'cruc-roan': ['Roan has nothing new? The game’s own quest list has a second run between Elsa and Roan. Step into the pool once more, then ask him again.', 'Look at the top of the Rookery, near the Watcher.'],
-    'cruc-tome': ['You must have asked him about Elsa’s inscription first, and then left Sacrament. Walk out through a gate and come back.', 'He waits in the town square, not in the Rookery.', 'If Elsa has nothing to say about the book, go on with the story and see her after your next trip. The game’s quest list has you leave town once in between.', 'One player who did this after Faith and Flame never got the book. We found no fix, and the story doesn’t need it.'],
-    'serv-lucian': ['He is by the cook fire just south of the marketplace, not in the church.'],
+    'cruc-roan': ['Roan has nothing new? The class test version has a second run between Elsa and Roan. Step into the pool once more, then ask him again.', 'Look at the top of the Rookery, near the Watcher.'],
+    'cruc-tome': ['You must have asked him about Elsa’s inscription first.', 'Look for him in the town square, near Danos, and then at the Rookery. Guides for the live game name both.', 'Leave Sacrament through a gate, come back and look again.', 'One player who did this after Faith and Flame never got the book. We found no fix, and the story doesn’t need it.'],
+    'serv-lucian': ['He is by the cook fire just south of the marketplace. The big closed church doors are not part of this quest.', 'Is Servant of God already in your quest list? Pick it and press Show on map. If it points to Nameless Pass, tick this step.'],
     'serv-finley': ['Look for the cage with the key before you look for the cell. The cages hang on the upper level, past the catwalk.', 'You can skip Finley. The story doesn’t need him.'],
     'serv-altar': ['Look for Madrigal Seline in the Twins’ chamber, then where you first met her at the Mountain Gate. That is where a stuck player found her.'],
     'rats-winnick': ['Start at Danos, take the stairs up and look to the left.'],

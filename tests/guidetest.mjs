@@ -17,7 +17,7 @@ ok([...D.path, ...D.quests, ...D.places, ...D.bosses, ...D.gear.parts, ...D.more
 const tables = []; JSON.stringify(D, (k, v) => { if (v && v.head && v.rows) tables.push(v); return v; }); ok(tables.length > 6 && tables.every(t => t.rows.every(r => r.length === t.head.length)), 'every table row is full');
 ok(!/TODO|undefined|\?\?\?|lorem/i.test(raw), 'nothing half-written'); ok(!/—/.test(raw), 'plain punctuation'); ok((raw.match(/\*\*/g) || []).length % 2 === 0, 'bold marks are paired');
 // ticks already saved must keep their names: this list only ever grows
-const kept = JSON.parse(fs.readFileSync(new URL('./guide-steps.json', import.meta.url), 'utf8')); ok(kept.every(s => steps.includes(s)), 'no saved tick lost its step ' + kept.filter(s => !steps.includes(s)));
+const kept = JSON.parse(fs.readFileSync(new URL('./guide-steps.json', import.meta.url), 'utf8')), gone = ['serv-church']; /* taken out on purpose: never in the live game. The id must not come back for something else */ ok(kept.every(s => steps.includes(s) !== gone.includes(s)), 'no saved tick lost its step ' + kept.filter(s => !steps.includes(s)));
 ok(steps.indexOf('town-gordon1') > steps.indexOf('serv-home') && steps.indexOf('town-gordon1') > steps.indexOf('rats-exit') && steps.indexOf('town-caro') > steps.indexOf('rats-exit'), 'Gordon comes after both big quests');
 ok(Object.keys(A.steps).every(s => steps.includes(s)), 'every map pin belongs to a step');
 ok(steps.every(s => kept.includes(s)), 'new steps are in guide-steps.json ' + steps.filter(s => !kept.includes(s)));
@@ -47,6 +47,6 @@ ok(steps.every(s => kept.includes(s)), 'new steps are in guide-steps.json ' + st
   ok(!dup(put).length && finds.every(i => put.includes(i)) && put.every(i => finds.includes(i)), 'every find stands on the road once ' + dup(put) + finds.filter(i => !put.includes(i)) + put.filter(i => !finds.includes(i)));
   ok(Object.keys(V.at).concat(...Object.values(V.same)).every(s => steps.includes(s)), 'every find stands beside a real step');
   ok(finds.length && Object.values(h.NRFTW_FULL.areas).flat().every(x => !/\b(that|this) (ladder|tower|table|hut|first|room|door)\b|^(Then|Next)\b/i.test(x[2])), 'every find can be read on its own');
-  ok(steps.indexOf('cruc-tome') > steps.indexOf('serv-home') && D.path.every(c => c.steps.every(s => s[2] || !/^\W*(later|when you are (ready|strong)|come back (later|when))/i.test(s[1]))), 'no step tells you to do something later');
+  ok(steps.indexOf('cruc-tome') > steps.indexOf('town-caro') && D.path.every(c => c.steps.every(s => s[2] || !/^\W*(later|when you are (ready|strong)|come back (later|when))/i.test(s[1]))), 'no step tells you to do something later');
   const W2 = rd('when'), own = [...new Set(W2.match(/'(?:w|y)-[a-z0-9-]+'/g).map(x => x.slice(1, -1)))].filter(x => x.startsWith('w-')), keep = JSON.parse(fs.readFileSync(new URL('./guide-when.json', import.meta.url), 'utf8')); ok(own.length > 10 && keep.every(i => own.includes(i)) && own.every(i => keep.includes(i)), 'no saved upgrade lost its id ' + own.filter(i => !keep.includes(i))); }
 process.exit(bad ? 1 : 0);

@@ -83,7 +83,6 @@ window.NRFTW_ROUTES = {
   servant: {
     legs: [
       { name: 'Out of Sacrament', place: 'sacrament', stops: [
-        { id: 'serv-church', d: null, far: 2, icon: 'talk', label: 'Church bell', say: 'If it is boarded up, see Orison Haley, then clear it and ring the bell.', sure: 1 },
         { id: 'serv-lucian', d: null, far: 1, icon: 'talk', label: 'Speaker Lucian', say: 'He is at the cook fire just south of the marketplace.', sure: 2 },
         { id: 'serv-pass', d: 'NE', far: 3, icon: 'whisper', label: 'Nameless Pass', say: 'From the Rookery bridge turn right, go up the slope and over the next bridge.', via: ['Rookery bridge', 'East gate'], sure: 3 }
       ] },
@@ -100,8 +99,7 @@ window.NRFTW_ROUTES = {
         { id: 'serv-chamber', d: 'W', far: 3, icon: 'cook', label: 'Cerim Chamber', say: 'Use the path that has just opened. Kick each pillar over and drop into the pool.', via: ['Stone pillars', 'Pool'], sure: 3 },
         { id: 'serv-twins', d: null, far: 1, icon: 'boss', label: 'Riven Twins', say: 'Eat first, then follow the main path from the fire pit to the entrance.', via: ['Fire pit'], sure: 2 },
         { id: 'serv-altar', d: null, far: 1, icon: 'talk', label: 'Altar stone', say: 'The way is clear once they fall. Walk on to the stone.', sure: 2 },
-        { id: 'serv-home', d: null, far: 3, icon: 'home', label: 'Back to market', say: 'Use the checkpoint to travel to Sacrament.', sure: 2 },
-        { id: 'cruc-tome', d: null, far: 2, icon: 'item', label: 'Roan’s tome', say: 'Meet Roan in the town square, then carry the book to Elsa in the Crucible.', via: ['Town square'], sure: 2 }
+        { id: 'serv-home', d: null, far: 3, icon: 'home', label: 'Back to market', say: 'Use the checkpoint to travel to Sacrament.', sure: 2 }
       ] }
     ],
     lost: [
@@ -140,6 +138,7 @@ window.NRFTW_ROUTES = {
       ] },
       { name: 'Gordon on the bridge', place: 'shallows', stops: [
         { id: 'town-caro', d: null, far: 2, icon: 'talk', label: 'Caroline', say: 'After both big quests, hear the speech in the square, then find her by Gordon’s empty kitchen.', sure: 2 },
+        { id: 'cruc-tome', d: null, far: 2, icon: 'item', label: 'Roan’s tome', say: 'Meet Roan in the town square, then carry the book to Elsa in the Crucible.', via: ['Town square'], sure: 1 },
         { id: 'town-gordon1', d: 'up', far: 3, icon: 'climb', label: 'Gordon and his key', say: 'Travel to the Saltborn Tower Whisper, climb to the top and jump the gap in the bridge.', via: ['Saltborn Tower', 'Broken bridge'], sure: 3 },
         { id: 'town-gordon2', d: null, far: 3, icon: 'gate', label: 'Keep’s west door', say: 'High in the north-west of the keep. Climb the spiral stairs in the west tower.', via: ['Left stairs', 'Spiral stairs'], sure: 2 },
         { id: 'town-gordon3', d: null, far: 2, icon: 'climb', label: 'Kick the ladder', say: 'Open the iron gate with the wheel, then follow the path south until you stand above him.', via: ['Iron gate'], sure: 2 }
