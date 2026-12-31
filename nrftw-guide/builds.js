@@ -24,13 +24,13 @@
     builds: [
       {
         id: 'strength', name: 'Strength', line: 'Slow, huge swings that knock enemies off balance in a hit or two.',
-        ease: 3, range: 'close', weight: 'Medium',
+        ease: 3, range: 'close', weight: 'Normal',
         stats: { health: 4, stamina: 4, strength: 5, dexterity: 0, intelligence: 0, faith: 0, focus: 1, load: 2 },
         stages: [
           { name: 'Start to Sacrament', weapon: 'Claymore', where: 'Big iron chest by the ruined tower on the first shore, west of the first bridge', armour: 'Leather or whatever you find, but stay out of the Heavy class', stats: 'Strength until you can hold the Claymore, then health and stamina', next: 'When Warrick is down and the gates of Sacrament are open' },
-          { name: 'Sacrament to the sewers', weapon: 'Claymore, upgraded by Fillmore', where: 'Fillmore’s smithy in Sacrament', armour: 'Medium class, with the sturdiest chest piece that still lets you roll', stats: 'Strength 16 or more, health and stamina near 15 by level 10', next: 'When you have 22 strength, or a better great sword drops' },
-          { name: 'Last chapters', weapon: 'Corpse Smeared Blade if it drops, or your best great sword', where: 'Warrick, small chance. Also reported from the Crucible', armour: 'Medium class with higher armour pieces', stats: 'Health and stamina near 20, then back to strength', next: 'When you can finish a Crucible run' },
-          { name: 'Endgame', weapon: 'Corpse Smeared Blade', where: 'Warrick, or the Crucible', armour: 'Medium class, white pieces built up with Eleanor', stats: 'Strength towards 42, where one 2026 guide says the gains slow down', next: 'Raise its numbers with a Radiant Ember' }
+          { name: 'Sacrament to the sewers', weapon: 'Claymore, upgraded by Fillmore', where: 'Fillmore’s smithy in Sacrament', armour: 'Normal class, with the sturdiest chest piece that still lets you roll', stats: 'Strength 16 or more, health and stamina near 15 by level 10', next: 'When you have 22 strength, or a better great sword drops' },
+          { name: 'Last chapters', weapon: 'Corpse Smeared Blade if it drops, or your best great sword', where: 'Warrick, small chance. Also reported from the Crucible', armour: 'Normal class with higher armour pieces', stats: 'Health and stamina near 20, then back to strength', next: 'When you can finish a Crucible run' },
+          { name: 'Endgame', weapon: 'Corpse Smeared Blade', where: 'Warrick, or the Crucible', armour: 'Normal class, white pieces built up with Eleanor', stats: 'Strength towards 42, where one 2026 guide says the gains slow down', next: 'Raise its numbers with a Radiant Ember' }
         ],
         gems: [
           ['Weapon', 'Spike', 'More physical damage. Gold weapons have one slot, so choose well'],
@@ -54,8 +54,8 @@
         ease: 2, range: 'close', weight: 'Heavy',
         stats: { health: 4, stamina: 4, strength: 1, dexterity: 0, intelligence: 0, faith: 5, focus: 2, load: 4 },
         stages: [
-          { name: 'Start to Sacrament', weapon: 'Any mace you can hold, ideally the Cleric’s Mace, with a shield', where: null, armour: 'Medium class for now. You can’t carry heavy pieces well yet', stats: 'Meet the mace’s needs, then health and stamina', next: 'When you own a mace and a medium shield' },
-          { name: 'Sacrament to the sewers', weapon: 'Cleric’s Mace and a medium shield', where: null, armour: 'Best armour you can carry in the Medium class', stats: 'Faith, then equip load near 12 to 18', next: 'When you have 26 faith and can carry a great club' },
+          { name: 'Start to Sacrament', weapon: 'Any mace you can hold, ideally the Cleric’s Mace, with a shield', where: null, armour: 'Normal class for now. You can’t carry heavy pieces well yet', stats: 'Meet the mace’s needs, then health and stamina', next: 'When you own a mace and a medium shield' },
+          { name: 'Sacrament to the sewers', weapon: 'Cleric’s Mace and a medium shield', where: null, armour: 'Best armour you can carry in the Normal class', stats: 'Faith, then equip load near 12 to 18', next: 'When you have 26 faith and can carry a great club' },
           { name: 'Last chapters', weapon: 'Fetid Club if it drops, or keep the mace and shield', where: 'The Riven Twins, or Bloodbound Torment in an outbreak', armour: 'Heavy class once you own the Fetid Club, since weight adds damage', stats: 'By level 20: faith 30, health 20, stamina 20, load 18', next: 'When Heavy feels safe against normal enemies' },
           { name: 'Endgame', weapon: 'Fetid Club, with Heart’s Desire and a mace as the shield set', where: 'Farm the Riven Twins. No source says where Heart’s Desire drops', armour: 'The heaviest plate you can carry while still able to roll', stats: 'Equip load, then faith and health', next: 'Heart’s Desire needs 42 faith, so aim there next' }
         ],
@@ -160,13 +160,13 @@
       },
       {
         id: 'battlemage', name: 'Battle mage', line: 'Hit with a hammer, then set the floor on fire.',
-        ease: 2, range: 'close', weight: 'Medium',
+        ease: 2, range: 'close', weight: 'Normal',
         stats: { health: 4, stamina: 3, strength: 4, dexterity: 0, intelligence: 4, faith: 0, focus: 3, load: 2 },
         stages: [
-          { name: 'Start to Sacrament', weapon: 'Claymore', where: 'Big iron chest by the ruined tower on the first shore, west of the first bridge', armour: 'Medium class', stats: 'Strength for the Claymore, then health and stamina', next: 'When a weapon that wants strength and intelligence turns up' },
-          { name: 'Sacrament to the sewers', weapon: 'Climber’s Pick with an ice or fire throw rune', where: 'Orban Glades and Nameless Pass', armour: 'Medium class', stats: 'Strength 16 and intelligence 16', next: 'As soon as both are 16, you are ready for Cinder & Stone' },
-          { name: 'Last chapters', weapon: 'Cinder & Stone if you have it, or keep the Climber’s Pick', where: 'The Crucible', armour: 'Medium class with focus or stamina effects', stats: 'Health near 20, then intelligence', next: 'When Fire Whirlwind clears a room for you' },
-          { name: 'Endgame', weapon: 'Cinder & Stone, or Icebreaker at 42 intelligence', where: 'The Crucible for Cinder & Stone. No source found for Icebreaker', armour: 'Medium class. An older guide wears Heavy to parry up close', stats: 'Pick one: intelligence for Icebreaker, or both evenly for the hammer', next: 'Try oils, so enemies carry two or three ailments at once' }
+          { name: 'Start to Sacrament', weapon: 'Claymore', where: 'Big iron chest by the ruined tower on the first shore, west of the first bridge', armour: 'Normal class', stats: 'Strength for the Claymore, then health and stamina', next: 'When a weapon that wants strength and intelligence turns up' },
+          { name: 'Sacrament to the sewers', weapon: 'Climber’s Pick with an ice or fire throw rune', where: 'Orban Glades and Nameless Pass', armour: 'Normal class', stats: 'Strength 16 and intelligence 16', next: 'As soon as both are 16, you are ready for Cinder & Stone' },
+          { name: 'Last chapters', weapon: 'Cinder & Stone if you have it, or keep the Climber’s Pick', where: 'The Crucible', armour: 'Normal class with focus or stamina effects', stats: 'Health near 20, then intelligence', next: 'When Fire Whirlwind clears a room for you' },
+          { name: 'Endgame', weapon: 'Cinder & Stone, or Icebreaker at 42 intelligence', where: 'The Crucible for Cinder & Stone. No source found for Icebreaker', armour: 'Normal class. An older guide wears Heavy to parry up close', stats: 'Pick one: intelligence for Icebreaker, or both evenly for the hammer', next: 'Try oils, so enemies carry two or three ailments at once' }
         ],
         gems: [
           ['Weapon', 'Ruby', 'More fire. Use Sapphire on an ice weapon'],
@@ -189,14 +189,14 @@
     ],
 
     loadouts: {
-      warrick: { bring: ['A full stack of Mushroom Soup', 'Repaired gear', 'Any weapon you know well', 'Bombs, if you have some'], wear: 'Light or Medium class. You need a quick roll here. No resistance is documented.', avoid: 'Don’t stand in the shallow pools at the edge. One guide says they slow you.', range: 'Mid range on dry stone. Step in when his combo ends.', sure: 1, src: [boss('warrick-the-torn')] },
+      warrick: { bring: ['A full stack of Mushroom Soup', 'Repaired gear', 'Any weapon you know well', 'Bombs, if you have some'], wear: 'Light or Normal class. You need a quick roll here. No resistance is documented.', avoid: 'Don’t stand in the shallow pools at the edge. One guide says they slow you.', range: 'Mid range on dry stone. Step in when his combo ends.', sure: 1, src: [boss('warrick-the-torn')] },
       twins: { bring: ['Fire on your weapon: an oil, a Ruby or Heat Enchantment', 'Your best healing food', 'The Plague Resistance rune, if you have focus to spare'], wear: 'Medium or Light class. Plague resistance should help with the blisters.', avoid: 'Don’t use a plague weapon. They resist it.', range: 'Close, at their side. If you stay far away they throw an orb.', sure: 2, src: [boss('the-riven-twins'), S.runes] },
-      darak: { bring: ['Fire on your weapon', 'All your healing food for the second fight', 'Bombs to help stagger him'], wear: 'Medium class with solid armour. His hits are physical.', avoid: 'Don’t back away in a straight line in the second fight. The tentacles reach far.', range: 'Close and behind him. Late in the fight, mid range is the danger zone.', sure: 1, src: [boss('torn-falstead-darak'), S.runes] },
+      darak: { bring: ['Fire on your weapon', 'All your healing food for the second fight', 'Bombs to help stagger him'], wear: 'Normal class with solid armour. His hits are physical.', avoid: 'Don’t back away in a straight line in the second fight. The tentacles reach far.', range: 'Close and behind him. Late in the fight, mid range is the danger zone.', sure: 1, src: [boss('torn-falstead-darak'), S.runes] },
       huntress: { bring: ['Ice or fire on your weapon', 'Food that also helps stamina', 'Fire bombs for her pauses'], wear: 'One guide wants sturdy plate, not cloth. Keep to Medium so you can still roll.', avoid: 'Don’t start a long combo. Her quick bite punishes it.', range: 'Near her side. Run round the edge during the triple bite.', sure: 1, src: [boss('lost-huntress')] },
-      caretaker: { bring: ['Fire or ice on your weapon', 'Fish Salad or other food that keeps you moving', 'The Blink rune, if you have the focus'], wear: 'Light or Medium class. Heavy is slow to leave the overlapping circles.', avoid: 'Don’t hit both at once, and stay off the torn ground. It slows you.', range: 'Close to the Caretaker’s hip. Keep a wall behind you for the Tusk’s charge.', sure: 1, src: [boss('caretaker-tusk')] },
-      brood: { bring: ['A weapon with wide swings, or a bow', 'Lightning or ice on it', 'Food that gives focus', 'Fire bombs for the flock'], wear: 'Medium class. You run a lot in stage three. No resistance is documented.', avoid: 'Don’t rely on a shield. One guide says the stomp goes through a block.', range: 'Close to the Wretch’s hind legs. Keep running from the Wraith.', sure: 1, src: [boss('winged-brood')] },
+      caretaker: { bring: ['Fire or ice on your weapon', 'Fish Salad or other food that keeps you moving', 'The Blink rune, if you have the focus'], wear: 'Light or Normal class. Heavy is slow to leave the overlapping circles.', avoid: 'Don’t hit both at once, and stay off the torn ground. It slows you.', range: 'Close to the Caretaker’s hip. Keep a wall behind you for the Tusk’s charge.', sure: 1, src: [boss('caretaker-tusk')] },
+      brood: { bring: ['A weapon with wide swings, or a bow', 'Lightning or ice on it', 'Food that gives focus', 'Fire bombs for the flock'], wear: 'Normal class. You run a lot in stage three. No resistance is documented.', avoid: 'Don’t rely on a shield. One guide says the stomp goes through a block.', range: 'Close to the Wretch’s hind legs. Keep running from the Wraith.', sure: 1, src: [boss('winged-brood')] },
       echo: { bring: ['Healing on hit, or your best healing gear', 'Top food, plus a meal that lasts, eaten before the fight', 'The Plague Resistance rune for his orbs'], wear: 'The best armour you can carry in Medium. One guide warns against low armour.', avoid: 'Don’t stand by the horse’s legs or roll straight back from the charge.', range: 'Stay near enough to roll in after the fourth orb.', sure: 1, src: [boss('cyvion-echo-knight'), S.patch, S.runes] },
-      egg: { bring: ['Fire on your weapon, or lightning', 'Good healing food and a long-lasting meal', 'One strong rune for after his fourth swing'], wear: 'Light or Medium class. Heavy can get caught halfway through a roll.', avoid: 'Don’t block, and don’t attack between his swings.', range: 'Close for the swings. Run far away when he jumps.', sure: 1, src: [boss('unbreakable-egg')] }
+      egg: { bring: ['Fire on your weapon, or lightning', 'Good healing food and a long-lasting meal', 'One strong rune for after his fourth swing'], wear: 'Light or Normal class. Heavy can get caught halfway through a roll.', avoid: 'Don’t block, and don’t attack between his swings.', range: 'Close for the swings. Run far away when he jumps.', sure: 1, src: [boss('unbreakable-egg')] }
     },
 
     weapons: [

@@ -1,5 +1,4 @@
-/* Wicked Guide, small drawings: gems, rune signs, materials, effect groups and shop signs. All our own, all drawn by code.
-   They are signs to help the eye, not copies of the icons in the game. */
+/* Wicked Guide, small pictures: gems, runes and materials come from the game (doll.js). The drawings here are for effect groups and shop signs, and stand in where the game's picture is missing. */
 (function () {
   'use strict';
   var W = window.WG, M = window.NRFTW_ME;
@@ -24,12 +23,13 @@
     spike: ['M24 2l7 28 5 6-12 10-12-10 5-6z', 'M24 2l-7 28-5 6 12 4z', 'M24 2l7 28 5 6-12 10z', 'M24 2v38M17 30l7 4 7-4'] };
   var CUTS = { Ruby: 'step', Sapphire: 'round', Quartz: 'shard', Amethyst: 'hex', Spike: 'spike', 'Blood Stone': 'pear', 'Small Skull': 'skull', 'Shield Emblem': 'shield', Meteorite: 'rock', Granite: 'rock', 'Granite Gem': 'rock', Emerald: 'step', Jade: 'orb', 'Tiny Fang': 'fang', 'Moon Stone': 'orb', Topaz: 'pear', Dianite: 'hex', Jewel: 'round', Marble: 'orb', 'Black Pearl': 'orb', 'Tiny Feather': 'feather', Feather: 'feather', Diamond: 'brill' };
   window.NRFTW_FACTS.gems.forEach(function (g) { GEMC[g[0]] = GEMC[g[1]]; CUTS[g[0]] = CUTS[g[1]]; });   /* the bigger gem looks like the small one */
-  function gem(n) { var c = CUT[CUTS[n] || 'round']; return svg('gm', p(c[0], 'b') + p(c[1], 'l') + p(c[2], 'd') + p(c[3], 'ln') + (c[4] ? p(c[4], 'hole') : ''), '--g:' + (GEMC[n] || '#8accb4')); }
+  function gem(n) { var t = W.doll.item(n); if (t) return t; var c = CUT[CUTS[n] || 'round']; return svg('gm', p(c[0], 'b') + p(c[1], 'l') + p(c[2], 'd') + p(c[3], 'ln') + (c[4] ? p(c[4], 'hole') : ''), '--g:' + (GEMC[n] || '#8accb4')); }
 
   /* ---- runes: a stone with a sign of its own, made from the name ---- */
   var PT = [[16, 13], [24, 11], [32, 13], [16, 24], [24, 24], [32, 24], [16, 35], [24, 37], [32, 35]], TINT = { s: '#f0a27a', d: '#a5d08f', i: '#9cbbe4', f: '#ecc566' };
   function hash(n) { var h = 2166136261; for (var i = 0; i < n.length; i++) h = Math.imul(h ^ n.charCodeAt(i), 16777619) >>> 0; return h; }
   function rune(n) {
+    var t = W.doll.item(n); if (t) return t;
     var h = hash(n), r = M.runes.filter(function (x) { return x[0] === n; })[0], c = r && r[4] && TINT[r[4].charAt(0)] || '#d6c3f2', at = h % 9, d = 'M24 11V37', seen = {}, k = 0; if (h & 512) d = 'M16 13V35M32 13V35';
     for (var i = 0; k < 4 && i < 14; i++) { h = Math.imul(h ^ (h >>> 13), 1540483477) >>> 0; var to = h % 9, id = Math.min(at, to) + '' + Math.max(at, to); if (to === at || seen[id]) continue; seen[id] = 1; d += 'M' + PT[at].join(' ') + 'L' + PT[to].join(' '); at = to; k++; }
     return svg('rn-i', p('M14 3h20l9 9 2 13-5 14-11 6H18L7 39 3 25l3-13z', 'b') + p('M14 3L6 12 3 25l4 14 5-13 1-12z', 'l') + p(d, 'sg'), '--g:' + c);
@@ -62,7 +62,7 @@
   function CUTTER(k) { var c = CUT[k]; return p(c[0], 'b') + p(c[1], 'l') + p(c[2], 'd') + p(c[3], 'ln') + (c[4] ? p(c[4], 'hole') : ''); }
   function row(n) { return M.mats.filter(function (m) { return m[0] === n; })[0]; }
   function mat(n) {
-    if (GEMC[n] && n !== 'Granite') return gem(n); var r = row(n), k = /coins?$/.test(n) ? 'coin' : r ? r[1] : 'component', f = n.split(' ')[0]; if (n === 'Mushroom') k = 'cap'; if (k === 'monster part') k = /Skull/.test(n) ? 'skull' : /Bone|Paw|Hand/.test(n) ? 'bone' : /Blood|Heart|Kidney/.test(n) ? 'blood' : /Antler|Wing|Tail/.test(n) ? 'horn' : k;
+    var t = W.doll.item(n); if (t) return t; if (GEMC[n] && n !== 'Granite') return gem(n); var r = row(n), k = /coins?$/.test(n) ? 'coin' : r ? r[1] : 'component', f = n.split(' ')[0]; if (n === 'Mushroom') k = 'cap'; if (k === 'monster part') k = /Skull/.test(n) ? 'skull' : /Bone|Paw|Hand/.test(n) ? 'bone' : /Blood|Heart|Kidney/.test(n) ? 'blood' : /Antler|Wing|Tail/.test(n) ? 'horn' : k;
     return svg('mt-i', KIND[k] || KIND.component, '--g:' + (k === 'coin' ? '#d9824f' : k === 'blood' ? '#b8323f' : /^(skull|bone|horn|monster part)$/.test(k) ? '#e0d6bb' : k === 'fish' ? '#8fb3c9' : k === 'meat' ? '#c9574e' : TONE[f] || '#bfc6ba'));
   }
 

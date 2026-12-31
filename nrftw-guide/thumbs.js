@@ -1,5 +1,5 @@
-/* Wicked Guide: a small painting for every section, so you can find things by eye. The words always say the same thing, so the pictures are silent for a screen reader.
-   BY: the id of a fold, or the address a card opens. SAY: headings and folds, by their words; the first line that fits wins. Pictures: art/th/, made by tools/guide-art/things.mjs and things.py. */
+/* Wicked Guide: a small picture for every section, so you can find things by eye. The words always say the same thing, so the pictures are silent for a screen reader.
+   BY: the id of a fold, or the address a card opens. SAY: headings and folds, by their words; the first line that fits wins. Pictures: art/th/, made by tools/guide-art/real.py. */
 (function () {
   'use strict';
   var W = window.WG, V = W.view;
@@ -45,7 +45,15 @@
   function find(id) { id = (id || '').replace(/^#/, ''); var m = /^(?:quests\/|q-)(q-\w+)/.exec(id), b = /^bosses\/(\w+)/.exec(id); return m ? BY[m[1]] : b ? 'boss-' + b[1] : BY[id] || ''; }
   function put(n, name, c) { if (!name || n.querySelector(':scope>.th')) return; var i = document.createElement('img'); i.className = 'th' + (c ? ' ' + c : ''); i.alt = ''; i.width = i.height = 176; i.loading = 'lazy'; i.decoding = 'async'; i.src = 'art/th/' + name + '.webp'; n.insertBefore(i, n.firstChild); return i; }
   var SKIP = '#stage,dialog,.hero,.crown,.bhero,.piece,.note';
+  /* a line that names a thing from the game gets its picture */
+  function things() {
+    V.querySelectorAll('.kv li>b:first-child:not([data-th]),.steps .t>b:first-child:not([data-th])').forEach(function (b) {
+      b.setAttribute('data-th', ''); var n = b.textContent.trim(), li = b.closest('li'), h; if (li.querySelector('.pc-i') || li.closest('.piece')) return; h = W.doll.item(n); if (!h) return;
+      if (b.parentNode === li) { li.classList.add('wpic'); li.insertAdjacentHTML('afterbegin', h); } else { b.parentNode.insertAdjacentHTML('beforebegin', h); }
+    });
+  }
   W.thumbs = function () {
+    things();
     V.querySelectorAll('summary:not([data-th])').forEach(function (s) { s.setAttribute('data-th', ''); var d = s.parentNode, h = d.classList.contains('fo'); put(s, find(d.id) || (h || /^([fgm]|gs)-/.test(d.id) ? say(s.textContent) : '')); });
     V.querySelectorAll('.go2:not([data-th]),.lk:not([data-th])').forEach(function (a) { a.setAttribute('data-th', ''); var l = a.querySelector('.ln-i'); if (put(a, find(a.getAttribute('href')) || say(a.textContent)) && l) l.remove(); });
     V.querySelectorAll('.bd:not([data-th])').forEach(function (a) { a.setAttribute('data-th', ''); var c = a.querySelector('.crest'); if (c && put(a, BUILD[a.getAttribute('href').slice(6)])) c.remove(); });
