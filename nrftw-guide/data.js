@@ -33,7 +33,7 @@ path: [
   why: 'Time spent here makes everything after it easier. It opens fast travel, better food, potions and your first town upgrades.',
   steps: [
   ['town-market', 'Walk to the market square in the middle of Sacrament and wake the **Marketplace** Whisper. You can now fast travel between Whispers.'],
-  ['town-danos', 'Just north of the Marketplace Whisper, talk to **Danos**, the builder. Hand in wood and ore for projects whenever you have them. Start with the Lodgings Staircase.'],
+  ['town-danos', 'Just north of the Marketplace Whisper, talk to **Danos**, the builder. Ask what he needs for the **Lodgings Staircase**, and hand it in if you have it. If not, tick this anyway. The guide reminds you before you leave town.'],
   ['town-mercy1', 'Go back to the Rookery, the tall tower, and cross the bridge next to it. Talk to **Eleanor** there. This starts **A Small Mercy**.'],
   ['town-mercy2', 'From Eleanor, take the stairs on the left, then the ladder by the bridge, down to the house with the red door in Beggar’s Alley. Talk to the girl, **Maeve**.'],
   ['town-mercy3', 'Inside Maeve’s house one door is locked. Break the boxes left of the stairs, cross the beams to the small balcony and go through the hole in the wall. Unlock the door from inside and talk to Maeve again.'],
@@ -48,15 +48,14 @@ path: [
   tips: ['Spend early Plague Ichor on resource slots first. You will fill your bags with wood and ore.', 'From any Whisper you can go to Sacrament. From the Marketplace you can go back to the last Whisper you used.'] },
 
 { id: 'cruc', title: 'Open the Crucible', under: 'Sacrament, below the stone mason’s shop', sure: 2, boss: 'echo',
-  why: 'Side quest: **Spoken and Unspoken**. The Crucible is a run of fights that gives gear, Gloamseed and Fallen Embers. It is also where you reset your stats.',
+  why: 'Side quest: **Spoken and Unspoken**. The Crucible is a run of fights that gives gear, Gloamseed and Fallen Embers. It is also where you reset your stats. Do it now: players say its enemies follow your level, so waiting does not make it easier.',
   steps: [
-  ['cruc-elsa', 'In Sacrament, go up the stairs north of the Marketplace Whisper and talk to **Elsa**. She should be there from your first visit. If not, come back after Servant of God.'],
+  ['cruc-elsa', 'In Sacrament, go up the stairs north of the Marketplace Whisper and talk to **Elsa**. She should be there from your first visit. If she isn’t, do the chapter Servant of God first, then look here again.'],
   ['cruc-altar', 'Meet **Elsa** below the stone mason’s shop, beside the cemetery on the north side of Sacrament. Make an offering at the altar that faces the statue. That opens the Crucible.'],
   ['cruc-pool', 'Go into the **Crucible**, below the stone mason’s shop. Touch the Whisper, make an offering at the inner altars, then step into the pool to start a run.'],
-  ['cruc-first', 'Play one run in the Crucible. Dying is expected, and it moves the quest on.'],
-  ['cruc-roan', 'Talk to Elsa in the Crucible, then ask **Roan** about her inscription. He is in the Rookery, the tall tower in Sacrament. He needs time, so carry on with your other quests.'],
-  ['cruc-tome', 'Later in the story, collect the **Old Leather Tome** from **Roan** in Sacrament and take it to Elsa in the Crucible. Look for him in the town square, then in the Rookery. No guide says how long he needs.', 1],
-  ['cruc-cyv', 'When you are strong, beat **Cyvion, the Echo Knight** at the end of a Crucible run, then talk to Elsa. This is one of the hardest fights, so leave it for after the story if you like.', 1]],
+  ['cruc-first', 'Play one run in the **Crucible**. Clear each room, open the chests and take the way down. Aim for chamber 5, the safe room, and buy **Echo Heal** there. The quest only needs you to die once, so dying early is fine.'],
+  ['cruc-roan', 'In the Crucible, talk to **Elsa** and take her inscription. Then ask **Roan** about it in the Rookery, the tall tower in Sacrament. He reads it while you are out of town, so go straight on to the next chapter. This guide tells you when to see him.'],
+  ['cruc-cyv', 'Beat **Cyvion, the Echo Knight** in chamber 10 of a Crucible run, then talk to **Elsa**. Try him once you reach chamber 9 with healing left. You don’t need him for the story.', 1]],
   tips: ['Traces are spent during a run. Gloamseed is kept, and you spend it with the Seneschal in the Crucible.'] },
 
 { id: 'servant', title: 'Servant of God', under: 'Nameless Pass, north-east of Sacrament', sure: 3, boss: 'twins',
@@ -76,11 +75,12 @@ path: [
   ['serv-chamber', 'West of the Mountain Gate, go into the old chamber. Kick over the stone pillars to make bridges, cook at the fire pit, and wake the Whisper. A boss is next.'],
   ['serv-twins', 'In the chamber west of the Mountain Gate, beat **the Riven Twins**. They are weak to fire.'],
   ['serv-altar', 'In the Twins’ chamber, touch the altar stone, then talk to **Madrigal Seline** before you leave Nameless Pass. If you don’t see her, look at the Mountain Gate, where you met her. Players who missed her got stuck, because the next main quests did not start.'],
-  ['serv-home', 'Travel back to the Marketplace Whisper in Sacrament.']],
+  ['serv-home', 'Travel back to the Marketplace Whisper in Sacrament.'],
+  ['cruc-tome', 'You left town and came back, so **Roan** has an answer. Find him in the town square, where Danos stands, and take the **Old Leather Tome**. Bring it to **Elsa** in the Crucible, below the stone mason’s shop.']],
   tips: ['The Twins are weak to fire. Put a Ruby in your weapon or buy a fire oil from Markos.', 'Bring a torch. The cave west of the quarry is dark and full of wolves.'] },
 
 { id: 'rats', title: 'Of Rats and Raiders', under: 'Orban Glades, then the Black Trench sewers', sure: 3, boss: 'darak',
-  why: 'Main quest. The first half is easy. Guides disagree on the sewers: one says level 8 is enough, another says about 15. If you die a lot there, come back later.',
+  why: 'Main quest. The first half is easy. Guides disagree on the sewers: one says level 8 is enough, another says about 15. Before you go in, have your weapon at tier 2 and Servant of God finished.',
   info: [['Starts with', 'Winnick, up the stairs from Danos'], ['Level', '8 to 15 for the sewers. Guides disagree.']],
   steps: [
   ['rats-winnick', 'In Sacrament, talk to **Winnick**. He is up the stairs from Danos the builder, on the left.'],
@@ -88,7 +88,7 @@ path: [
   ['rats-report', 'Back in Sacrament, tell **Winnick** what happened, up the stairs from Danos. Listen to him and Odessa argue, then talk to **Odessa**, close by.'],
   ['rats-guards', 'In the south of Sacrament, talk to **Rattigan**, the prisoner in the cage. Then listen to the guards nearby.'],
   ['rats-key', 'From Rattigan’s cage in the south of Sacrament, go down to the fountain on the lower level, to the west. Search the drunk guard by the bench for the **cage key**, then go back and free Rattigan.'],
-  ['rats-drain', 'Travel to the Shallows, the first beach. Go to the cove at the north-east end, where green water flows out of the sewer mouth. Come at it from the south. **Rattigan** drains it for you. If he isn’t there, one guide says to come back at night.'],
+  ['rats-drain', 'Travel to the Shallows, the first beach. Go to the cove at the north-east end, where green water flows out of the sewer mouth. Come at it from the south. **Rattigan** drains it for you. If he isn’t there, wait for night in the game and look again, as one guide says.'],
   ['rats-whisper1', 'Go into the **Black Trench**, the sewer. Turn left to a locked door, go north, then down the stairs to the first Whisper.'],
   ['rats-cellar', 'In the Black Trench, take the stairs down from the first Whisper and go north. The blue chest has the **Drainage Cellars Key**. Unlock the cellar door with it and go west.'],
   ['rats-bridge1', 'In the drainage cellars, west of the door you unlocked, drop down and pull the lever. It extends the south bridge. Cross it, go south and jump into the water.'],
@@ -173,8 +173,8 @@ path: [
   ['end-effigy', 'Get a **Torn Effigy** from the Watcher. Burn it at a fire pit inside an outbreak to call its boss.'],
   ['end-exalt', 'In Sacrament, use Torn materials to **exalt** a weapon. It must be fully upgraded, with every gem or enchantment slot filled.'],
   ['end-egg', 'Beat **the Unbreakable Egg**, a hidden boss in Marin Woods. Find the Great Beak throne in the treetops. One guide says to stand on the glowing platform and copy the figure’s angry gesture, which calls a lift.'],
-  ['end-cyv', 'Go back to the Crucible in Sacrament for **Cyvion, the Echo Knight**, if you skipped him.'],
-  ['end-house', 'Buy a house in Sacrament and furnish it. Sleeping in it gives health, stamina and focus for up to 90 minutes.', 1]] }
+  ['end-cyv', 'Beat **Cyvion, the Echo Knight** in chamber 10 of a Crucible run in Sacrament, if you have not done it yet. Your weapon at tier 3 and Echo Heal make this much easier.'],
+  ['end-house', 'If you still have no house in Sacrament, buy one at the sign by its door. If you have a small one, this is the time for **The Homestead**, near Danos. Sleeping there gives health, stamina and focus for up to 90 minutes.', 1]] }
 ],
 
 quests: [
@@ -295,7 +295,7 @@ more: [
   { go: ['See the house layout and comfort table', 'me/town'] } ] },
 { id: 'respec', name: 'Change your stats', under: 'Undo a bad build', sure: 2, blocks: [ { l: ['Unlock the Crucible (the quest Spoken and Unspoken).', 'Reach the safe room in the middle of a run, at floor 5. Buy **Iron Corpus** from the Seneschal for 20 Gloamseed.', 'Back at the entrance, use the statue with the blue light.', 'Most guides say each **Fallen Ember** moves one point. One says up to 10. Try one Ember first and look at the price.'] }, { tip: 'Buy Iron Corpus early, even if you don’t need it yet. Save your Fallen Embers, since a real change of plan may take many.' } ] },
 { id: 'crucible', name: 'Crucible rules', under: 'How a run works', sure: 2, blocks: [
-  { l: ['Clear the rooms in order. Cyvion waits near the end.', 'Enemies drop **Traces**. Spend them on **Echoes**, which are bonuses for this run only.', 'The Seneschal is in the safe room halfway through.', '**Gloamseed** stays with you after you die, going by the sources we found, so a failed run should still help.'] },
+  { l: ['Clear the rooms in order. Cyvion waits near the end.', 'Enemies drop **Traces**. Spend them on **Echoes**, which are bonuses for this run only.', 'The Seneschal is in the safe room halfway through.', '**Gloamseed** stays with you after you die, going by the sources we found, so a failed run should still help.', 'You can play it from your first days in town. Players say its enemies follow your level.'] },
   { go: ['Open the Crucible guide and Echo helper', 'me/crucible'] } ] },
 { id: 'endgame', name: 'Endgame: the Pestilence', under: 'After Faith and Flame', sure: 2, blocks: [
   { l: ['Areas become infected at random. Enemies there hit harder and drop more.', 'Kill them for Torn materials, then see the Watcher.', 'A Torn Effigy, burned at a fire pit in the outbreak, calls a boss.', 'You can’t take bounties in an area while it is infected.', 'The Seneschal can clean the world for Gloamseed if it gets too much, once you have that upgrade.'] },

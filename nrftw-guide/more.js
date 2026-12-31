@@ -5,7 +5,7 @@
   function P(id) { return W.by(D.places, id); }
 
   /* ==== the 100% walkthrough ==== */
-  var KIND = { secret: 'Secret', chest: 'Chest', key: 'Key', shortcut: 'Shortcut', tool: 'Tool', npc: 'Person', boss: 'Boss', fight: 'Fight', rune: 'Wake or use', lore: 'To read', house: 'House', recipe: 'Recipe' };
+  var KIND = W.KIND = { secret: 'Secret', chest: 'Chest', key: 'Key', shortcut: 'Shortcut', tool: 'Tool', npc: 'Person', boss: 'Boss', fight: 'Fight', rune: 'Wake or use', lore: 'To read', house: 'House', recipe: 'Recipe' };
   var SIDE = { q_mercy: 'sacrament', q_gordon: 'keep', q_potion: 'iona', q_crucible: 'crucible', q_blood: 'sacrament' };
   function got(l) { return [l.filter(function (x) { return S.done[x[0]]; }).length, l.length]; }
   function pct(n) { return n[1] ? n[0] === n[1] ? 100 : Math.min(99, Math.floor(n[0] / n[1] * 100)) : 0; }
@@ -19,19 +19,22 @@
   function areaCount(id) { return add(got(H.areas[id]), W.treasure(id)); }
 
   PAGES.full = function (id) {
-    if (Object.prototype.hasOwnProperty.call(H.areas, id)) return area(id);
+    if (Object.prototype.hasOwnProperty.call(H.areas, id)) return area(id); if (id === 'left') return left();
     var s = sums(), all = add.apply(null, s.map(function (x) { return x[1]; }));
-    return W.hero('view-rookery', 'The 100% walkthrough', 'Everything we found to do on the island, area by area', { up: ['road', 'Story'], tall: 1, more: '<div class="all">' + ring(all, 1) + '<p>' + all[0].toLocaleString('en-US') + ' of ' + all[1].toLocaleString('en-US') + ' things done</p></div>' }) +
-      '<div class="page"><ul class="sums">' + s.map(function (x) { return '<li><b>' + x[0] + '</b><span>' + x[1][0] + ' of ' + x[1][1] + '</span>' + W.meter(x[1][0], x[1][1], x[0] + ': ' + x[1][0] + ' of ' + x[1][1]) + '</li>'; }).join('') + '</ul>' +
-      '<h2>Sweep each area</h2><p class="lead">Follow the story first, then come back and clear each area before you move on.</p><div class="chaps">' + Object.keys(H.areas).map(function (k) { var n = areaCount(k); return '<a class="chap" href="#full/' + k + '"><img src="art/place-' + k + '.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>' + esc(P(k).name) + '</b><span>' + n[0] + ' of ' + n[1] + ' found</span></span>' + ring(n) + '</a>'; }).join('') + '</div>' +
+    return W.hero('view-rookery', 'How far to 100%', 'Counts and lists. The way to do it is your story, with 100% on', { up: ['road', 'Story'], tall: 1, more: '<div class="all">' + ring(all, 1) + '<p>' + all[0].toLocaleString('en-US') + ' of ' + all[1].toLocaleString('en-US') + ' things done</p></div>' }) +
+      '<div class="page">' + W.weaveSwitch() + (W.weave.full() ? '<p><a class="btn main" href="#path">Show my next step</a></p>' : '') + W.weaveLeft() + '<ul class="sums">' + s.map(function (x) { return '<li><b>' + x[0] + '</b><span>' + x[1][0] + ' of ' + x[1][1] + '</span>' + W.meter(x[1][0], x[1][1], x[0] + ': ' + x[1][0] + ' of ' + x[1][1]) + '</li>'; }).join('') + '</ul>' +
+      '<h2>Area by area</h2><p class="lead">The same finds as in your story, sorted by place. A tick here counts there too.</p><div class="chaps">' + Object.keys(H.areas).map(function (k) { var n = areaCount(k); return '<a class="chap" href="#full/' + k + '"><img src="art/place-' + k + '.jpg" alt="" loading="lazy" width="1280" height="640"><span class="tx"><b>' + esc(P(k).name) + '</b><span>' + n[0] + ' of ' + n[1] + ' found</span></span>' + ring(n) + '</a>'; }).join('') + '</div>' +
       W.box('warnbox', 'Easy to miss', W.list(H.missable.map(function (m) { return m[0]; }))) +
-      '<h2>Lists to finish</h2><div class="list">' + H.systems.map(function (x) { var n = got(x[2]); return W.fold('f-' + x[0], x[1], '', '<ul class="steps">' + x[2].map(function (i) { return row(i[0], md(i[1])); }).join('') + '</ul>', { count: n[0] + '/' + n[1], done: n[0] === n[1] }); }).join('') + '</div>' +
+      '<h2>Lists to finish</h2><p class="lead">These have no fixed place on the road: things that drop by chance, recipes, fish and houses.</p><div class="list">' + H.systems.map(function (x) { var n = got(x[2]); return W.fold('f-' + x[0], x[1], '', '<ul class="steps">' + x[2].map(function (i) { return row(i[0], md(i[1])); }).join('') + '</ul>', { count: n[0] + '/' + n[1], done: n[0] === n[1] }); }).join('') + '</div>' +
       '<h2>Side quests</h2><div class="list">' + SIDES.map(function (k) { var q = W.by(D.quests, k), n = got(H.side[k].steps); return '<a class="lk" href="#quests/' + q.id + '"><span class="tx"><b>' + esc(q.name) + '</b><span>' + esc(q.where) + '</span></span><span class="ct' + (n[0] === n[1] ? ' ok' : '') + '">' + n[0] + '/' + n[1] + '</span></a>'; }).join('') + '</div>' +
-      '<p class="covers">The game has no such list of its own, so 100% here means everything our sources wrote down. Many chests come from a single source.</p></div>';
+      '<p class="covers">The game has no such list of its own, so 100% here means everything our sources wrote down. Many chests come from a single source. Hardly any source gives a walking order, so where each find stands in your story is our own best fit.</p></div>';
   };
+  function left() { /* finds you skipped or walked past, by area */
+    var l = W.weave.left(), by = {}; l.forEach(function (x) { var o = W.weave.get(x[1][0]), k = o ? P(o.a).name : 'Story extras'; (by[k] = by[k] || []).push([x[1], o]); });
+    return '<div class="page"><a class="up" href="#road">Story</a><h1>Left behind</h1><p class="lead">' + (l.length ? 'Finds you skipped or walked past. Pick them up when you are near. The story never needs them.' : W.weave.full() ? 'Nothing left behind.' : 'This list fills when 100% is on.') + '</p>' + (l.length ? '' : W.weaveSwitch()) + Object.keys(by).map(function (k) { return '<h2>' + esc(k) + '</h2><ul class="steps">' + by[k].map(function (y) { return row(y[0][0], md(y[0][1]), y[1] && y[1].x[3], y[1] ? KIND[y[1].x[1]] : ''); }).join('') + '</ul>'; }).join('') + '<p><a class="btn" href="#path">Back to my next step</a></p></div>'; }
   function area(id) {
     var p = P(id), l = H.areas[id], keys = Object.keys(H.areas), i = keys.indexOf(id), n = got(l), t = W.treasure(id), sq = SIDES.filter(function (k) { return SIDE[k.replace('-', '_')] === id; }), prev = keys[i - 1], next = keys[i + 1], hid = S.extra.hideDone;
-    return W.hero('place-' + id, p.name, 'What to find here', { up: ['full', 'The 100% walkthrough'], more: '<div class="all">' + ring(areaCount(id), 1) + '<p>' + n[0] + ' of ' + n[1] + ' ticked below' + (t[1] ? '<br>' + t[0] + ' of ' + t[1] + ' treasures on the map' : '') + '</p></div>' }) +
+    return W.hero('place-' + id, p.name, 'What to find here', { up: ['full', 'How far to 100%'], more: '<div class="all">' + ring(areaCount(id), 1) + '<p>' + n[0] + ' of ' + n[1] + ' ticked below' + (t[1] ? '<br>' + t[0] + ' of ' + t[1] + ' treasures on the map' : '') + '</p></div>' }) +
       '<div class="page"><div class="row">' + (t[1] ? '<a class="btn main" href="#places/at-p-' + id + '">Open the treasure map</a>' : '') + '<a class="btn" href="#places/' + id + '">About this place</a><button type="button" class="btn" data-hide aria-pressed="' + !!hid + '">Hide what I’ve done</button></div>' +
       '<ul class="steps sweep' + (hid ? ' hide' : '') + '">' + l.map(function (x) { return row(x[0], md(x[2]), x[3], KIND[x[1]]); }).join('') + '</ul>' + (hid && n[0] === n[1] ? '<p>All done here.</p>' : '') +
       '<p class="small">An arrow means the source gave a direction. Most of these rest on one source, so look around if a spot seems empty.</p>' +

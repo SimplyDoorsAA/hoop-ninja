@@ -10,7 +10,8 @@
   var MISS = {
     'town-market': ['The market square is the open space in the middle of the city, not the gate where you came in.'],
     'cruc-elsa': ['She stands up the stairs, not in the market itself.', 'One wiki says she comes only after Servant of God. If you can’t find her, do that chapter first and come back.'],
-    'cruc-tome': ['Roan needs time first, and no guide says how long. Leave it and carry on with the story.'],
+    'cruc-roan': ['Roan has nothing new? The game’s own quest list has a second run between Elsa and Roan. Step into the pool once more, then ask him again.', 'Look at the top of the Rookery, near the Watcher.'],
+    'cruc-tome': ['You must have asked him about Elsa’s inscription first, and then left Sacrament. Walk out through a gate and come back.', 'He waits in the town square, not in the Rookery.', 'If Elsa has nothing to say about the book, go on with the story and see her after your next trip. The game’s quest list has you leave town once in between.', 'One player who did this after Faith and Flame never got the book. We found no fix, and the story doesn’t need it.'],
     'serv-lucian': ['He is by the cook fire just south of the marketplace, not in the church.'],
     'serv-finley': ['Look for the cage with the key before you look for the cell. The cages hang on the upper level, past the catwalk.', 'You can skip Finley. The story doesn’t need him.'],
     'serv-altar': ['Look for Madrigal Seline in the Twins’ chamber, then where you first met her at the Mountain Gate. That is where a stuck player found her.'],
@@ -53,6 +54,9 @@
     o.addEventListener('click', function (e) { var r = o.getBoundingClientRect(), a = e.target.closest('[data-hs]'); if (a) { act(a.getAttribute('data-hs'), o); return; } if (e.target.closest('a[href]')) { o.close(); return; } if (e.target === o && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) o.close(); });
     o.showModal(); o.scrollTop = 0; o.querySelector('.btn.main').focus({ preventScroll: true });
   }
+  /* ==== a step you can't finish yet: what it waits for, never just "later" ==== */
+  var WAIT = { 'cruc-cyv': [['y-cruc-heal', 'Buy Echo Heal from the Seneschal, 10 Gloamseed', 'me/crucible'], ['w-weapon-2', 'Take your main weapon to tier 2', 'me/when']] };
+  W.wait = function (id) { if (S.done[id] || !WAIT[id]) return ''; var l = WAIT[id].filter(function (x) { return !S.done[x[0]]; }), n = W.nextStep(); return l.length ? '<div class="wt"><b>Not yet. First:</b><ul>' + l.map(function (x) { return '<li><a href="#' + x[2] + '">' + esc(x[1]) + '</a></li>'; }).join('') + '</ul>' + (n ? '<a class="btn" href="#path">Go to what you can do now</a>' : '') + '</div>' : ''; };
   function act(k, o) {
     var p = k.split(':'); if (p[0] === 'x') o.close();
     else if (p[0] === 'flag') { o.close(); setTimeout(function () { W.askFlag(p[1]); }, 10); }
@@ -61,7 +65,8 @@
   function list(l) { return '<ol class="chk">' + l.map(function (t) { return '<li>' + md(t) + '</li>'; }).join('') + '</ol>'; }
 
   function missSheet(b) {
-    var id = b.getAttribute('data-flag'), x = find(id); if (!x) { W.askFlag(id); return; }
+    var id = b.getAttribute('data-flag'), x = find(id), fd = !x && W.weave.get(id); if (!x && !fd) { W.askFlag(id); return; }
+    if (fd) { sheet('miss1', '<h2 id="sh-t">It’s not here</h2><p class="lab">' + esc(W.weave.tag(id)) + (W.where(id) ? ', ' + esc(W.where(id)) : '') + '</p><p>Check these in order:</p>' + list([fd.x[4] > 1 ? 'Two sources name this one, but none gives an exact spot.' : 'Only one source names this one, so the spot may be a little off.', 'Look one level up and one level down. Many hide behind a wall you can break, or over a ledge.', 'If you opened it before, it stays empty. Tick it.']) + '<div class="row bar"><button type="button" class="btn main" data-hs="x">Got it</button>' + (S.done[id] || !W.weave.full() ? '' : '<button type="button" class="btn" data-pass="' + esc(id) + '">Skip it</button>') + '<a class="btn" href="#places/at-p-' + fd.a + '">See the map</a><button type="button" class="btn" data-hs="flag:' + esc(id) + '">The guide is wrong here</button></div>', b); return; }
     var t = W.stop(id), own = MISS[id] || [], gen = t && KIND[t.stop.icon] || [], open = before(x), l = own.slice();
     if (open.length) l.push('You haven’t ticked ' + (open.length === 1 ? 'one step' : open.length + ' steps') + ' before this. People and doors often wait for them. First one: “' + open[0][1][1].replace(/\*\*/g, '').split('. ')[0].replace(/\.$/, '') + '.”');
     gen.forEach(function (g) { if (l.length < 4) l.push(g); }); if (l.length < 3) l.push('Look at the quest in the game’s own journal. If it names another place, trust the game.');
@@ -95,14 +100,14 @@
     if (id === 'sis-meadow' && S.done['sis-war']) l.shift();
     if (h) W.prep(h).forEach(function (p) { if (/^(pts|pay|best)$/.test(p.id)) mine.push([p.t + '.', p.to]); });
     var row = function (t, to) { return '<li><label><input type="checkbox"><span>' + md(t) + '</span></label>' + (to ? '<a href="#' + to + '">Open</a>' : '') + '</li>'; };
-    sheet('leave', '<h2 id="sh-t">Before you leave town</h2><p>You are off to ' + esc(x[0]) + '.</p><ul class="lv1">' + row(FOOD, 'me/now') + row(FIX) + mine.map(function (m) { return row(m[0], m[1]); }).join('') + l.map(function (t) { return row(t); }).join('') + '</ul><div class="row bar"><button type="button" class="btn main" data-hs="x">I’m ready</button></div>', b);
+    sheet('leave', '<h2 id="sh-t">Before you leave town</h2><p>You are off to ' + esc(x[0]) + '.</p><ul class="lv1">' + row(FOOD, 'me/now') + row(FIX) + mine.map(function (m) { return row(m[0], m[1]); }).join('') + (W.whenLeft(id) ? row('Look at what is worth upgrading now: ' + W.whenLeft(id) + (W.whenLeft(id) === 1 ? ' thing.' : ' things.'), 'me/when') : '') + l.map(function (t) { return row(t); }).join('') + '</ul><div class="row bar"><button type="button" class="btn main" data-hs="x">I’m ready</button></div>', b);
   }
   W.ready = function (id) {
-    if (S.done[id]) return ''; var o = (LEAVE[id] ? '<button type="button" class="btn" data-leave="' + id + '">Before you leave town</button>' : '') + (BOSS[id] ? '<button type="button" class="btn" data-bcard="' + id + '">Get ready for this fight</button>' : ''); return o && '<div class="row rdy">' + o + '</div>'; };
+    if (S.done[id]) return ''; var o = (LEAVE[id] ? '<button type="button" class="btn" data-leave="' + id + '">Before you leave town</button>' : '') + (BOSS[id] ? '<button type="button" class="btn" data-bcard="' + id + '">Get ready for this fight</button>' : '') + W.whenBtn(id); return o && '<div class="row rdy">' + o + '</div>'; };
 
   document.addEventListener('click', function (e) { /* before kit.js, so a story step shows the checks first. A flagged one opens the flag */
     var m = e.target.closest && e.target.closest('[data-miss]'), b = e.target.closest && e.target.closest('[data-bcard]'), l = e.target.closest && e.target.closest('[data-leave]'); if (!m && !b && !l) return;
     if (m && S.flags[m.getAttribute('data-flag')]) return; e.preventDefault(); e.stopPropagation(); if (m) missSheet(m); else if (b) bossCard(b); else leaveSheet(l);
   }, true);
-  window.NRFTW_HELP = { miss: MISS, boss: BOSS, hit: HIT, leave: LEAVE };
+  window.NRFTW_HELP = { miss: MISS, boss: BOSS, hit: HIT, leave: LEAVE, wait: WAIT };
 })();

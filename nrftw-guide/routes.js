@@ -72,8 +72,7 @@ window.NRFTW_ROUTES = {
         { id: 'cruc-first', d: null, far: 2, icon: 'fight', label: 'First run', say: 'Step into the pool and fight from room to room.', sure: 2 }
       ] },
       { name: 'Elsa, Roan and the Echo Knight', place: 'crucible', stops: [
-        { id: 'cruc-roan', d: null, far: 2, icon: 'talk', label: 'Elsa, then Roan', say: 'See Elsa first, then take her question to the Rookery.', sure: 2 },
-        { id: 'cruc-tome', d: null, far: 2, icon: 'item', label: 'Old Leather Tome', say: 'Meet Roan in the town square, then carry the book to Elsa.', via: ['Town square'], sure: 2 },
+        { id: 'cruc-roan', d: null, far: 2, icon: 'talk', label: 'Elsa, then Roan', say: 'See Elsa first, then take her inscription to the Rookery.', sure: 2 },
         { id: 'cruc-cyv', d: null, far: 3, icon: 'boss', label: 'Cyvion', say: 'Start a new run from the pool and reach the last room.', via: ['The pool'], sure: 2 }
       ] }
     ],
@@ -101,7 +100,8 @@ window.NRFTW_ROUTES = {
         { id: 'serv-chamber', d: 'W', far: 3, icon: 'cook', label: 'Cerim Chamber', say: 'Use the path that has just opened. Kick each pillar over and drop into the pool.', via: ['Stone pillars', 'Pool'], sure: 3 },
         { id: 'serv-twins', d: null, far: 1, icon: 'boss', label: 'Riven Twins', say: 'Eat first, then follow the main path from the fire pit to the entrance.', via: ['Fire pit'], sure: 2 },
         { id: 'serv-altar', d: null, far: 1, icon: 'talk', label: 'Altar stone', say: 'The way is clear once they fall. Walk on to the stone.', sure: 2 },
-        { id: 'serv-home', d: null, far: 3, icon: 'home', label: 'Back to market', say: 'Use the checkpoint to travel to Sacrament.', sure: 2 }
+        { id: 'serv-home', d: null, far: 3, icon: 'home', label: 'Back to market', say: 'Use the checkpoint to travel to Sacrament.', sure: 2 },
+        { id: 'cruc-tome', d: null, far: 2, icon: 'item', label: 'Roan’s tome', say: 'Meet Roan in the town square, then carry the book to Elsa in the Crucible.', via: ['Town square'], sure: 2 }
       ] }
     ],
     lost: [
