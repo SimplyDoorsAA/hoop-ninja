@@ -6,7 +6,7 @@
   var BY = {
     /* cards */
     tonight: 'moon', stuck: 'heart', deaths: 'skull', timers: 'hourglass', words: 'book', 'me/now': 'pot', after: 'altar', coop: 'cups', 'me/when': 'coins', 'me/town': 'house', 'me/craft': 'anvil', 'me/crucible': 'place-crucible', 'me/setup-done': 'sign', 'me/pick': 'helmet',
-    news: 'letter', 'me/share': 'frame', 'more/journal': 'journal', move: 'boat', flags: 'flag', classes: 'class-guard', sights: 'compass', 'me/list': 'purse', 'me/sets': 'scales', 'full/left': 'chest', full: 'view-rookery',
+    news: 'letter', 'me/share': 'frame', 'more/journal': 'journal', move: 'boat', flags: 'flag', classes: 'class-guard', sights: 'compass', 'me/list': 'purse', 'me/goal': 'bow', 'me/sets': 'scales', 'full/left': 'chest', full: 'view-rookery',
     /* More */
     'm-start': 'lantern', 'm-town': 'place-sacrament', 'm-shops': 'purse', 'm-food': 'pot', 'm-houses': 'bed', 'm-respec': 'potion', 'm-crucible': 'echo', 'm-endgame': 'thorns', 'm-coop': 'banner', 'm-beta': 'class-severed', 'm-about': 'scroll', 'm-notes': 'quill', 'm-reset': 'door',
     /* Gear */
@@ -19,11 +19,12 @@
     'l-shallows': 'place-shallows', 'l-keep': 'place-keep', 'l-glades': 'place-glades', 'l-sacrament': 'place-sacrament', 'l-pass': 'place-pass', 'l-marin': 'place-marin', 'l-meadows': 'place-meadows', 'l-under': 'place-trench',
     /* rules and helpers */
     'r-0': 'class-born', 'r-1': 'book', 'r-2': 'coins', 'r-3': 'tree', 'r-4': 'checklist', 'r-5': 'key', 'r-6': 'rune', 'r-7': 'stairs', 'r-8': 'banner', 'r-9': 'door', 'r-10': 'frame', 'r-11': 'boat', 'r-dates': 'hourglass',
-    'tm-why': 'compass', 'af-pest': 'thorns', 'co-text': 'letter', 'mv-how': 'boat', 'mv-code': 'rune', 'l-carry': 'crate', 'b-sum': 'checklist', 'b-note': 'quill', 'b-swap': 'scales', 'bs-more': 'swords', sunext: 'sign', all24: 'class-guard', 'cl-old': 'stairs', 'q-shot': 'frame',
+    'tm-why': 'compass', 'af-pest': 'thorns', 'b-mine': 'quill', 'b-tot': 'checklist', 'gl-white': 'gems', 'co-text': 'letter', 'mv-how': 'boat', 'mv-code': 'rune', 'l-carry': 'crate', 'b-sum': 'checklist', 'b-note': 'quill', 'b-swap': 'scales', 'bs-more': 'swords', sunext: 'sign', all24: 'class-guard', 'cl-old': 'stairs', 'q-shot': 'frame',
     'p-plan': 'stairs', 'p-stats': 'heart', 'p-kinds': 'swords', 'p-class': 'class-born',
     'o-tools': 'hammer', 'o-food': 'meat', 'o-potion': 'potion', 'o-m-wood-and-planks': 'planks', 'o-m-fuel': 'logs', 'o-m-ore-ingots-and-stone': 'ore', 'o-m-hides-and-leather': 'hide', 'o-m-thread-and-cloth': 'cloth', 'o-m-monster-parts': 'bones', 'o-m-other-parts': 'crate', 'o-m-research': 'journal', 'o-m-food': 'mushrooms', 'o-m-plants': 'herbs', 'o-m-meat-and-fish': 'fish', 'o-m-embers': 'ember', 'o-m-late-game-parts': 'horn', 'o-m-gems': 'gems'
   };
   var SAY = [
+    [/your numbers|your game shows|your totals/, 'checklist'], [/the whole order|finish it, in this/, 'hammer'], [/weapon to end with/, 'greatsword'], [/bad effect on purple/, 'thorns'], [/white gear/, 'gems'],
     [/born god/, 'class-born'], [/sacrament guard/, 'class-guard'], [/hunters. guild/, 'class-hunters'], [/scuttlers/, 'class-scuttlers'], [/severed hand/, 'class-severed'], [/unspoken/, 'class-unspoken'], [/something else|other hand/, 'gloves'],
     [/whisper/, 'view-whisper'], [/ingots/, 'ingots'], [/equip load|your roll/, 'feather'], [/^focus/, 'staff'], [/^stamina/, 'boots'], [/parry/, 'shield'], [/pestilence|ichor|outbreak/, 'thorns'], [/bount/, 'target'], [/gesture/, 'gloves'], [/gloamseed/, 'herbs'], [/stagger/, 'hammer'], [/^the crucible/, 'place-crucible'],
     [/^make: /, 'pot'], [/you can make/, 'anvil'], [/what you have|from your stash/, 'crate'], [/colour and facet/, 'gems'], [/early rankings|how to win/, 'banner'], [/how classes work/, 'book'], [/stage by stage|which gear/, 'helmet'], [/how do i get there/, 'compass'], [/ideas? to start|from an idea|something new/, 'lantern'], [/practise/, 'target'], [/in the fight/, 'swords'], [/in town/, 'place-sacrament'], [/before sacrament/, 'place-shallows'],
@@ -45,7 +46,7 @@
   function put(n, name, c) { if (!name || n.querySelector(':scope>.th')) return; var i = document.createElement('img'); i.className = 'th' + (c ? ' ' + c : ''); i.alt = ''; i.width = i.height = 176; i.loading = 'lazy'; i.decoding = 'async'; i.src = 'art/th/' + name + '.webp'; n.insertBefore(i, n.firstChild); return i; }
   var SKIP = '#stage,dialog,.hero,.crown,.bhero,.piece,.note';
   W.thumbs = function () {
-    V.querySelectorAll('summary:not([data-th])').forEach(function (s) { s.setAttribute('data-th', ''); var d = s.parentNode, h = d.classList.contains('fo'); put(s, find(d.id) || (h || /^[fgm]-/.test(d.id) ? say(s.textContent) : '')); });
+    V.querySelectorAll('summary:not([data-th])').forEach(function (s) { s.setAttribute('data-th', ''); var d = s.parentNode, h = d.classList.contains('fo'); put(s, find(d.id) || (h || /^([fgm]|gs)-/.test(d.id) ? say(s.textContent) : '')); });
     V.querySelectorAll('.go2:not([data-th]),.lk:not([data-th])').forEach(function (a) { a.setAttribute('data-th', ''); var l = a.querySelector('.ln-i'); if (put(a, find(a.getAttribute('href')) || say(a.textContent)) && l) l.remove(); });
     V.querySelectorAll('.bd:not([data-th])').forEach(function (a) { a.setAttribute('data-th', ''); var c = a.querySelector('.crest'); if (c && put(a, BUILD[a.getAttribute('href').slice(6)])) c.remove(); });
     V.querySelectorAll('.page h2:not([data-th]),.lists h2:not([data-th])').forEach(function (h) { h.setAttribute('data-th', ''); if (h.closest('summary') || h.closest(SKIP) || W.tab() === 'more' && W.sub() !== 'journal' || W.tab() === 'path' && !W.sub()) return; var r = h.closest('.leg'), a = r && /place-\w+/.exec((r.querySelector('.route') || r).getAttribute('style')), n = a ? a[0] : say(h.textContent); if (put(h, n)) h.classList.add('pic'); });

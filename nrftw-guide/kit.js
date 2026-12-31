@@ -2,7 +2,7 @@
    Saved: S.flags (what you flagged), S.extra.coop, S.extra.saved (day of the last copy). Before a copy replaces anything, the old save goes to nrftwguide_v1_before. */
 (function () {
   'use strict';
-  var W = window.WG, D = W.D, S = W.S, E = W.ME, P = W.pics, esc = W.esc, OLD = W.KEY + '_before', VER = 12;
+  var W = window.WG, D = W.D, S = W.S, E = W.ME, P = W.pics, esc = W.esc, OLD = W.KEY + '_before', VER = 13;
   function many(n, w) { return n.toLocaleString('en-US') + ' ' + w + (n === 1 ? '' : 's'); }
   function day(d) { d = d || new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function nice(t) { var d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { day: 'numeric', month: 'long' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
