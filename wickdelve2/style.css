@@ -80,3 +80,6 @@ body.menu #hint.on.over{opacity:1;z-index:60;top:7%}.row.sure span{color:#e9b873
 .cell.on{outline:1px solid var(--gold2);outline-offset:1px}.key .bo.no{background:#6a6252}
 .ttl button.all{display:block;margin:22px auto 0;font-size:17px;padding:9px 26px;opacity:.8}
 @media (max-height:520px){.ttl button.all{margin-top:10px;font-size:15px;padding:6px 20px}}
+/* advice sits along the top edge, between the bars and the buttons, clear of whoever is standing above you */
+@media (min-width:900px) and (orientation:landscape){#hint{top:calc(env(safe-area-inset-top,0px) + 14px)}}@media (max-height:520px){#hint{top:calc(env(safe-area-inset-top,0px) + 8px);font-size:16px;padding:6px 22px;max-width:min(560px,58vw);line-height:1.35}}
+[data-mode=touch]:has(#boss.on) #hint{top:calc(env(safe-area-inset-top,0px) + 66px)}.tall[data-mode=touch]:has(#boss.on) #hint{top:calc(env(safe-area-inset-top,0px) + 132px)}

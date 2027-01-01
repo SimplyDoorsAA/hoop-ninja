@@ -23,4 +23,4 @@ export function powers(W, scene, fx, view) {
   W.calmPowers = () => { for (const b of bolts) scene.remove(b.m); bolts = []; wards = []; wounds = []; };
 }
 /* what a fallen enemy teaches. Returns the levels gained */
-export function gain(W, f, tier) { const s = W.s, n = Math.round(worth(f.boss, tier)); (s.slain ||= {})[f.kind] = (s.slain[f.kind] || 0) + 1; return learn(s, n); }
+export function gain(W, f, tier) { const s = W.s, n = Math.round(worth(f.boss, tier) * (f.named ? 5 : 1)); (s.slain ||= {})[f.kind] = (s.slain[f.kind] || 0) + 1; return learn(s, n); }

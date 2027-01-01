@@ -1,7 +1,7 @@
 /* The painted look. Every surface is lit by our own light rule (soft steps broken up by brush strokes), then the whole picture is laid down again in short dabs that follow its shapes. */
 import * as T from '../three.module.min.js';
 export const U = {                         /* shared by every surface */
-  uT: { value: 0 }, uSnow: { value: 0 }, uIceY: { value: new T.Vector2(-99, -99) }, uHero: { value: new T.Vector3() }, uHeroV: { value: new T.Vector3() }, uFogC: { value: new T.Color(0x0b1524) }, uFogK: { value: 0.02 }, uMistY: { value: -1 }, uMistC: { value: new T.Color(0x24384f) }, uWet: { value: 0 }, uWind: { value: new T.Vector2(1, 0.3) }, uGust: { value: 0.5 },
+  uT: { value: 0 }, uSnow: { value: 0 }, uChalk: { value: 0 }, uIceY: { value: new T.Vector2(-99, -99) }, uHero: { value: new T.Vector3() }, uHeroV: { value: new T.Vector3() }, uFogC: { value: new T.Color(0x0b1524) }, uFogK: { value: 0.02 }, uMistY: { value: -1 }, uMistC: { value: new T.Color(0x24384f) }, uWet: { value: 0 }, uWind: { value: new T.Vector2(1, 0.3) }, uGust: { value: 0.5 },
   uRimC: { value: new T.Color(0x6f9be0) }, uBrush: { value: null }, uBrushN: { value: null }, uSee: { value: 1 }, uInside: { value: 0 } };
 const TL = new T.TextureLoader(); export const tex = {}; const waits = [];
 export function loadTex(name, srgb = true) {
@@ -26,7 +26,7 @@ void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 P, cons
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert
 `;
 const PARS = `
-uniform vec2 uIceY; uniform float uSnow, uT, uFogK, uMistY, uWet, uSee, uInside, uGlow, uHide, uHideY; uniform vec3 uHero, uHeroV, uFogC, uMistC, uRimC, uGlowC, uTintB; uniform sampler2D uBrush, uBrushN;
+uniform vec2 uIceY; uniform float uSnow, uChalk, uT, uFogK, uMistY, uWet, uSee, uInside, uGlow, uHide, uHideY; uniform vec3 uHero, uHeroV, uFogC, uMistC, uRimC, uGlowC, uTintB; uniform sampler2D uBrush, uBrushN;
 varying vec3 vW, vO, vWN;
 #ifdef PAINT_MAP
 uniform sampler2D uC, uN; uniform vec3 uK;
@@ -134,6 +134,7 @@ vW = ( modelMatrix * q ).xyz; vWN = normalize( mat3( modelMatrix ) * wn );
 #ifdef PAINT_LEAF
 { float a = texture2D( uLeaf, vUvL ).a; if ( a < 0.42 ) discard; diffuseColor.rgb *= 0.55 + 0.9 * texture2D( uLeaf, vUvL ).r; }
 #endif
+float paintSky = 1.0; { vec2 w = vW.xz + vW.y * vec2( 0.42, 0.10 ); float a = texture2D( uBrush, w * 0.021 + vec2( uT * 0.0042, uT * 0.0016 ) ).r * 0.62 + texture2D( uBrush, w * 0.067 + vec2( uT * 0.0061, -uT * 0.0012 ) ).r * 0.38, b = texture2D( uBrush, w * 0.19 + vec2( sin( uT * 0.35 ), cos( uT * 0.28 ) ) * 0.006 ).r; paintSky = mix( mix( 0.34, 1.42, smoothstep( 0.36, 0.64, a ) ) * mix( 0.74, 1.10, smoothstep( 0.34, 0.56, b ) ), 1.0, uInside ); }
 vec3 gN = normalize( vWN ); float paintGloss = ${gloss}, paintSpec = ${spec}, paintHi = 0.5, paintPool = 0.0; if ( ! gl_FrontFacing ) gN = -gN;
 #ifdef PAINT_BODY
 vec3 bP = vO * 1.5; vec3 bG = normalize( cross( dFdx( vO ), dFdy( vO ) ) );
@@ -179,13 +180,14 @@ float cv = smoothstep( 0.12, 0.55, n.b ); diffuseColor.rgb *= mix( 0.50, 1.10, c
 { float t = smoothstep( uTop.x, uTop.y, normalize( vWN ).y + ( br - 0.5 ) * 0.35 + ( paintHi - 0.5 ) * 0.3 ); vec2 q = vW.xz * uTop.z; vec4 c = texture2D( uC2, q ); diffuseColor.rgb = mix( diffuseColor.rgb, c.rgb * 0.9, t ); paintGloss *= 1.0 - t; paintSpec *= 1.0 - 0.8 * t; }
 #endif
 #ifdef PAINT_GROUND
-{ vec2 q = vW.xz; vec4 e = texture2D( uEa, q * 0.22 ), eN = texture2D( uEaN, q * 0.22 ), mo = texture2D( uMo, q * 0.26 ), moN = texture2D( uMoN, q * 0.26 ), co = texture2D( uCo, q * 0.21 ), coN = texture2D( uCoN, q * 0.21 ); vec3 sp = vW * vec3( 0.24, 0.2, 0.24 ); vec4 r = side( uC, sp, normalize( vWN ), 0.0 ), rN = side( uN, sp, normalize( vWN ), 0.0 );
+{ vec2 q = vW.xz; vec4 e = mix( texture2D( uEa, q * 0.22 ), texture2D( uEa, q * 0.22, 3.5 ), 0.62 ), eN = texture2D( uEaN, q * 0.22 ), mo = texture2D( uMo, q * 0.26 ), moN = texture2D( uMoN, q * 0.26 ), co = texture2D( uCo, q * 0.21 ), coN = texture2D( uCoN, q * 0.21 ); vec3 sp = vW * vec3( 0.24, 0.2, 0.24 ); vec4 r = side( uC, sp, normalize( vWN ), 0.0 ), rN = side( uN, sp, normalize( vWN ), 0.0 );
   vec4 w = vS * ( vec4( eN.b, moN.b, coN.b * 1.25, rN.b ) * 0.8 + 0.2 ); float mx = max( max( w.x, w.y ), max( w.z, w.w ) ) - 0.14; w = max( w - mx, 0.0 ); w /= w.x + w.y + w.z + w.w;
-  diffuseColor.rgb *= e.rgb * w.x + mo.rgb * w.y + co.rgb * w.z + r.rgb * w.w; vec2 fl = ( ( eN.rg * w.x + moN.rg * w.y + coN.rg * w.z ) / max( 1.0 - w.w, 0.01 ) * 2.0 - 1.0 ) * ( 1.0 - w.w ); gN = normalize( gN + vec3( fl.x, 0.0, -fl.y ) * 0.95 ); gN = bend( gN, rN.rg * 2.0 - 1.0, 0.9 * w.w ); paintHi = eN.b * w.x + moN.b * w.y + coN.b * w.z + rN.b * w.w; paintSpec = 0.10 + 0.35 * w.z + 0.25 * w.w; paintGloss = 0.22 + 0.25 * w.z;
+  diffuseColor.rgb *= e.rgb * w.x + mo.rgb * w.y + co.rgb * w.z + r.rgb * w.w; vec2 fl = ( ( eN.rg * w.x + moN.rg * w.y + coN.rg * w.z ) / max( 1.0 - w.w, 0.01 ) * 2.0 - 1.0 ) * ( 1.0 - w.w ); gN = normalize( gN + vec3( fl.x, 0.0, -fl.y ) * mix( 0.95, 0.62, w.x ) ); gN = bend( gN, rN.rg * 2.0 - 1.0, 0.9 * w.w ); paintHi = eN.b * w.x + moN.b * w.y + coN.b * w.z + rN.b * w.w; paintSpec = 0.10 + 0.35 * w.z + 0.25 * w.w; paintGloss = 0.22 + 0.25 * w.z;
   float cv = smoothstep( 0.10, 0.55, paintHi ); diffuseColor.rgb *= mix( 0.46, 1.10, cv );
 #ifdef PAINT_FINE
-  { vec4 f = texture2D( uEaN, q * 0.79 + 0.31 ), f2 = texture2D( uCN2, q * 1.9 ); gN = normalize( gN + vec3( f.r * 2.0 - 1.0, 0.0, 1.0 - f.g * 2.0 ) * ( 0.55 - 0.25 * w.z ) + vec3( f2.r * 2.0 - 1.0, 0.0, 1.0 - f2.g * 2.0 ) * 0.30 ); diffuseColor.rgb *= 0.72 + 0.56 * f.b + 0.36 * f2.b;
-    /* broad stains, so no two steps of ground look alike */ float st = lump( q * 0.55 ) * 0.6 + lump( q * 1.7 + 9.0 ) * 0.4; diffuseColor.rgb *= mix( vec3( 0.66, 0.68, 0.74 ), vec3( 1.20, 1.12, 1.02 ), smoothstep( 0.25, 0.75, st ) ); }
+  { vec4 f = texture2D( uEaN, q * 0.79 + 0.31 ), f2 = texture2D( uCN2, q * 1.9 ); gN = normalize( gN + vec3( f.r * 2.0 - 1.0, 0.0, 1.0 - f.g * 2.0 ) * ( 0.34 - 0.12 * w.z ) + vec3( f2.r * 2.0 - 1.0, 0.0, 1.0 - f2.g * 2.0 ) * 0.20 ); diffuseColor.rgb *= 0.84 + 0.38 * f.b + 0.24 * f2.b;
+    /* broad stains, so no two steps of ground look alike */ float st = lump( q * 0.55 ) * 0.6 + lump( q * 1.7 + 9.0 ) * 0.4; diffuseColor.rgb *= mix( vec3( 0.66, 0.68, 0.74 ), vec3( 1.20, 1.12, 1.02 ), smoothstep( 0.25, 0.75, st ) );
+    /* laid in with a wide brush first: cool where it is thin, warm where it is thick */ float an = ( lump( q * 0.11 + 31.0 ) - 0.5 ) * 2.2; vec2 bq = mat2( cos( an ), sin( an ), -sin( an ), cos( an ) ) * q; float wb = texture2D( uBrush, bq * vec2( 0.055, 0.13 ) ).r, wb2 = texture2D( uBrush, bq * vec2( 0.15, 0.36 ) + 0.4 ).r; float wd = smoothstep( 0.30, 0.70, wb * 0.6 + wb2 * 0.4 ); diffuseColor.rgb *= mix( vec3( 0.58, 0.68, 0.84 ), vec3( 1.30, 1.16, 0.96 ), wd ); }
   /* water lies where the ground is low */
   if ( uPool > 0.0 ) { float h = lump( q * 0.42 + 21.0 ) * 0.7 + lump( q * 1.3 + 4.0 ) * 0.3 + ( paintHi - 0.5 ) * 0.34; float pl = smoothstep( 0.265, 0.21, h ) * ( 1.0 - w.w ) * smoothstep( 0.965, 0.995, normalize( vWN ).y ) * uPool; float rim = smoothstep( 0.40, 0.25, h ) * uPool; diffuseColor.rgb *= 1.0 - 0.42 * rim; paintGloss = mix( paintGloss, 0.93, pl ); paintSpec = mix( paintSpec + 0.2 * rim, 1.25, pl ); vec2 rp = vec2( sin( q.x * 9.0 + uT * 1.1 + q.y * 3.0 ), cos( q.y * 8.0 - uT * 0.9 + q.x * 4.0 ) ) * 0.025; gN = normalize( mix( gN, normalize( vec3( rp.x, 1.0, rp.y ) ), pl * 0.96 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.020, 0.034, 0.055 ), pl * 0.85 ); paintPool = pl; }
 #endif
@@ -203,6 +205,10 @@ gN = bend( gN, bN.rg * 2.0 - 1.0, ${(o.stroke ?? 0.34).toFixed(3)} ); diffuseCol
 { float e = smoothstep( 0.35, 0.9, vE.x + ( br - 0.5 ) * 0.7 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.55 + vec3( 0.028, 0.026, 0.022 ), e * 0.75 ); diffuseColor.rgb *= mix( 0.28, 1.0, vE.y ); }
 #endif
 #if !defined( PAINT_BODY ) && !defined( PAINT_CLOTH ) && !defined( PAINT_LOCAL ) && !defined( PAINT_LEAF )
+#ifndef PAINT_BODY
+/* white dust on everything that lies still, scuffed away where feet and water go */
+if ( uChalk > 0.0 ) { float up = normalize( vWN ).y * ( gl_FrontFacing ? 1.0 : -1.0 ); vec2 q = vW.xz; float n1 = texture2D( uBrush, q * 0.05 + 0.6 ).r, n2 = texture2D( uBrush, q * vec2( 0.17, 0.09 ) ).r, c = smoothstep( 0.35, 0.8, up + ( br - 0.5 ) * 0.3 ); c = mix( 0.66, 0.60 + 0.37 * smoothstep( 0.34, 0.60, n1 * 0.6 + n2 * 0.4 ), c ) * uChalk; float l = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.330, 0.300, 0.250 ) * ( 0.82 + 0.36 * br + 0.5 * min( l, 0.35 ) ), c ); paintGloss = mix( paintGloss, 0.2, c ); paintSpec = mix( paintSpec, 0.15, c ); }
+#endif
 if ( uSnow > 0.0 ) { float up = normalize( vWN ).y * ( gl_FrontFacing ? 1.0 : -1.0 ); vec2 q = vW.xz; float n1 = texture2D( uBrush, q * 0.045 + 0.3 ).r, n2 = texture2D( uBrush, q * 0.13 ).r, ice = 0.0, drift = 0.0;
 #ifdef PAINT_GROUND
   /* the lake: dark, deep, and cracked all the way down */
@@ -211,10 +217,14 @@ if ( uSnow > 0.0 ) { float up = normalize( vWN ).y * ( gl_FrontFacing ? 1.0 : -1
   float sn = smoothstep( 0.52, 0.80, up + ( br - 0.5 ) * 0.34 + ( paintHi - 0.5 ) * 0.22 ); sn *= mix( smoothstep( 0.30, 0.52, n1 * 0.6 + n2 * 0.4 + 0.06 ) * 0.45 + 0.55, drift, ice ); sn *= uSnow; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.33, 0.39, 0.48 ) * ( 0.72 + 0.5 * br ), sn ); paintGloss = mix( paintGloss, 0.15, sn ); paintSpec = mix( paintSpec, 0.12, sn ); gN = normalize( mix( gN, normalize( vWN ), sn * 0.55 ) ); }
 #endif
 { float wet = uWet * ( 0.35 + 0.65 * smoothstep( 0.55, 0.3, paintHi ) ) * clamp( gN.y * 1.4, 0.0, 1.0 ); diffuseColor.rgb *= 1.0 - 0.38 * wet; paintGloss = mix( paintGloss, 0.85, wet ); paintSpec = mix( paintSpec, 0.9, wet * 0.8 ); }`)
+      .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= paintSky;'))
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( ( viewMatrix * vec4( gN, 0.0 ) ).xyz ); vec3 nonPerturbedNormal = normal; float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;').replace('#include <normal_fragment_maps>', '')
       .replace('#include <lights_lambert_fragment>', 'LambertMaterial material; material.diffuseColor = diffuseColor.rgb; material.specularStrength = paintSpec * 2.2; material.gloss = paintGloss; material.br = br; material.thin = vec3( 0.0 );' + (o.thin ? 'material.thin = diffuseColor.rgb * PAINT_THIN;' : ''))
       .replace('#include <opaque_fragment>', `
 { vec3 V = normalize( vViewPosition ); float f = pow( 1.0 - clamp( dot( normal, V ), 0.0, 1.0 ), 2.6 ); f = smoothstep( 0.16, 0.62, f + ( br - 0.5 ) * 0.22 ); outgoingLight += uRimC * f * ${rim} * ( 0.35 + 0.65 * clamp( gN.y + 0.4, 0.0, 1.0 ) ) * ( 0.25 + diffuseColor.rgb * 1.6 );
+#ifdef PAINT_BODY
+  /* whoever is alive, or was, is drawn out of the dark along the edge */ outgoingLight = outgoingLight * 1.10 + uRimC * f * 0.42 * ( 0.35 + diffuseColor.rgb * 1.4 );
+#endif
   outgoingLight += uRimC * paintPool * ( 0.022 + 0.16 * pow( 1.0 - clamp( dot( normal, V ), 0.0, 1.0 ), 2.0 ) ) * ( 0.6 + 0.8 * br );
   outgoingLight += uGlowC * uGlow * ( 0.6 + 0.8 * br );
 #ifdef PAINT_EYES
@@ -267,15 +277,15 @@ void main() { vec3 p = P( v ); vec3 a = P( v + vec2( px.x, 0.0 ) ) - p, a2 = p -
       hot: M(`uniform sampler2D t; uniform vec2 px; void main() { vec3 c = vec3( 0 ); for ( int i = 0; i < 4; i ++ ) { vec3 q = texture2D( t, v + px * vec2( i % 2 == 0 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0 ) ).rgb; c += min( q, vec3( 9.0 ) ) / ( 1.0 + 0.25 * max( q.r, max( q.g, q.b ) ) ); } c *= 0.25; float l = max( c.r, max( c.g, c.b ) ); gl_FragColor = vec4( c * smoothstep( 0.45, 1.5, l ), 1.0 ); }`, { t: { value: null }, px: { value: new T.Vector2() } }),
       down: M(`uniform sampler2D t; uniform vec2 px; void main() { vec3 c = texture2D( t, v ).rgb * 4.0; c += texture2D( t, v + px * vec2( -1, -1 ) ).rgb + texture2D( t, v + px * vec2( 1, -1 ) ).rgb + texture2D( t, v + px * vec2( -1, 1 ) ).rgb + texture2D( t, v + px ).rgb; gl_FragColor = vec4( c / 8.0, 1.0 ); }`, { t: { value: null }, px: { value: new T.Vector2() } }),
       up: M(`uniform sampler2D t, b; uniform vec2 px; uniform float k; void main() { vec3 c = vec3( 0 ); for ( int i = 0; i < 8; i ++ ) { float a = float( i ) * 0.7854; c += texture2D( t, v + vec2( cos( a ), sin( a ) ) * px * 1.4 ).rgb; } gl_FragColor = vec4( texture2D( b, v ).rgb + c / 8.0 * k, 1.0 ); }`, { t: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } }),
-      last: M(`uniform sampler2D t, b, g, ao; uniform vec2 asp, px; uniform float aoK, crisp; uniform float expo, hurt, dim, bloom, uT, warm; uniform vec2 mid;
+      last: M(`uniform sampler2D t, b, g, ao; uniform vec2 asp, px; uniform float aoK, crisp, thick; uniform float expo, hurt, dim, bloom, uT, warm; uniform vec2 mid;
 vec3 film( vec3 x ) { return clamp( ( x * ( 2.35 * x + 0.05 ) ) / ( x * ( 2.25 * x + 0.62 ) + 0.13 ), 0.0, 1.0 ); }
 void main() { vec3 c = texture2D( t, v ).rgb;
- if ( crisp > 0.0 ) { vec3 m = texture2D( t, v + vec2( px.x, 0.0 ) ).rgb + texture2D( t, v - vec2( px.x, 0.0 ) ).rgb + texture2D( t, v + vec2( 0.0, px.y ) ).rgb + texture2D( t, v - vec2( 0.0, px.y ) ).rgb; m *= 0.25; c = max( c + clamp( ( c - m ) * crisp, -0.45 * c, 0.6 * c ), 0.0 ); }
+ if ( crisp > 0.0 ) { vec3 m1 = texture2D( t, v + vec2( px.x, 0.0 ) ).rgb, m2 = texture2D( t, v - vec2( px.x, 0.0 ) ).rgb, m3 = texture2D( t, v + vec2( 0.0, px.y ) ).rgb, m4 = texture2D( t, v - vec2( 0.0, px.y ) ).rgb, m = ( m1 + m2 + m3 + m4 ) * 0.25; float ht = dot( m1 + m4 - m2 - m3, vec3( 0.3, 0.5, 0.2 ) ) / ( dot( m, vec3( 0.3, 0.5, 0.2 ) ) + 0.03 ); c = max( c + clamp( ( c - m ) * crisp, -0.45 * c, 0.6 * c ), 0.0 ); c *= 1.0 + clamp( ht * 0.55, -0.20, 0.26 ) * thick; }
  if ( aoK > 0.0 ) { float o = texture2D( ao, v ).r, lm = max( c.r, max( c.g, c.b ) ); c *= mix( mix( vec3( 1.0 ), vec3( o * o, o * mix( o, 1.0, 0.10 ), o * mix( o, 1.0, 0.22 ) ), aoK ), vec3( 1.0 ), smoothstep( 0.7, 2.4, lm ) ); }
  c += texture2D( b, v ).rgb * bloom; vec2 q = ( v - 0.5 ) * asp; float r = length( q * vec2( 0.95, 1.1 ) ); c *= expo * mix( 1.0, 0.30, smoothstep( 0.34, 0.98, r ) );
  float gr = texture2D( g, v * asp * 2.6 ).b - 0.5; c *= 1.0 + gr * 0.13; c = film( c ); float l = dot( c, vec3( 0.3, 0.55, 0.15 ) ); c = mix( vec3( l ), c, 1.10 ); c = mix( c * vec3( 0.86, 0.97, 1.13 ) + vec3( 0.0, 0.0015, 0.006 ), c * vec3( 1.06, 1.0, 0.90 ), smoothstep( 0.05, 0.55, l + warm * 0.18 ) );
- c = mix( c, vec3( 0.30, 0.01, 0.01 ) * ( 0.4 + l ), hurt * smoothstep( 0.3, 0.9, r ) ); c *= 1.0 - dim; gl_FragColor = vec4( pow( max( c, 0.0 ), vec3( 1.0 / 2.2 ) ), 1.0 ); }`, { t: { value: null }, b: { value: null }, g: { value: null }, ao: { value: null }, aoK: { value: 0 }, crisp: { value: 0 }, px: { value: new T.Vector2() }, asp: { value: new T.Vector2(1, 1) }, expo: { value: 1 }, hurt: { value: 0 }, dim: { value: 0 }, bloom: { value: 0.5 }, uT: { value: 0 }, warm: { value: 0 }, mid: { value: new T.Vector2() } }) };
-    this.opt = { dab: 1.5, bloom: true, ao: 1, crisp: .55 }; this.w = 0;
+ c = mix( c, vec3( 0.30, 0.01, 0.01 ) * ( 0.4 + l ), hurt * smoothstep( 0.3, 0.9, r ) ); c *= 1.0 - dim; gl_FragColor = vec4( pow( max( c, 0.0 ), vec3( 1.0 / 2.2 ) ), 1.0 ); }`, { t: { value: null }, b: { value: null }, g: { value: null }, ao: { value: null }, aoK: { value: 0 }, crisp: { value: 0 }, thick: { value: 1 }, px: { value: new T.Vector2() }, asp: { value: new T.Vector2(1, 1) }, expo: { value: 1 }, hurt: { value: 0 }, dim: { value: 0 }, bloom: { value: 0.5 }, uT: { value: 0 }, warm: { value: 0 }, mid: { value: new T.Vector2() } }) };
+    this.opt = { dab: 1.9, bloom: true, ao: 1, crisp: .55 }; this.w = 0;
   }
   size(w, h, scale) {
     w = Math.max(2, Math.round(w * scale)); h = Math.max(2, Math.round(h * scale)); if (w === this.w && h === this.h) return; this.w = w; this.h = h; for (const k in this.t || {}) [].concat(this.t[k]).forEach(x => { x.depthTexture?.dispose(); x.dispose(); });

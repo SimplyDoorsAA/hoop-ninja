@@ -67,12 +67,13 @@
   function home() {
     if (source === 'hid') return screen('<h2>Steam Controller connected</h2><p>Every button and both sticks work.</p>', [['Done', close, 'go']]);
     if (map) return screen('<h2>Your Steam Controller</h2>' + table(map.names), [['Done', close, 'go'], ['Set it up again', teach], ['Forget it', () => { map = null; source = ''; try { localStorage.removeItem(KEY); } catch (_) { } home(); }]]);
-    if (navigator.hid) return screen('<h2>Steam Controller</h2><p>Join the controller to this computer with its USB cable and quit Steam. Then press Connect and pick the controller in the list.</p>', [['Connect', connect, 'go'], ['Not in the list', teach], ['Back', close]]);
+    if (navigator.hid) return screen('<h2>Steam Controller</h2><p>Connect the controller to this computer by Bluetooth or cable, and quit Steam. Then press Connect and pick it in the list.</p>', [['Connect', connect, 'go'], ['Not in the list', teach], ['Back', close]]);
+    if (!navigator.maxTouchPoints) return screen('<h2>Open the game in Chrome</h2><p>This browser cannot read the Steam Controller. Open this same page in Chrome on this computer, and press Steam Controller there.</p>', [['Back', close, 'go']]);   /* Safari on a Mac; an iPad has touch */
     screen('<h2>Steam Controller</h2><p>Here the controller can only act as a keyboard and mouse, so the game has to learn its buttons once.</p><p>Connect it in Settings, then Bluetooth. Then touch Start, and use each control when it is named.</p>', [['Start', teach, 'go'], ['Back', close]]);
   }
   async function connect() {
     let L = []; try { L = await navigator.hid.requestDevice({ filters: IDS.map(productId => ({ vendorId: VALVE, productId })) }); } catch (_) { } if (!L.length) return; let fail = ''; for (const d of L) try { await use(d); } catch (e) { fail = String(e && e.message || e); }
-    if (source === 'hid') return home(); screen(`<h2>Press any button on the controller</h2><p class="hear">${fail ? 'The browser was not allowed to open it. Quit Steam and use the USB cable. On a Mac over Bluetooth, Chrome also needs System Settings, Privacy and Security, Input Monitoring.' : 'Listening'}</p>`, [['Try again', connect], ['Back', home]]); ui.heard = () => home();
+    if (source === 'hid') return home(); screen(`<h2>Press any button on the controller</h2><p class="hear">${fail ? /Mac/.test(navigator.platform) ? 'The Mac did not let the browser open it. In System Settings, Privacy and Security, Input Monitoring, turn on Google Chrome. Reopen Chrome, keep Steam closed, and try again.' : 'The browser could not open it. Quit Steam and try again.' : 'Listening'}</p>`, [['Try again', connect], ['Back', home]]); ui.heard = () => home();
   }
   function teach() {
     const heard = {}, WAIT = 6000; let at = 0;
