@@ -1,0 +1,22 @@
+/* small paintings: one for every section */
+.th{flex:none;width:52px;height:52px;border-radius:14px;object-fit:cover;background:#12304d;box-shadow:0 0 0 1px #cfe6ff2e,0 3px 10px #0005}
+summary>.th{width:48px;height:48px;border-radius:13px}.body summary>.th,.fo details summary>.th,.lists details details summary>.th{width:40px;height:40px;border-radius:11px}
+details[open]>summary>.th{box-shadow:0 0 0 2px var(--gold)}
+h2.pic{display:flex;align-items:center;gap:12px}h2.pic>.th{width:44px;height:44px;border-radius:12px}
+.qrow .go2>.th{width:46px;height:46px;border-radius:12px}
+@media (max-width:599px){.qrow .go2,.help2 .go2{display:grid;grid-template-columns:46px minmax(0,1fr);gap:7px 10px;align-content:center;padding:11px 12px}.qrow .go2>span,.help2 .go2>span{display:contents}.qrow .go2 b,.help2 .go2 b{align-self:center;line-height:1.12}.qrow .go2 span span,.help2 .go2 span span{grid-column:1/-1;line-height:1.3}.help2 .go2>.th{width:46px;height:46px}}
+.chap .ring{margin-right:12px}
+/* the big painted cards become rows: a picture on the left, the words beside it */
+.banner{display:flex;align-items:stretch;min-height:104px;margin:16px 0;box-shadow:inset 0 0 0 1px #cfe6ff24}.banner img,.trio .banner img{width:112px;height:auto;min-height:104px;flex:none;object-fit:cover;object-position:62% 30%}
+.banner .tx{position:static;background:none;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;min-width:0}.banner .tx span{color:var(--dim)}.banner .tx b{line-height:1.15}
+@media (max-width:599px){
+.bosses:not(.sm){gap:10px}:is(.bosses:not(.sm),.page)>.poster{display:flex;align-items:stretch;min-height:104px;box-shadow:inset 0 0 0 1px #cfe6ff24}:is(.bosses:not(.sm),.page)>.poster img{width:112px;height:auto;aspect-ratio:auto;flex:none}:is(.bosses:not(.sm),.page)>.poster .tx{position:static;background:none;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;min-width:0}:is(.bosses:not(.sm),.page)>.poster .tx span{color:var(--dim)}
+.hero:not(.now){min-height:min(46svh,340px)}.hero.tall:not(.now){min-height:min(58svh,430px)}}
+#newv{position:fixed;z-index:9;left:50%;transform:translateX(-50%);top:calc(var(--topb,60px) + 8px);width:max-content;max-width:calc(100% - 32px);min-height:48px;padding:10px 20px;border:0;border-radius:24px;background:var(--gold);color:#0c2136;font-weight:700;box-shadow:0 6px 22px #0009}
+.bd>.th{width:58px;height:58px;grid-row:1/3}
+/* the game's own pictures: one ground, one frame, one light for all of them */
+.it,.wr{display:inline-block;background-repeat:no-repeat}.it-w{background-image:url(art/it-w.webp)}.it-r{background-image:url(art/it-r.webp)}.it-g{background-image:url(art/it-g.webp)}
+.it.no,.wr.no{opacity:.42}.wr{border-radius:12px}
+.crest.real{background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 34%,#17405f),#091a2c 78%);border-radius:14px;overflow:hidden}.crest.real .pc-i{width:92%;height:92%}
+.kv .it,.kv .wr,.opts .it,.opts .wr,.skt .it,.mpk .it,.mch .it,.chg .it,.steps .it{background-color:#0f2b45;border-radius:10px;box-shadow:inset 0 0 0 1px #cfe6ff24}
+.steps label>.pc-i{width:44px;height:44px;margin-right:2px}
