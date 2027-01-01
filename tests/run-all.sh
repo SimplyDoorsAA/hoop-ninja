@@ -11,7 +11,7 @@ run "syntax: Lanternfall game" node --check lanternfall/lanternfall.js
 run "syntax: Wickdelve page" sh tests/syntax.sh wickdelve
 run "syntax: Wickdelve game" sh -c 'for f in run slots relief farshade light wilds flora landmarks holds holdplans souls land groundfx elites elements feats bosses monster monsters2 bodies skins soft testmode hero sound hero3d face heroes staydown signs film prologue coffin banter voices kin shore camp quests roads sites tales dress ground drift bits lastfall heights; do cp wickdelve/$f.js "$0/$f.mjs" && node --check "$0/$f.mjs" || exit 1; done; python3 tests/modcheck.py wickdelve/index.html "$0"' "$T"
 run "Wickdelve keeps to its own save" sh -c '! grep -n "lanternfall_\|hoopninja" wickdelve/run.js wickdelve/index.html'
-run "syntax: Wickdelve V2" sh -c 'for f in wickdelve2/js/*.js wickdelve2/js/places/*.js; do node --check "$f" || exit 1; done'
+run "syntax: Wickdelve V2" sh -c 'for f in wickdelve2/steam.js wickdelve2/js/*.js wickdelve2/js/places/*.js; do node --check "$f" || exit 1; done'
 run "Wickdelve V2 offline list is up to date" python3 tools/build_sw_wickdelve2.py --check
 run "Wickdelve V2 keeps to its own save" sh -c '! grep -rn "lanternfall_\|hoopninja\|wickdelve_save\|localStorage.clear" wickdelve2/js wickdelve2/index.html'
 run "Wickdelve saved games load whole" node tests/wickdelve/saves.mjs
