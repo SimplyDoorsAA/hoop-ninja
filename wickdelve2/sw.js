@@ -1,5 +1,5 @@
 /* Wickdelve V2 offline. Made by tools/build_sw_wickdelve2.py */
-const PRE = 'wickdelve2-', NAME = PRE + '76b4fc6683', FILES = {
+const PRE = 'wickdelve2-', NAME = PRE + '3aed982c05', FILES = {
 "assets/ashwing/body.bin": "05a382f0b419",
 "assets/ashwing/c.webp": "a2533ffe1ede",
 "assets/ashwing/n.webp": "4faef52e4d97",
@@ -149,7 +149,7 @@ const PRE = 'wickdelve2-', NAME = PRE + '76b4fc6683', FILES = {
 "js/works.js": "dd9c025fa106",
 "js/wrath.js": "61e80b3a9a96",
 "manifest.webmanifest": "ee181dfc7ac4",
-"steam.js": "9c49d47e74f9",
+"steam.js": "2fc44abe44a8",
 "style.css": "6f873899d1fb",
 "three.module.min.js": "08fd7545d13d"
 };
