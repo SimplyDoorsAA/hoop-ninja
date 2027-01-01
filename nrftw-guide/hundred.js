@@ -1,14 +1,14 @@
 /* Wicked Guide: the 100% walkthrough. Same rules as data.js: NEVER change or reuse an id, ticks are saved under it.
-   areas: place -> [id, kind, words, direction, sure]. side: quest -> [id, words]. systems: [id, name, items]. */
+   areas: place -> [id, kind, words, direction, sure, mark]. mark: its spot in marks.js, when the game's own map files and a guide agree (checked 1 January 2027). side: quest -> [id, words]. systems: [id, name, items]. */
 window.NRFTW_FULL = {
 areas: {
 "shallows": [
 ["x-shallows-tower-top","chest","At the **tower west of the fire pit**, climb the ladder to the top for a big chest. A strong enemy guards it.","up",1],
 ["x-shallows-tower-rim","secret","On the ruined Whisper tower, climb the outer rim at the lower left and cross the plank for an item orb.","up",0],
-["x-shallows-tower-gap","chest","From the Whisper tower, look for a guarded chest across a gap. Jump over to it.",null,0],
-["x-shallows-east-tree","chest","East of the Whisper tower, cross the fallen tree and rock formation to reach a chest.","E",0],
-["x-shallows-plank-west","chest","West of the fire pit, follow the plank path and open the chests along it.","W",0],
-["x-shallows-crevice","chest","Off the narrow plank, search the crevice to the north-east for a chest.","NE",0],
+["x-shallows-tower-gap","chest","At the top of the Whisper tower, **Saltborn Tower**, go north-west onto the broken bridge and jump the gap. The chest is in the round ruin at the far end. Enemies wait on the way.","NW",2,"mkf8t8y"],
+["x-shallows-east-tree","chest","From Saltborn Tower, go south-east along the beach and walk up the long fallen tree. Two guarded chests stand on the rocks at its end.","SE",2,"m1k17qcd"],
+["x-shallows-plank-west","chest","From the fire pit east of Saltborn Tower, go up the planks to the north-west. A chest stands on the stone ledge below the keep’s wall.","NW",2,"m1lnthjk"],
+["x-shallows-crevice","chest","Below the keep’s wall, follow the narrow planks north past the small wooden pier. Look on the rock at the end for a small chest. Some days it is only a shiny item.","N",2,"m1itnrl2"],
 ["x-shallows-waterfall","chest","Look behind the waterfall for a cave with a chest.",null,1],
 ["x-shallows-wood-wall","secret","Break the **wooden barricade** on the north side of the beach. A cave with starter loot is behind it.","N",2],
 ["x-shallows-under-bridge","chest","Check under the small bridge for a chest.",null,1],
@@ -20,26 +20,26 @@ areas: {
 ["x-keep-sw-chest","chest","Just inside the keep, open the guarded chest to the south-west of the keep entrance.","SW",1],
 ["x-keep-beach-ladder","shortcut","Kick down the ladder near the **spiral staircase**. It is a shortcut back to the fire pit in the Shallows.","down",1],
 ["x-keep-journal-room","lore","In the room past the ladder near the spiral staircase, open the chest and read the **Journal**.",null,1],
-["x-keep-stair-orb","secret","Left of the spiral staircase, go out through the opening and pick up the item outside.",null,0],
-["x-keep-north-ledge","chest","From the Ramparts, go past the big pyre and find the chest on a wooden ledge north of the tower. The lever there is broken.","N",0],
-["x-keep-table-journal","lore","Read the **Journal** on the table behind the door you open with the Mess Hall Key.",null,0],
+["x-keep-stair-orb","secret","In the round tower at the south-west corner of the keep, climb the spiral staircase. Go out through the opening on the left and pick up the item outside.",null,2,"msayxna"],
+["x-keep-north-ledge","chest","From the Ramparts Whisper, go east along the north wall to the round tower. The chest is on a wooden ledge outside, on its north side. The broken gate lever is in the same tower.","E",2,"m13r62xr"],
+["x-keep-table-journal","lore","Behind the door you open with the Mess Hall Key, read the **Journal** on the table in the yard.",null,2,"m1kowdr5"],
 ["x-keep-thrower","chest","South of the table behind the Mess Hall door, take the stairs to the chests guarded by an enemy that throws things.","S",0],
-["x-keep-planks-chest","chest","Climb the ladder by the lower fire pit and cross the narrow planks to a chest.","up",0],
-["x-keep-south-ore","tool","With a Pickaxe, mine the ore south of the fire pit where you meet Fillmore.","S",0],
+["x-keep-planks-chest","chest","Climb the ladder beside Fillmore’s fire pit, jump down to the south-west and follow the narrow beams. The chest is on the wooden walkway outside the south wall.","SW",2,"m1dwxabn"],
+["x-keep-south-ore","tool","With a Pickaxe, drop down just south of the fire pit where you meet Fillmore and mine the **Copper Ore**.","S",2,"mi82fjo"],
 ["x-keep-stair-chest","chest","Climb down the ladder to the small room under the stone staircase and open its chest.","down",1],
 ["x-keep-lift-vault","secret","At the lift lever past the gate, pull it a second time. It takes you down to a hidden vault with chests.","down",2],
 ["x-keep-west-door","shortcut","Use the **Western Bridge Key** on the west door beside the Whisper and clear the rooms behind it.","W",2]],
 "glades": [
-["x-glades-lift-rafters","chest","After the lift into the glades, look up in the rafters north of the landing for a chest.","N",0],
-["x-glades-lift-south","chest","Open the chest just south of where the lift lands.","S",0],
-["x-glades-west-islets","chest","Below the lift, wade west to the chests on the small islands. Two fire throwers guard one.","W",0],
-["x-glades-float-rock","chest","West of the small islands below the lift, find a chest on a rock standing in the water.","W",0],
+["x-glades-lift-rafters","chest","Ride the lift down into the glades. The chest is on the wooden beams just north-west, above the water.","NW",2,"m8a3ggx"],
+["x-glades-lift-south","chest","Ride the lift back up. Just south of the landing, one level down, is a large chest.","S",2,"m1wir2d6"],
+["x-glades-west-islets","chest","Below the lift, climb down the ladder and wade west to the island. Fire throwers guard the chests on it.","W",2,"m11o94tu"],
+["x-glades-float-rock","chest","Past the island west of the lift, keep going west through the water. A chest stands on a small rock by the far shore.","W",2,"m17lj8ms"],
 ["x-glades-waterfall","chest","Swim west to the waterfall, take the loot behind it, then climb the ledge to the north.","W",2],
 ["x-glades-statues","chest","At the **four statues**, cross the branch to a chest guarded by an enemy.",null,2],
-["x-glades-bridge-guards","chest","Past the hunters’ bridge, beat the Risen and the fire thrower who each guard a chest.","E",0],
+["x-glades-bridge-guards","chest","Cross the long wooden bridge east of the hunters’ fire pit, then go north over the high green ground. Risen and fire throwers guard a large chest.","NE",2,"mk7rwoq"],
 ["x-glades-north-fence","fight","East of the bridge, break the north fence. A strong enemy, a chest and a fire pit are on the lower level.","N",1],
 ["x-glades-shore-west","chest","Follow the ledges west to a fire pit, then open the chests north of the ladder and on the beach.","W",1],
-["x-glades-north-islet","fight","Cross to the northern islet and beat the very strong enemy that guards its chest.","N",0],
+["x-glades-north-islet","fight","North-west of the lift, cross the water to the round stone island. Beat the very strong enemy that guards its chest.","NW",2,"mxftkyz"],
 ["x-glades-south-islets","chest","Break through the fence to the south and collect the three chests on separate small islands.","S",1],
 ["x-glades-vine-risen","chest","Go beyond the vines and beat the Risen guarding a chest.",null,0],
 ["x-glades-garden","chest","Find the fallen tree in the garden. A chest sits to the north-east of it.","NE",0],
@@ -54,9 +54,9 @@ areas: {
 ["x-iona-top-ore","tool","Past the treant, mine the iron and silver ore at the end of the cave.",null,1],
 ["x-iona-falls-home","shortcut","When the flower’s sight wears off, jump down the waterfall as a shortcut back to Markos.","down",1]],
 "sacrament": [
-["x-sacrament-tower-top","chest","Climb to the top of the tower in the city and open the chest there.","up",0],
-["x-sacrament-tower-under","chest","Search the room under the tower in the city for a chest.","down",0],
-["x-sacrament-low-chest","chest","Go to the lowest level of the city and open the chest there.","down",0],
+["x-sacrament-tower-top","chest","North-west of the Rookery, climb the ladder inside the stone tower to the very top and open the chest there.","up",2,"m1o4g7lh"],
+["x-sacrament-tower-under","chest","In the stone tower north-west of the Rookery, go down to the room at the bottom. A large chest stands there.","down",2,"mvbh9gi"],
+["x-sacrament-low-chest","chest","On the lowest level of the city, outside the walls in the south-east, near the water, open the special chest.","down",2,"m1dzn6fl"],
 ["x-sacrament-warroom","npc","Visit the **War Room**, where Ellsworth receives visitors.",null,2],
 ["x-sacrament-randolph","npc","Meet **Captain Randolph**, south of the square across from the Whisper, for bounties and challenges.","S",2],
 ["x-sacrament-grinnich","npc","Visit **Grinnich** south of Whittacker. His stock grows as you rebuild the town.","S",1],
@@ -87,7 +87,7 @@ areas: {
 ["x-pass-priest","fight","In the prison room, beat the holy prisoner who throws fireballs for a chest.",null,1],
 ["x-pass-cerim-cave","secret","In the pool on the way to the Twins, swim south to a cave behind the trees.","S",1],
 ["x-pass-cave-journal","lore","At the back of the cave below the waterfall, read the journal and open the chest. Take the blue orb in the pool.","N",2],
-["x-pass-statue-kick","shortcut","Kick down the statue near the boss door to make a shortcut.",null,0],
+["x-pass-statue-kick","shortcut","Just before the boss door of the Riven Twins, kick down the statue. It becomes a bridge back to the Whisper.",null,2],
 ["x-pass-deserter-chest","chest","In the deserters’ cave, open the chest left of the campfire for a torch and gold.",null,1],
 ["x-pass-lava-pond","tool","Fish in the glowing pond in the lava area. You need a Fishing Rod.",null,2],
 ["x-pass-lava-top","chest","At the top landing after the vine wall, open the chest with gold, Saltstone and Flax Threads.","up",1],
@@ -103,12 +103,12 @@ areas: {
 ["x-meadows-spike-hut","chest","Near the lumber mill, drop between the spikes into the hut for a chest, Supple Hide and a Wolf Kidney.","down",0],
 ["x-meadows-wool","secret","Take the **Wool Threads** from the spike by the hut you dropped into near the lumber mill.",null,0],
 ["x-meadows-guard-hut","chest","In the hut after the one with the spikes, beat the guard and open the chest with Birch Planks and a Bear Heart.",null,0],
-["x-meadows-mill-chest","chest","At the windmill, open the chest with gold and a Medium Vial of Poise.",null,0],
+["x-meadows-mill-chest","chest","At the windmill, climb past the lower floors. Two large chests are high up, one on the north-west side and one on the south side.","up",2,"m12mf09s"],
 ["x-meadows-tusk","secret","On the tower roof, walk the narrow beams to the far ledge and take the **Boar Tusk**.","up",2],
 ["x-meadows-tree-path","chest","Follow the stone steps along the tree path to a chest with a Chipped Spike and a Weapon Shard.",null,0],
 ["x-meadows-back-vines","chest","Past the drawbridge, beat the raiders in the yard, then climb the green vines on the ruins to a hidden chest.","up",2],
 ["x-meadows-windmill-door","key","Look for the **Windmill Key**, which opens the windmill door. No source says where it lies.",null,1],
-["x-meadows-gate-cave","secret","Explore **Meadows Gate**, a dark cave. Bring a torch.",null,0],
+["x-meadows-gate-cave","secret","Explore **Meadows Gate**, a dark cave the makers added to the Lowland Meadows. Bring a torch. Caves open in the hills between the Windmill and Lumber Mill Whispers, and we don’t know which one has the name.",null,2],
 ["x-meadows-whispers","rune","Wake the Hunters Vale, Windmill and Weeping Sisters Whispers.",null,1]],
 "marin": [
 ["x-marin-leaf-wall","secret","In a corner of the lower path, break through the orange and yellow trees to find a hidden spore.",null,0],
@@ -138,5 +138,5 @@ systems: [
 ],
 missable: [["Finishing **Of Rats and Raiders** or **Servant of God** raises the danger in other areas.","When either quest ends"],["Finish the **War Room** scene with Ellsworth before **The Weeping Sisters**. Players who did it the other way round never got **Roots That Bind**, and could not finish the story.","Before you go to the Lowland Meadows"],["**Gordon** leaves town once both of those quests are finished. He sells nothing until you rescue him.","After Ellsworth’s speech"],["**Finley** only sells from 20:00 to midnight. Older guides give other times, and sources differ on whose clock counts.","Every day, once he is freed"],["**Iona’s Bloom** wears off if you die. Touch the flower again before going on.","During The Potion Seller"],["The hunters’ camp in Lowland Meadows is wrecked as the story moves on, so loot it early.","During The Weeping Sisters"],["Taking a rune out of a weapon destroys that weapon.","At Eleanor"],["Moving an effect with an Essence Ember destroys the first item.","When using Embers"],["Infected areas block bounties there until the outbreak is gone.","After Faith and Flame"],["Characters from the class test version do not carry over. Fan sites expect a full wipe at 1.0 in March 2027.","Early January 2027 and March 2027"]]
 };
-/* sure 0: a second look on 31 Dec 2026 found nothing for the live game that backs it up. Every page shows the note */
+/* sure 0: looked up again on 31 Dec 2026 and 1 Jan 2027, and found nothing for the live game that backs it up. Every page shows the note */
 Object.keys(window.NRFTW_FULL.areas).forEach(function (a) { window.NRFTW_FULL.areas[a].forEach(function (x) { if (x[4] === 0) x[2] += ' (Unconfirmed: only one guide lists it. Skip it if you don’t see it.)'; }); });

@@ -138,7 +138,7 @@ window.NRFTW_ROUTES = {
       ] },
       { name: 'Gordon on the bridge', place: 'shallows', stops: [
         { id: 'town-caro', d: null, far: 2, icon: 'talk', label: 'Caroline', say: 'After both big quests, hear the speech in the square, then find her by Gordon’s empty kitchen.', sure: 2 },
-        { id: 'cruc-tome', d: null, far: 2, icon: 'item', label: 'Roan’s tome', say: 'Meet Roan in the town square, then carry the book to Elsa in the Crucible.', via: ['Town square'], sure: 1 },
+        { id: 'cruc-tome', d: null, far: 2, icon: 'item', label: 'Roan’s tome', say: 'Meet Roan in the town square or the Rookery, then carry the book to Elsa in the Crucible.', via: ['Town square'], sure: 2 },
         { id: 'town-gordon1', d: 'up', far: 3, icon: 'climb', label: 'Gordon and his key', say: 'Travel to the Saltborn Tower Whisper, climb to the top and jump the gap in the bridge.', via: ['Saltborn Tower', 'Broken bridge'], sure: 3 },
         { id: 'town-gordon2', d: null, far: 3, icon: 'gate', label: 'Keep’s west door', say: 'Travel to the Ramparts Whisper. The locked door is close by, up a few steps.', via: ['Left stairs', 'Spiral stairs'], sure: 2 },
         { id: 'town-gordon3', d: null, far: 2, icon: 'climb', label: 'Kick the ladder', say: 'Open the iron gate with the wheel, then follow the path south until you stand above him.', via: ['Iron gate'], sure: 2 }
@@ -196,7 +196,7 @@ window.NRFTW_ROUTES = {
         { id: 'roots-odessa', d: 'up', far: 2, icon: 'talk', label: 'Odessa', say: 'Fetch a spore from behind the hut over the bridge. Clear the cart and climb.', via: ['Hut over the bridge', 'Blocked cart'], sure: 2 },
         { id: 'roots-short', d: 'N', far: 2, icon: 'climb', label: 'Village shortcuts', say: 'Take the north path to the first ladder, then go west to the second.', via: ['North ladder', 'Swaying beam'], sure: 2 },
         { id: 'roots-irm', d: 'W', far: 2, icon: 'cave', label: 'Irmgard', say: 'Crawl through the fungus cave and follow the stream to the stone cave.', via: ['Fungus cave', 'Stream'], sure: 2 },
-        { id: 'roots-egg', d: null, far: 3, icon: 'item', label: 'Kestrel’s Egg', say: 'Go back through your shortcuts to Odessa in the village.', sure: 1 }
+        { id: 'roots-egg', d: null, far: 3, icon: 'item', label: 'Kestrel’s Egg', say: 'Go back through your shortcuts to Odessa in the village.', sure: 3 }
       ] },
       { name: 'Temple of Day and Night', place: 'marin', stops: [
         { id: 'roots-beak', d: 'up', far: 3, icon: 'puzzle', label: 'Winged Door', say: 'Climb the stairs from Irmgard’s cave to the giant stone beak.', via: ['Vine wall'], sure: 2 },
