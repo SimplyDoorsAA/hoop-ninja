@@ -1,8 +1,8 @@
 import { createRequire } from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
 const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
-import fs from 'fs'; fs.mkdirSync('shots', { recursive: true });
+fs.mkdirSync('shots', { recursive: true });
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.bin': 'application/octet-stream' };
-export const ROOT = new URL('../../wickdelve2/', import.meta.url).pathname;
+export const ROOT = process.env.GAME || new URL('../../wickdelve2/', import.meta.url).pathname;
 export async function open({ style = '', w = 1280, h = 800, day = .3, extra = '', save } = {}) {
   const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(p.endsWith('/') ? p + 'index.html' : p, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(p)] || 'text/html' }); r.end(e ? '' : d); }); }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: w, height: h } });
