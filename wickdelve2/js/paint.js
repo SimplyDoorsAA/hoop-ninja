@@ -1,11 +1,11 @@
 /* The painted look. Every surface is lit by our own light rule (soft steps broken up by brush strokes), then the whole picture is laid down again in short dabs that follow its shapes. */
-import * as T from '../three.module.min.js';
+import * as T from '../three.module.min.js'; import { LOOK, GRADE, restyle } from './look.js';
 export const U = {                         /* shared by every surface */
   uT: { value: 0 }, uSnow: { value: 0 }, uChalk: { value: 0 }, uIceY: { value: new T.Vector2(-99, -99) }, uHero: { value: new T.Vector3() }, uHeroV: { value: new T.Vector3() }, uFogC: { value: new T.Color(0x0b1524) }, uFogK: { value: 0.02 }, uMistY: { value: -1 }, uMistC: { value: new T.Color(0x24384f) }, uWet: { value: 0 }, uWind: { value: new T.Vector2(1, 0.3) }, uGust: { value: 0.5 },
   uRimC: { value: new T.Color(0x6f9be0) }, uBrush: { value: null }, uBrushN: { value: null }, uSee: { value: 1 }, uInside: { value: 0 } };
 const TL = new T.TextureLoader(); export const tex = {}; const waits = [];
 export function loadTex(name, srgb = true) {
-  const t = TL.load(new URL(`../assets/tex/${name}.webp`, import.meta.url).href, () => done(), undefined, () => done(new Error(name))); let done; waits.push(new Promise((a, b) => { done = e => e ? b(e) : a(); }));
+  const t = TL.load(new URL(`../assets/${LOOK === 'blend' ? 'tex-grim' : 'tex'}/${name}.webp`, import.meta.url).href, () => done(), undefined, () => done(new Error(name))); let done; waits.push(new Promise((a, b) => { done = e => e ? b(e) : a(); }));
   t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = T.SRGBColorSpace; return t;
 }
 export function loadAll() { for (const k of ['rock', 'earth', 'moss', 'cobble', 'masonry', 'wood', 'bark', 'cloth', 'slate', 'brush']) { tex[k] = loadTex(k, k !== 'brush'); tex[k + 'N'] = loadTex(k + '-n', false); } U.uBrush.value = tex.brush; U.uBrushN.value = tex.brushN; return Promise.all(waits); }
@@ -236,7 +236,7 @@ if ( uSnow > 0.0 ) { float up = normalize( vWN ).y * ( gl_FrontFacing ? 1.0 : -1
 #endif
   float fd = length( vViewPosition ), fg = 1.0 - exp( -max( fd - 13.0, 0.0 ) * uFogK ); float ms = smoothstep( uMistY + 1.6, uMistY - 1.2, vW.y + ( br - 0.5 ) * 0.5 ) * ( 1.0 - uInside ); outgoingLight = mix( outgoingLight, uMistC * ( 0.55 + 0.7 * br ), ms * 0.42 ); outgoingLight = mix( outgoingLight, uFogC, clamp( fg, 0.0, 0.94 ) ); }
 diffuseColor.a = ${crisp};
-gl_FragColor = vec4( max( outgoingLight, vec3( 0.0 ) ), diffuseColor.a );`).replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '').replace('#include <fog_fragment>', '');
+gl_FragColor = vec4( max( outgoingLight, vec3( 0.0 ) ), diffuseColor.a );`).replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '').replace('#include <fog_fragment>', ''); restyle(s);
   };
   if (o.ground) { u.uC = { value: tex.rock }; u.uN = { value: tex.rockN }; s_fix(m); }
   m.customProgramCacheKey = () => JSON.stringify([D, spec, gloss, crisp, rim, o.stroke, !!o.ground]); m.fog = false; if (o.sway || o.leaf) m.userData.sway = true;
@@ -279,21 +279,25 @@ void main() { vec3 p = P( v ); vec3 a = P( v + vec2( px.x, 0.0 ) ) - p, a2 = p -
       up: M(`uniform sampler2D t, b; uniform vec2 px; uniform float k; void main() { vec3 c = vec3( 0 ); for ( int i = 0; i < 8; i ++ ) { float a = float( i ) * 0.7854; c += texture2D( t, v + vec2( cos( a ), sin( a ) ) * px * 1.4 ).rgb; } gl_FragColor = vec4( texture2D( b, v ).rgb + c / 8.0 * k, 1.0 ); }`, { t: { value: null }, b: { value: null }, px: { value: new T.Vector2() }, k: { value: 1 } }),
       last: M(`uniform sampler2D t, b, g, ao; uniform vec2 asp, px; uniform float aoK, crisp, thick; uniform float expo, hurt, dim, bloom, uT, warm; uniform vec2 mid;
 vec3 film( vec3 x ) { return clamp( ( x * ( 2.35 * x + 0.05 ) ) / ( x * ( 2.25 * x + 0.62 ) + 0.13 ), 0.0, 1.0 ); }
-void main() { vec3 c = texture2D( t, v ).rgb;
+${ LOOK === 'cut' ? `
+void main() { vec3 c = texture2D( t, v ).rgb; vec2 e = px * 1.25; float z = texture2D( ao, v ).g, a1 = texture2D( ao, v + vec2( e.x, 0. ) ).g, a2 = texture2D( ao, v - vec2( e.x, 0. ) ).g, b1 = texture2D( ao, v + vec2( 0., e.y ) ).g, b2 = texture2D( ao, v - vec2( 0., e.y ) ).g; float k = abs( a1 + a2 - 2. * z ) + abs( b1 + b2 - 2. * z ); float ed = smoothstep( .16, .34, k ) * step( .5, texture2D( t, v ).a ); c = mix( c, vec3( .011, .009, .010 ), ed );
+ c += texture2D( b, v ).rgb * bloom * .10; vec2 q = ( v - .5 ) * asp; float g1 = texture2D( g, v * asp * 1.7 ).b - .5, g2 = texture2D( g, v * asp * 5.1 ).r - .5; c *= 1. + g1 * .10 + g2 * .10; float r = length( q * vec2( .95, 1.1 ) ); c *= mix( 1., .62, smoothstep( .45, 1., r ) ); c = mix( c, vec3( .5, .02, .01 ), hurt * smoothstep( .3, .9, r ) ); c *= 1. - dim; gl_FragColor = vec4( pow( clamp( c, 0., 1. ), vec3( 1. / 2.2 ) ), 1. ); }
+void old() {` : 'void main() {' } vec3 c = texture2D( t, v ).rgb;
  if ( crisp > 0.0 ) { vec3 m1 = texture2D( t, v + vec2( px.x, 0.0 ) ).rgb, m2 = texture2D( t, v - vec2( px.x, 0.0 ) ).rgb, m3 = texture2D( t, v + vec2( 0.0, px.y ) ).rgb, m4 = texture2D( t, v - vec2( 0.0, px.y ) ).rgb, m = ( m1 + m2 + m3 + m4 ) * 0.25; float ht = dot( m1 + m4 - m2 - m3, vec3( 0.3, 0.5, 0.2 ) ) / ( dot( m, vec3( 0.3, 0.5, 0.2 ) ) + 0.03 ); c = max( c + clamp( ( c - m ) * crisp, -0.45 * c, 0.6 * c ), 0.0 ); c *= 1.0 + clamp( ht * 0.55, -0.20, 0.26 ) * thick; }
  if ( aoK > 0.0 ) { float o = texture2D( ao, v ).r, lm = max( c.r, max( c.g, c.b ) ); c *= mix( mix( vec3( 1.0 ), vec3( o * o, o * mix( o, 1.0, 0.10 ), o * mix( o, 1.0, 0.22 ) ), aoK ), vec3( 1.0 ), smoothstep( 0.7, 2.4, lm ) ); }
  c += texture2D( b, v ).rgb * bloom; vec2 q = ( v - 0.5 ) * asp; float r = length( q * vec2( 0.95, 1.1 ) ); c *= expo * mix( 1.0, 0.30, smoothstep( 0.34, 0.98, r ) );
  float gr = texture2D( g, v * asp * 2.6 ).b - 0.5; c *= 1.0 + gr * 0.13; c = film( c ); float l = dot( c, vec3( 0.3, 0.55, 0.15 ) ); c = mix( vec3( l ), c, 1.10 ); c = mix( c * vec3( 0.86, 0.97, 1.13 ) + vec3( 0.0, 0.0015, 0.006 ), c * vec3( 1.06, 1.0, 0.90 ), smoothstep( 0.05, 0.55, l + warm * 0.18 ) );
+ ${ GRADE[LOOK] ? '{ ' + GRADE[LOOK] + ' }' : '' }
  c = mix( c, vec3( 0.30, 0.01, 0.01 ) * ( 0.4 + l ), hurt * smoothstep( 0.3, 0.9, r ) ); c *= 1.0 - dim; gl_FragColor = vec4( pow( max( c, 0.0 ), vec3( 1.0 / 2.2 ) ), 1.0 ); }`, { t: { value: null }, b: { value: null }, g: { value: null }, ao: { value: null }, aoK: { value: 0 }, crisp: { value: 0 }, thick: { value: 1 }, px: { value: new T.Vector2() }, asp: { value: new T.Vector2(1, 1) }, expo: { value: 1 }, hurt: { value: 0 }, dim: { value: 0 }, bloom: { value: 0.5 }, uT: { value: 0 }, warm: { value: 0 }, mid: { value: new T.Vector2() } }) };
-    this.opt = { dab: 1.9, bloom: true, ao: 1, crisp: .55 }; this.w = 0;
+    this.opt = { dab: 1.9, bloom: true, ao: 1, crisp: .55 }; this.look = { wax: .45, grim: 0, blend: 0, cut: 0 }[LOOK]; this.w = 0;
   }
   size(w, h, scale) {
     w = Math.max(2, Math.round(w * scale)); h = Math.max(2, Math.round(h * scale)); if (w === this.w && h === this.h) return; this.w = w; this.h = h; for (const k in this.t || {}) [].concat(this.t[k]).forEach(x => { x.depthTexture?.dispose(); x.dispose(); });
     const R = (w, h, o = {}) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false, ...o });
-    this.t = { scene: R(w, h, { depthBuffer: true, depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType) }), ao: R(w / 2, h / 2), ao2: R(w / 2, h / 2), flow: R(w / 2, h / 2), flow2: R(w / 2, h / 2), dab: R(w, h), b: [4, 8, 16, 32].map(k => R(w / k, h / k)), u: [4, 8, 16].map(k => R(w / k, h / k)) }; this.m.last.uniforms.asp.value.set(w > h ? w / h : 1, w > h ? 1 : h / w);
+    this.t = { scene: R(w, h, { depthBuffer: true, samples: LOOK === 'blend' && !location.search.includes('aa=0') ? 2 : 0, depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType) }), ao: R(w / 2, h / 2), ao2: R(w / 2, h / 2), flow: R(w / 2, h / 2), flow2: R(w / 2, h / 2), dab: R(w, h), b: [4, 8, 16, 32].map(k => R(w / k, h / k)), u: [4, 8, 16].map(k => R(w / k, h / k)) }; this.m.last.uniforms.asp.value.set(w > h ? w / h : 1, w > h ? 1 : h / w);
   }
   pass(m, from, to, px) { const u = this.m[m].uniforms; if (from) u.t.value = from.texture; if (px) u.px.value.set(1 / px.width, 1 / px.height); this.q.material = this.m[m]; this.r.setRenderTarget(to); this.r.render(this.s, this.cam); }
-  draw(scene, cam) {
+  draw(scene, cam) { if (this.look !== undefined) this.opt.dab = this.look; if (LOOK === 'grim') this.opt.crisp = .8; if (LOOK === 'blend') this.opt.crisp = .45;
     const t = this.t, r = this.r, M = this.m; r.setRenderTarget(t.scene); r.clear(); r.render(scene, cam); const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; let out = t.scene;
     if (this.opt.dab > 0) { this.pass('flow', t.scene, t.flow, t.flow); this.pass('soft', t.flow, t.flow2, t.flow); M.dab.uniforms.f.value = t.flow2.texture; M.dab.uniforms.R.value = this.opt.dab * this.h / 1000; this.pass('dab', t.scene, t.dab, t.scene); out = t.dab; }
     M.last.uniforms.aoK.value = this.opt.ao; M.last.uniforms.crisp.value = this.opt.crisp; M.last.uniforms.px.value.set(1 / this.w, 1 / this.h);

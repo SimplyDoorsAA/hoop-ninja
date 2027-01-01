@@ -1,0 +1,3 @@
+/* the bag, as it opens in the game: node m.mjs <style> */
+import { open, fight } from './lib.mjs'; const style = process.argv[2], S = style === 'now' ? '' : style;
+const { p, errs, close } = await open({ style: S, extra: '&rain=1' }); await p.evaluate(() => { W2.hero.place(7.2, 2.6, .5); for (const f of W2.foes) { f.hidden = true; f.rig.root.visible = false; } W2.stp = n => 0; W2.ui.bag(); }); await p.waitForTimeout(1200); await p.evaluate(() => { try { W2.step(1 / 30, { ...W2.In.I }); } catch (e) { console.error(String(e)); } W2.draw(); }); await p.waitForTimeout(1500); await p.screenshot({ path: `shots/m_${style}.png` }); console.log(errs.slice(0, 3)); await close();
