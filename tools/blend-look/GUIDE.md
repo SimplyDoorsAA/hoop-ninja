@@ -2,6 +2,32 @@
 
 Chosen January 1, 2027, for the jam copy only. Open the game with `?style=blend`. Without it the game must look exactly as before.
 
+## Where this stands (January 1, 2027, 17:40 UTC)
+Work on this branch has stopped here. It goes on in the game's new project. The jam copy on the Mac has its own collision and clothing fixes: where both have one, keep the better one, never both.
+
+**Done and looked at**
+- The look itself in Harrow Stair: road fight, boss hall, bag, boss bar, phone size (874 x 402, before the last changes).
+- Wax at the boss's ground and the crook in Withered Orchard, Hoarfrost, Mournwall and Last Shore, and at Moorgate's crook.
+- Wax people and candles are solid. `clip.mjs` finds no overlap in any of these lands, and 168 test walks into the wax in Harrow Stair all stopped at its edge.
+- Wren beside, in front of and behind the Wick Warden; one ordinary exchange with a ghoul, close up.
+- Speed on a computer without a graphics chip: about level with the older look.
+
+**Not checked**
+- A real iPad, iPhone or laptop. Speed there is unknown.
+- Clipping while rolling, blocking, being hit, dying and climbing; every armour, weapon and shield except the first sword and coat; boss weapons swung near walls, pillars and wax.
+- Any whole boss fight in this look, and every boss except the Wick Warden.
+- Wren, skills, journal, map, options, shop, talking, title and death screens.
+- The jam copy's own set fights against where `spread()` puts wax.
+- The offline file list and the packed build.
+
+**Hoarfrost Barrens still needs**
+1. The blue ice people are smooth, plain shapes. Use the real posed bodies, as `dead()` does, as frosted wax: pale, with rime on the shoulders, and only a few still burning.
+2. The ice is a strong teal blue, the one colour this look avoids. Take it to grey, nearly black ice with white cracks.
+3. Blocks, planks and boats look bare next to the new ground. Give them the `tex-grim` pictures and the worn shapes (`weather()`, `hewn()`).
+4. Then check it again with `land.mjs blend frost`, `bosses.mjs frost` and `clip.mjs frost`.
+
+The Last Shore's boss, the Gloam Tide, still glows teal too.
+
 ## The one rule
 The world is grim and real: mud, rain, stone, blood, dead grass. Wax is the thing that has gone wrong in it. Wax and candlelight appear **only where a piece of the broken sun has touched**: bosses and their ground, key doors, travel points, roadside splinters, the menus. The nearer you are, the more of it there is. If a place has no reason to be touched, it gets no wax.
 
