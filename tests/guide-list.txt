@@ -1,0 +1,161 @@
+=== BAG: GEAR ===
+
+Blood-Rusted Sword | One-Handed Straight Sword | tier 1 | blue
+Damage 17 | Poise damage 12 | 20% chance for 150% damage | Scales: Strength
+Runes: 1 Spin, 2-4 empty | Stamina cost 14 | Focus gain 10 | Gems 0/1
+Enchants 1/3: Stagger Damage +18% for 20 sec after kill
+Requires Strength 10 | Durability 100/100 | Weight 30.0 | Sell 33
+About: a blood-rusted, battle-worn sword
+
+Woven Wraps | Dual Wielding Gauntlet | tier 2 | blue
+Damage 4 (requirements not met) | Poise damage 10 | 10% chance for 200% damage | Scales: Dexterity
+Small "12" badge beside the damage icon, meaning unclear
+Runes: 1 Spirit Burst, 2-4 empty | Stamina cost 14 | Focus gain 5 | Gems 0/1
+Enchants 2/3: Deal 11% damage on staggering an enemy; Weight -4%
+Requires Dexterity 13 | Durability 100/100 | Weight 19.2 | Sell 43
+About: plain cloth hand wraps
+
+Divine Scimitar | Two-Handed Curved Greatsword | tier 1 | blue
+Damage 33 | Poise damage 20 | 25% chance for 140% damage | Scales: Strength, Dexterity
+Runes: 1 Knockdown Swirl, 2-4 empty | Stamina cost 23 | Focus gain 10 | Gems 0/1
+Enchants 1/3: Weight -4%
+Requires Strength 10, Dexterity 10 | Durability 85/100 | Weight 43.2 | Sell 33
+About: a once-holy blade, now worn thin
+
+Short Bow | Two-Handed Bow | tier 1 | blue
+Damage 10 | Poise damage 10 | 20% chance for 150% damage | Scales: Dexterity
+Runes: 1 Skyfall Shot, 2-4 empty | Stamina cost 23 | Focus gain 10 | Gems 0/1
+Enchants 1/3: Attack Damage +8%
+Requires Dexterity 10 | Durability 100/100 | Weight 30.0 | Sell 40
+About: a short-range beginner's bow
+
+Holy Prisoner Leggings | Cloth Pants | tier 1 | blue
+Armour 19 | Poise 1 | Stamina regen +0% | Focus gain +6% | Gems 0/1
+Enchants 1/3: Movement Speed +10% for 20 sec after kill
+Level 1 | Durability 49/75 | Weight 15.0 | Sell 16
+About: shabby prisoner trousers
+
+Wildling Pants | Mesh Pants | tier 2 | blue
+Armour 68 | Poise 6 | Stamina regen -6% | Focus gain -10% | Gems 0/1
+Facet Durable: durability up, focus gain down
+Enchants 2/3: Gain 6 Stamina on damage dodged; Stagger Resistance +12%
+Level 1 | Durability 31/200 | Weight 45.0 | Sell 27
+About: rough trousers from Lion's Mound
+
+Wretched Archer Pants | Leather Pants | tier 2 | blue
+Armour 45 | Poise 3 | Stamina regen -3% | Focus gain +3% | Gems 0/1
+Facet Fireproof: fire resistance up, weight up
+Enchants 2/3: Damage +6% for 10 sec after damage dodged; Plague Damage +3%
+Level 1 | Durability 100/100 | Weight 35.0 | Sell 24
+About: quiet, mobile leather pants
+
+Blood-Rusted Sword | One-Handed Straight Sword | tier 2 | white/grey
+Damage 20 | Poise damage 12 | 20% chance for 150% damage | Scales: Strength
+Runes: 1 Spin, 2-4 empty | Stamina cost 14 | Focus gain 10 | Gems 0/4
+Requires Strength 13 | Durability 100/100 | Weight 30.0 | Sell 30
+About: same as the other Blood-Rusted Sword
+
+Wooden Shield | Light Shield | tier 2 | white/grey
+Block 12 | Poise damage 10 | Stamina regen -10% | Focus gain 20 | Gems 0/4
+Facet Durable: durability up, focus gain down
+Requires Dexterity 13 (not met) | Durability 175/175 | Weight 10.0 | Sell 17
+About: weak wood against steel
+
+Reckless Tallbear Gloves | Mesh Gloves | tier 1 | white/grey
+Armour 19 | Poise 2 | Stamina regen -2% | Focus gain +0% | Gems 0/4
+Level 1 | Durability 87/125 | Weight 15.0 | Sell 12
+About: noisy, showy gloves
+
+Cerim Cloak | Mesh Body Armor | tier 9 | white/grey
+Armour 195 | Poise 12 | Stamina regen -28% | Focus gain +0% | Gems 0/4
+Facet Stable: poise defense up, stamina regen down
+Level 13 (not met) | Durability 125/125 | Weight 60.0 | Cannot be sold
+About: traditional Cerim cloak
+
+Cerim Hood | Mesh Helmet | tier 9 | white/grey
+Armour 98 | Poise 4 | Stamina regen -4% | Focus gain +0% | Gems 0/4
+Facet Insulated: lightning resistance up, weight up
+Level 13 (not met) | Durability 125/125 | Weight 35.0 | Cannot be sold
+About: protective Cerim hood
+
+Cerim Leggings | Mesh Pants | tier 9 | white/grey
+Armour 151 | Poise 6 | Stamina regen -6% | Focus gain +0% | Gems 0/4
+Facet Dense: armour up, weight up
+Level 13 (not met) | Durability 125/125 | Weight 50.0 | Cannot be sold
+About: Cerim leg guards
+
+=== WORN ===
+
+Hunter's Axe | One-Handed Axe | tier 1 | blue
+Damage 22 | Poise damage 14 | 20% chance for 150% damage | Scales: Strength
+Runes: 1 Throw, 2-4 empty | Stamina cost 14 | Focus gain 10 | Gems 0/1
+Enchants 1/3: Weight -9%
+Requires Strength 10 | Durability 89/100 | Weight 27.3 | Sell 40
+About: a simple hunter's axe
+
+Wooden Howler | Light Shield | tier 1 | white/grey
+Block 50 | Poise damage 10 | Stamina regen -10% | Focus gain 25 | Gems 0/4
+Requires Faith 10 | Durability 89/100 | Weight 10.0 | Sell 36
+About: fight fiercely or flee fast
+
+Thieving Drifter Hood | Cloth Helmet | tier 1 | white/grey
+Armour 13 | Poise 1 | Stamina regen +0% | Focus gain +4% | Gems 0/4
+Level 1 | Durability 44/75 | Weight 10.0 | Sell 14
+About: a faded soldier's hood
+
+Farmer's Rags | Cloth Body Armor | tier 1 | white/grey
+Armour 25 | Poise 3 | Stamina regen +0% | Focus gain +8% | Gems 0/4
+Level 1 | Durability 32/75 | Weight 20.0 | Sell 18
+About: a farmer's plain tunic
+
+Holy Prisoner Leggings | Cloth Pants | tier 2 | blue
+Armour 23 | Poise 1 | Stamina regen +0% | Focus gain +6% | Gems 0/1
+Facet Purified: plague resistance up, weight up
+Enchants 2/3: Deal 11% damage on damage dodged; 15% chance to ignore durability loss
+Level 1 | Durability 75/75 | Weight 20.0 | Sell 18
+About: shabby prisoner trousers
+
+Thieving Drifter Mitts | Cloth Gloves | tier 1 | blue
+Armour 6 | Poise 1 | Stamina regen +0% | Focus gain +2% | Gems 0/1
+Enchants 1/3: Physical Resistance +4%
+Level 1 | Durability 75/75 | Weight 5.0 | Sell 12
+About: gloves better for violence than farming
+
+Stone Tusk Ring | Ring | tier - | blue
+Ice Resistance 8% | Lightning Resistance 8%
+Enchant: Armor +12%
+Durability 69/100 | Weight 0.0 | Sell 61
+About: a religious saying on faith and heresy
+
+Woven Ring | Ring | tier - | blue
+Ice Resistance 6% | Lightning Resistance 6%
+Enchants: Bomb Damage +27%; 20% chance bomb not used up
+Durability 64/100 | Weight 0.0 | Sell 1 silver 53 copper
+About: a hymn line about being shaped by a maker
+
+Copper Woodcutter's Axe | Tool | white/grey | cuts trees
+Level 1 | Durability 53/100 | Weight 0.0 | Sell 34
+
+Pine Fishing Rod | Tool | white/grey | catches fish
+Level 1 | Durability 88/100 | Weight 0.0 | Sell 34
+
+Copper Pickaxe | Tool | white/grey | mines ore
+Level 1 | Durability 66/100 | Weight 0.0 | Sell 34
+
+Copper Shovel | Tool | white/grey | digs roots
+Level 1 | Durability 87/100 | Weight 0.0 | Sell 34
+
+=== FOOD PAGE (name | count | corner mark | effect | sell) ===
+
+Fish Skewer | 1 | I | restores 100 Health and 50 Focus | 10
+Mushroom and Meat Curry | 1 | I | restores 100 Health; Stamina +10 for 60 sec | 10
+Mushroom Soup | 20 | I | restores 70 Health | 7
+Crab Stuffed Mushroom | 1 | I | restores 130 Health; Health +15 for 180 sec | 12
+Raw Carp | 2 | - | cooking ingredient | 2
+Raw Trout | 1 | - | cooking ingredient | 5
+Firebrand Berries | 1 | II | restores 30 health over 10 sec; better cooked | 5
+Horseshoe Crab | 22 | - | cooking ingredient | 2
+Roughcut Meat | 6 | - | cooking ingredient | 2
+Mushroom | 17 | I | restores 20 health over 10 sec; better cooked | 2
+Artemisia Root | 5 | - | for potions, oils, elixirs | 3
+Grimradish Root | 7 | - | for potions, oils, elixirs | 5
