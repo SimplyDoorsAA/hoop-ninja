@@ -63,5 +63,5 @@
       if (p.shield) it.apply(null, [p.shield].concat(SPOT.sh)); g.restore();
     });
   }
-  W.doll = { item: item, has: has, wear: wear, icon: icon, crest: crest, arm: arm, weapon: weapon, figure: figure, paint: paint, plan: plan, KIND: KIND };
+  W.doll = { named: named, item: item, has: has, wear: wear, icon: icon, crest: crest, arm: arm, weapon: weapon, figure: figure, paint: paint, plan: plan, KIND: KIND };
 })();

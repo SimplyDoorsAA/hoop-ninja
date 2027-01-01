@@ -27,6 +27,7 @@
   function low(t) { return t.toLowerCase().replace(/[‘’'`´]/g, '’').replace(/[“”]/g, '"'); }
   function has(t, n) { n = low(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return new RegExp('(^|[^a-z’])' + n + '(?![a-z])').exec(t); }
   function norm(l) { /* "+8% critical chance" and "12% increased healing" both become "x increased by n%" */
+    l = l.replace(/^([a-z][a-z ]{3,30}) ?([+-]) ?(\d+(?:\.\d+)?%)(?= |$)/, function (_, a, b, c) { return a.trim() + (b === '+' ? ' increased by ' : ' reduced by ') + c; }).replace(/^(\d+%) chance to ignore durability loss/, 'durability loss ignored with $1');
     l = l.replace(/increased? ([a-z ]{3,30}?) by (\d)/, '$1 increased by $2').replace(/(?:reduced?|decreased?) ([a-z ]{3,30}?) by (\d)/, '$1 reduced by $2'); var m = /^\+?\s?(\d+(?:[.,]\d+)?\s?%?) (increased |more |reduced |less )?([a-z ]*?(?:damage|chance|speed|resistance|durability|gain|recovery|focus|health|stamina|healing|buildup|cost|defen[sc]e))(?= (?:for|after|while|when|if|against|to|at)\b|$)/.exec(l); return m && !/^(gain|regainable)/.test(m[3]) ? m[3] + (/red|less/.test(m[2] || '') ? ' reduced by ' : ' increased by ') + m[1] + l.slice(m[0].length) : l; }
   function longest(l, t) { return l.filter(function (n) { return has(t, n); }).sort(function (a, b) { return b.length - a.length; })[0] || ''; }
   function bare(l) { return low(l).replace(/[^a-z’ -]/g, '').replace(/\b(focus|rune|gem)\b/g, '').trim(); }
