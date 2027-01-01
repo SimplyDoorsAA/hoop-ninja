@@ -1,0 +1,26 @@
+/* What the weapon skills leave in the world: thrown light, cracks, rings of fire, open wounds. And how Wren learns. */
+import * as T from '../three.module.min.js';
+import { addMat } from './paint.js'; import { floorAt } from './land.js'; import { play as snd } from './sound.js'; import { learn, worth } from './items.js';
+const near = (f, x, z, r, y) => !f.dead && !f.hidden && Math.hypot(f.b.x - x, f.b.z - z) < r + f.b.r && Math.abs(f.b.y - y) < 1.6;
+let boltG, boltM = {}; const boltMat = c => boltM[c] ||= addMat({ uniforms: { c: { value: new T.Color(...(c === 'hook' ? [1.1, 1.2, 1.6] : [2.6, 2.0, 1.1])) } }, vs: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }', fs: 'varying vec2 v; uniform vec3 c; void main() { float x = abs( v.x - .5 ) * 2., a = smoothstep( 1., .0, x + .5 * ( 1. - v.y ) ) * smoothstep( 0., .5, v.y ); float core = smoothstep( .35, 0., x ) * smoothstep( .35, .9, v.y ); gl_FragColor = vec4( c * ( a * .5 + core ), 0. ); }' });
+export function powers(W, scene, fx, view) {
+  let bolts = [], wards = [], wounds = []; boltG ||= new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).rotateY(Math.PI);
+  /* something thrown: straight on, through everything if it is strong enough */
+  W.bolt = (H, o) => { const m = new T.Mesh(boltG, boltMat(o.kind)); m.scale.set(o.w || .5, 1, o.l || 1.6); m.renderOrder = 6; scene.add(m); const a = H.yaw + (o.turn || 0); bolts.push({ m, a, x: H.b.x + Math.sin(a) * .6, z: H.b.z + Math.cos(a) * .6, y: H.y + 1.15, g: 0, o, hit: new Set(), st: H.st8 }); };
+  /* the ground splits in a line */
+  W.crack = H => { const { x, y, z } = H.b, a = H.yaw, st = H.st8, done = new Set(); view.shake = Math.max(view.shake, .6); W.rumble(.9, 240); snd('stone'); for (let i = 1; i < 9; i++) W.soon(.035 * i, () => { const px = x + Math.sin(a) * (1 + i * .85), pz = z + Math.cos(a) * (1 + i * .85), py = floorAt(px, pz, y); if (Math.abs(py - y) > 1.3) return; fx.dust(px, py, pz, 5, .5); fx.sparks(px, py + .1, pz, 0, 0, 4, [1.6, 1.1, .6], 5); fx.ring(px, py, pz, .2, .9, .3, [1.2, .8, .4], .2); for (const f of W.foes) if (!done.has(f) && !H.hits?.has(f) && near(f, px, pz, 1.1, py)) { done.add(f); f.struck({ dmg: st.dmg * 1.1 * st.emberK, poise: 95, nx: Math.sin(a), nz: Math.cos(a), big: true }); } }); };
+  /* a ring of fire that stays */
+  W.ward = H => { snd('fire'); W.rumble(.8, 200); view.shake = Math.max(view.shake, .4); wards.push({ x: H.b.x, z: H.b.z, y: H.b.y, t: 0, n: .15, r: 2.9, st: H.st8 }); fx.ring(H.b.x, H.b.y, H.b.z, .3, 2.9, .5, [3, 1.3, .3], .14); };
+  /* a cut that will not close */
+  W.wound = (f, st) => { const q = wounds.find(w => w.f === f); if (q) q.t = 0; else wounds.push({ f, t: 0, n: .5, d: st.dmg * .22 * st.emberK }); };
+  const hurt = (f, dmg) => { /* slow harm never staggers, it only adds up */ f.hp -= dmg; f.bar = 4; f.awake = true; f.flash = Math.max(f.flash, .45); if (f.hp <= 0) f.die({ nx: 0, nz: 1, dmg }); else if (f.boss && f.phase === 1 && f.hp < f.max * .5 && f.st !== 'turn') f.phase2(); };
+  const open = f => !f.dead && !f.hidden && f.st !== 'turn' && f.st !== 'rise' && f.st !== 'wait' && !(f.sunk > .45) && !(f.gone > .5);
+  W.tickPowers = (dt, H) => {
+    bolts = bolts.filter(b => { const v = (b.o.v || 20) * dt, px = b.x, pz = b.z; b.x += Math.sin(b.a) * v; b.z += Math.cos(b.a) * v; b.g += v; const fl = floorAt(b.x, b.z, b.y), end = () => { fx.sparks(px, b.y, pz, 0, 0, 10, b.o.kind === 'hook' ? [1.4, 1.6, 2.2] : [3, 2, .9], 4); scene.remove(b.m); return false; }; if (b.g > (b.o.far || 12) || fl > b.y - .1) return end(); b.m.position.set(b.x, b.y, b.z); b.m.rotation.y = b.a; if (b.o.kind !== 'hook') fx.embers(b.x, b.y, b.z, 1, .2, [1.8, 1.4, .8]); for (const f of W.foes) if (!b.hit.has(f) && near(f, b.x, b.z, .35, b.y - 1.1)) { b.hit.add(f); const r = f.struck({ dmg: b.st.dmg * b.o.k * b.st.emberK, poise: b.o.poise, nx: Math.sin(b.a), nz: Math.cos(b.a), big: b.o.big }); if (r) { W.freeze(.04); if (H.stitch > 0) W.wound(f, b.st); } if (!b.o.through) return end(); } return true; });
+    wards = wards.filter(w => { w.t += dt; w.n -= dt; for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283; fx.bit(w.x + Math.cos(a) * w.r, w.y + .05, w.z + Math.sin(a) * w.r, 0, 1.2 + Math.random() * 1.8, 0, .24 + Math.random() * .3, [2.2, .8, .14], .45, { g: -1, drag: 1, kind: 1, a: .8, grow: .4 }); } if (w.n <= 0) { w.n = .5; fx.ring(w.x, w.y, w.z, w.r * .96, w.r, .6, [1.6, .6, .14], .09); for (const f of W.foes) if (open(f) && near(f, w.x, w.z, w.r, w.y)) hurt(f, w.st.dmg * .30 * w.st.emberK); if (!H.dead && Math.hypot(H.b.x - w.x, H.b.z - w.z) < w.r) H.hp = Math.min(H.st8.hp, H.hp + 1.5); } return w.t < 6; });
+    wounds = wounds.filter(w => { w.t += dt; w.n -= dt; if (w.f.dead) return false; if (w.n <= 0) { w.n = .5; if (open(w.f)) { hurt(w.f, w.d); fx.blood(w.f.b.x, w.f.ry + w.f.C.tall * .55, w.f.b.z, 0, 0, 3); } } return w.t < 4; });
+  };
+  W.calmPowers = () => { for (const b of bolts) scene.remove(b.m); bolts = []; wards = []; wounds = []; };
+}
+/* what a fallen enemy teaches. Returns the levels gained */
+export function gain(W, f, tier) { const s = W.s, n = Math.round(worth(f.boss, tier)); (s.slain ||= {})[f.kind] = (s.slain[f.kind] || 0) + 1; return learn(s, n); }

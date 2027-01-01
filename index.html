@@ -57,6 +57,7 @@ dialog a{color:#FFD23F;font-weight:700;display:inline-block;padding:10px 0}
 #mvMsg p{margin:6px 0}#mvMsg .good{color:#8df0a8}#mvMsg .bad{color:#FFB36B;font-weight:700}
 dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 @media (min-width:720px){.wide{grid-column:1/-1}.wide .game{display:flex}.wide .game img{width:min(330px,36%);flex:none;aspect-ratio:auto;height:148px}.wide .game .in{flex:1;align-content:center}}  /* a guide, not a game: a low row under them */
+@media (min-width:1000px){main,footer{max-width:1260px}#games{grid-template-columns:repeat(4,1fr);gap:18px}.game .in{padding:12px 16px 16px;gap:2px 10px}.game h2{font-size:1.625rem}.game .go{width:54px;height:54px}}  /* four games in one row on an iPad on its side */
 @media (max-height:560px) and (orientation:landscape){header{margin-bottom:12px}h1{font-size:2.25rem}header p{display:none}.game img{aspect-ratio:21/9}.game .in{padding:8px 16px 10px}.game h2{font-size:1.5rem}.game .what{display:none}.game .go{width:52px;height:52px;grid-row:1/3}footer{margin-top:16px}}
 @media (prefers-reduced-motion:reduce){.game{transition:none}.game:active{transform:none}}
 .gpf{outline:4px solid #FFD23F!important;outline-offset:3px;border-color:#FFD23F}
@@ -122,6 +123,9 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
       var all = []; for (var n = 1; n <= 8; n++) { var s = null; try { s = JSON.parse(localStorage.getItem('wickdelve_save_v1' + (n > 1 ? '_' + n : '')) || 'null'); } catch (e) {} if (s && (s.best > 0 || s.level > 1)) all.push(s); }   /* every hero is a save of its own */
       if (!all.length) return ''; var s = all.sort(function (a, b) { return (b.level | 0) - (a.level | 0); })[0];
       return (all.length > 1 ? all.length + ' heroes, best: level ' : 'Level ') + (s.level | 0) + (s.best > 0 ? ', mile ' + (s.best | 0) : '');
+    } },
+    { name: 'Wickdelve V2', href: 'wickdelve2/index.html', art: 'art/wickdelve2.jpg', what: 'For grown-ups: blood and horror. Slow, heavy fights in a painted world of ten lands. New, and being tested.', me: function () {
+      var s = JSON.parse(localStorage.getItem('wickdelve2_save_v1') || 'null'); return s && s.bag ? 'Level ' + (s.lvl || 1) : '';
     } },
     { name: 'Wicked Guide', href: 'nrftw-guide/index.html', art: 'art/nrftw-guide.jpg', wide: true, what: 'For grown-ups: a guide to No Rest for the Wicked. Quests in order, places, bosses and gear.', me: function () {
       var s = JSON.parse(localStorage.getItem('nrftwguide_v1') || 'null'), n = s && s.done ? Object.keys(s.done).filter(function (k) { return k.indexOf('boss-') !== 0; }).length : 0;
@@ -207,8 +211,16 @@ dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
       if (s.have === s.total) show(updated ? 'Updated. Reopen Heat Games to use the new version.' : 'All games are saved. They play with no internet.',
         'Everything is saved on this device (' + s.have + ' of ' + s.total + ' files).' + (s.extrasMissing.length ? ' Hoop Ninja’s intro movie is still to come; the game skips it until then.' : ' Hoop Ninja’s intro movie is saved too.'), true);
       else show('Not ready for offline yet.', s.have + ' of ' + s.total + ' files are saved. Connect to Wi-Fi and tap “Check and download again”.');
+      if (s.have === s.total) second();
       return s;
     });
+  }
+  function second() { // Wickdelve V2 keeps itself on the device, with its own helper, the first time it is opened
+    navigator.serviceWorker.getRegistrations().then(function (L) {
+      if (L.some(function (r) { return /\/wickdelve2\/$/.test(r.scope) && r.active; })) return;
+      if (!updated) $('off').textContent = 'Saved for offline. Open Wickdelve V2 once on Wi-Fi to save it too.';
+      $('offMore').textContent += ' Wickdelve V2 is not saved yet: open it once on Wi-Fi and give it a minute.';
+    }).catch(function () {});
   }
   $('again').onclick = function () {
     if (busy) return; var b = this; busy = true; b.setAttribute('aria-disabled', 'true'); b.textContent = 'Checking…'; $('offMore').textContent = 'Checking every file…';
