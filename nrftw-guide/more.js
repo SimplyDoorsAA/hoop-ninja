@@ -10,7 +10,7 @@
   function got(l) { return [l.filter(function (x) { return S.done[x[0]]; }).length, l.length]; }
   function pct(n) { return n[1] ? n[0] === n[1] ? 100 : Math.min(99, Math.floor(n[0] / n[1] * 100)) : 0; }
   function add() { var a = [0, 0]; [].forEach.call(arguments, function (n) { a[0] += n[0]; a[1] += n[1]; }); return a; }
-  function row(id, html, d, tag) { return '<li id="s-' + id + '"><label><input type="checkbox" data-step="' + id + '"' + (S.done[id] ? ' checked' : '') + '><span class="t">' + (tag ? '<b class="tagk">' + tag + '</b> ' : '') + html + '</span></label>' + (d ? W.arrow({ d: d, far: 0 }) : '') + W.flag(id) + '</li>'; }
+  function row(id, html, d, tag) { return '<li id="s-' + id + '"><label><input type="checkbox" data-step="' + id + '"' + (S.done[id] ? ' checked' : '') + '><span class="t">' + (tag ? '<b class="tagk">' + tag + '</b> ' : '') + html + '</span></label>' + (d ? W.arrow({ d: d, far: 0 }) : '') + W.pinLink(id) + W.flag(id) + '</li>'; }
   function flat(o) { return [].concat.apply([], o); }
   var STORY = flat(D.path.map(function (c) { return c.steps; })), SIDES = Object.keys(H.side).filter(function (k) { return H.side[k].sure > 0; }), FINDS = flat(Object.keys(H.areas).map(function (k) { return H.areas[k]; })), SYS = flat(H.systems.map(function (s) { return s[2]; }));
   function sums() { return [['The story and its extras', got(STORY), 'road'], ['Side quests', got(flat(SIDES.map(function (k) { return H.side[k].steps; }))), 'quests'], ['Things written down area by area', got(FINDS), 'full'], ['Lists to finish', got(SYS), 'full'], ['Treasure on the map', W.treasure(), 'places']]; }
@@ -37,7 +37,7 @@
     return W.hero('place-' + id, p.name, 'What to find here', { up: ['full', 'How far to 100%'], more: '<div class="all">' + ring(areaCount(id), 1) + '<p>' + n[0] + ' of ' + n[1] + ' ticked below' + (t[1] ? '<br>' + t[0] + ' of ' + t[1] + ' treasures on the map' : '') + '</p></div>' }) +
       '<div class="page"><div class="row">' + (t[1] ? '<a class="btn main" href="#places/at-p-' + id + '">Open the treasure map</a>' : '') + '<a class="btn" href="#places/' + id + '">About this place</a><button type="button" class="btn" data-hide aria-pressed="' + !!hid + '">Hide what I’ve done</button></div>' +
       '<ul class="steps sweep' + (hid ? ' hide' : '') + '">' + l.map(function (x) { return row(x[0], md(x[2]), x[3], KIND[x[1]]); }).join('') + '</ul>' + (hid && n[0] === n[1] ? '<p>All done here.</p>' : '') +
-      '<p class="small">An arrow means the source gave a direction. Most of these rest on one source, so look around if a spot seems empty.</p>' +
+      '<p class="small">An arrow means the source gave a direction. A map button means the game’s own map files show it there. Most of the others rest on one source, so look around if a spot seems empty.</p>' +
       (sq.length ? '<h2>Side quest here</h2>' + sq.map(function (k) { var q = W.by(D.quests, k); return '<a class="btn" href="#quests/' + q.id + '">' + esc(q.name) + '</a>'; }).join(' ') : '') +
       '<nav class="pn" aria-label="Areas">' + (prev ? '<a href="#full/' + prev + '"><span>Before</span>' + esc(P(prev).name) + '</a>' : '<span></span>') + (next ? '<a href="#full/' + next + '"><span>Next</span>' + esc(P(next).name) + '</a>' : '') + '</nav></div>';
   }

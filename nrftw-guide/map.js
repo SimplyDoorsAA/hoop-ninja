@@ -61,7 +61,7 @@
   }
   /* ---- the real map of a walk: a cut of the painted island, with a pin for each step we can place ---- */
   function pinOf(id) { // where a story step is on the island
-    var s = A.steps[id], p = s && s[0], q; if (!s) return null;
+    var f = W.weave && W.weave.get(id), s = f ? f.x[5] && [f.x[5], 2] : A.steps[id], p = s && s[0], q; if (!s) return null;
     if (p.indexOf('boss-') === 0) q = A.bosses[p.slice(5)]; else { q = A.marks.filter(function (m) { return m[0] === p; })[0]; q = q ? [q[4], q[5]] : (q = M.marks.filter(function (m) { return m[0] === p; })[0]) && [q[2], q[3]]; }
     return q ? { id: p, x: q[0], y: q[1], near: !s[1], way: s[2] } : null;
   }
@@ -301,7 +301,7 @@
     halt(); var a = W.$('atlas'); pick = ''; if (full) screen(false); if (!a) { st = null; return; } st = { x: 0, y: 0, way: [], tiles: {}, pins: [], dots: [] }; size(a); st.z = st.min; clamp(); pins(); ways(false); progress(); if (drawer) filters();
     var sub = W.sub(), m = /^at-(.+)/.exec(sub), pt = {}, d0 = 0, moved = 0, trail = [], tap = null;
     if (m && m[1].indexOf('p-') === 0 && M.areas.indexOf(m[1].slice(2)) >= 0) { zone(m[1].slice(2)); }
-    else if (m) { var k = A.marks.filter(function (x) { return x[0] === m[1]; })[0], q = k ? { x: k[4], y: k[5] } : BYID[m[1]]; if (q) { if (!k) on[q.k] = true; frame(q.x - 90, q.y - 90, q.x + 90, q.y + 90, 1); choose(m[1], 1); if (st.w <= 700) { st.y -= Math.min(st.h * .22, W.$('pick').offsetHeight / 2); clamp(); put(); } } }
+    else if (m) { var k = A.marks.filter(function (x) { return x[0] === m[1]; })[0], q = k ? { x: k[4], y: k[5] } : BYID[m[1]]; if (q) { if (!k) on[q.k] = true; frame(q.x - 90, q.y - 90, q.x + 90, q.y + 90, 1); choose(m[1], 1); if (st.w <= 700) { st.y -= Math.min(st.h / 2 - 36, W.$('pick').offsetHeight / 2 + 6); clamp(); put(); } } }
     else if (/^to-/.test(sub)) ways(true);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (st) { st.pins.forEach(function (p) { p.w = 0; }); put(); } });
     a.onpointerdown = function (e) { if (e.target.closest('.zoom')) return; halt(); pt[e.pointerId] = [e.clientX, e.clientY]; if (Object.keys(pt).length === 1) moved = 0; d0 = 0; trail = []; };
