@@ -67,12 +67,12 @@
   function home() {
     if (source === 'hid') return screen('<h2>Steam Controller connected</h2><p>Every button and both sticks work.</p>', [['Done', close, 'go']]);
     if (map) return screen('<h2>Your Steam Controller</h2>' + table(map.names), [['Done', close, 'go'], ['Set it up again', teach], ['Forget it', () => { map = null; source = ''; try { localStorage.removeItem(KEY); } catch (_) { } home(); }]]);
-    if (navigator.hid) return screen('<h2>Steam Controller</h2><p>Close Steam first. Then press Connect and pick the controller in the list.</p>', [['Connect', connect, 'go'], ['Not in the list', teach], ['Back', close]]);
+    if (navigator.hid) return screen('<h2>Steam Controller</h2><p>Join the controller to this computer with its USB cable and quit Steam. Then press Connect and pick the controller in the list.</p>', [['Connect', connect, 'go'], ['Not in the list', teach], ['Back', close]]);
     screen('<h2>Steam Controller</h2><p>Here the controller can only act as a keyboard and mouse, so the game has to learn its buttons once.</p><p>Connect it in Settings, then Bluetooth. Then touch Start, and use each control when it is named.</p>', [['Start', teach, 'go'], ['Back', close]]);
   }
   async function connect() {
     let L = []; try { L = await navigator.hid.requestDevice({ filters: IDS.map(productId => ({ vendorId: VALVE, productId })) }); } catch (_) { } if (!L.length) return; let fail = ''; for (const d of L) try { await use(d); } catch (e) { fail = String(e && e.message || e); }
-    if (source === 'hid') return home(); screen(`<h2>Press any button on the controller</h2><p class="hear">${fail ? 'The browser could not open it. Close Steam and try again.' : 'Listening'}</p>`, [['Try again', connect], ['Back', home]]); ui.heard = () => home();
+    if (source === 'hid') return home(); screen(`<h2>Press any button on the controller</h2><p class="hear">${fail ? 'The browser was not allowed to open it. Quit Steam and use the USB cable. On a Mac over Bluetooth, Chrome also needs System Settings, Privacy and Security, Input Monitoring.' : 'Listening'}</p>`, [['Try again', connect], ['Back', home]]); ui.heard = () => home();
   }
   function teach() {
     const heard = {}, WAIT = 6000; let at = 0;
