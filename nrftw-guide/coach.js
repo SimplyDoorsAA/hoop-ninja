@@ -55,7 +55,7 @@
   function text(t) { return String(t).replace(/<[^>]*>/g, '').replace(/\*\*/g, ''); }
   function prep(h) { /* two minutes in the menus */
     var l = []; if (!h) return [{ id: 'hero', ic: 'Offensive', t: 'Make your character', x: 'One minute. After that, this page knows your weapon, your points and your gear.', to: 'me/new', b: 'Make it' }]; var p = E.nextPoints(h); if (p.now) l.push({ id: 'pts', ic: 'Upgrade', t: 'Place your ' + many(p.open, 'point'), x: up1(E.words(p.now)) + '. It is the quickest power there is.', to: 'me', b: 'Go there' });
-    var jobs = X.jobs(h).filter(function (j) { return j.it.m; }), pay = X.payable(h, jobs); if (pay) l.push({ id: 'pay', ic: 'Fillmore', t: 'Upgrade a piece now', x: 'You already carry enough for ' + many(pay, 'upgrade') + '.', to: 'me/list', b: 'See which' });
+    var jobs = X.jobs(h).filter(function (j) { return j.m; }), pay = X.payable(h, jobs); if (pay) l.push({ id: 'pay', ic: 'Fillmore', t: 'Upgrade a piece now', x: 'You already carry enough for ' + many(pay, 'upgrade') + '.', to: 'me/list', b: 'See which' });
     if (!B.gone(h, h.arms[0]) && !X.same(X.resolve(h, 'best'), X.resolve(h, 'now')) && X.total(X.view(h, 'best')) - X.total(X.view(h, 'now')) > 12) l.push({ id: 'best', ic: 'Effects', t: 'Put on your best gear', x: 'Your stash holds something better than what you wear.', to: 'me/sets', b: 'Look at it' });
     B.top3(h).slice(0, 3).forEach(function (x) { l.push({ id: 'g-' + x[0], ic: 'Gems', t: B.label(x[0]) + (B.get(h, x[0]) ? ', ' + B.nm(B.get(h, x[0])) : '') + ': ' + x[1][1].charAt(0).toLowerCase() + x[1][1].slice(1), x: x[1][2], to: 'me/slot-' + x[0], b: 'Open the workbench' }); }); return l; }
   W.prep = prep;
