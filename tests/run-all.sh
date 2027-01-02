@@ -14,6 +14,9 @@ run "Wickdelve keeps to its own save" sh -c '! grep -n "lanternfall_\|hoopninja"
 run "syntax: Wickdelve V2" sh -c 'for f in wickdelve2/steam.js wickdelve2/js/*.js wickdelve2/js/places/*.js; do node --check "$f" || exit 1; done'
 run "Wickdelve V2 offline list is up to date" python3 tools/build_sw_wickdelve2.py --check
 run "Wickdelve V2 keeps to its own save" sh -c '! grep -rn "lanternfall_\|hoopninja\|wickdelve_save\|localStorage.clear" wickdelve2/js wickdelve2/index.html'
+run "syntax: Stay Down, Wren" sh -c 'for f in wren/jam.js wren/steam.js wren/sw.js; do node --check "$f" || exit 1; done'
+run "Stay Down, Wren offline list is up to date" python3 tools/build_sw_wren.py --check
+run "Stay Down, Wren keeps to its own save" sh -c '! grep -rn "lanternfall_\|hoopninja\|wickdelve_save\|wickdelve2_save\|localStorage.clear" wren/jam.js wren/index.html wren/steam.js'
 run "Wickdelve saved games load whole" node tests/wickdelve/saves.mjs
 run "Wickdelve strongholds are whole and walkable" node tests/wickdelve/holdmaps.mjs
 # heights.mjs needs a browser, so it is run by hand like the other tests that play the game

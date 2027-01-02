@@ -3,7 +3,7 @@
    Pure helpers, tested by tests/movetest.mjs. Loading never replaces a game that already has a player here. */
 (function (root) {
   'use strict';
-  var MAX_BYTES = 6000000, KEY = /^(hoopninja-|lanternfall_|wickdelve_|wickdelve2_|nrftwguide_)[A-Za-z0-9_.-]{0,80}$/;
+  var MAX_BYTES = 6000000, KEY = /^(hoopninja-|lanternfall_|wickdelve_|wickdelve2_|staydownwrenlook_|nrftwguide_)[A-Za-z0-9_.-]{0,80}$/;
   var GAMES = [
     { id: 'hoop', name: 'Hoop Ninja', prefix: 'hoopninja-', who: function (get) {
       var h = parse(get('hoopninja-household')); if (!h || !h.profiles || typeof h.profiles !== 'object') return '';
@@ -20,6 +20,9 @@
     } },
     { id: 'wick2', name: 'Wickdelve V2', prefix: 'wickdelve2_', who: function (get) {
       var s = parse(get('wickdelve2_save_v1')); return s && typeof s === 'object' && Array.isArray(s.bag) ? 'level ' + (s.lvl || 1) : '';
+    } },
+    { id: 'wren', name: 'Stay Down, Wren', prefix: 'staydownwrenlook_', who: function (get) {
+      var s = parse(get('staydownwrenlook_save_v1')); return s && typeof s === 'object' && Array.isArray(s.bag) ? 'level ' + (s.lvl || 1) : '';
     } },
     { id: 'nrftw', name: 'Wicked Guide', prefix: 'nrftwguide_', who: function (get) {   /* a guide, not a game: ticked steps and notes */
       var s = parse(get('nrftwguide_v1')); if (!s || typeof s !== 'object') return ''; var n = s.done && typeof s.done === 'object' ? Object.keys(s.done).length : 0;
