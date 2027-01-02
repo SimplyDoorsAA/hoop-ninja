@@ -20,7 +20,7 @@ let s = store({}), p = M.plan(s.all(), M.read(f.text).keys);
 ok(p.brought === 3 && M.apply(s, p.set), 'a new icon takes all three games');
 ok(['hoopninja-household', 'hoopninja-current', 'hoopninja-muted', 'lanternfall_save_v1', 'lanternfall_feats_v1', 'wickdelve_save_v1'].every(k => s.getItem(k) === old[k]) && s.m.size === 6, 'every save is letter-for-letter the same');
 p = M.plan(s.all(), M.read(f.text).keys);
-ok(p.brought === 0 && p.lines.every(l => /already here/.test(l) || /^(Wicked Guide|Wickdelve V2): nothing in the file\.$/.test(l)), 'loading the same file twice changes nothing');
+ok(p.brought === 0 && p.lines.every(l => /already here/.test(l) || /^(Wicked Guide|Wickdelve V2|Stay Down, Wren): nothing in the file\.$/.test(l)), 'loading the same file twice changes nothing');
 // an icon that opened Hoop Ninja once (blank household) and has a different Wickdelve hero
 const blank = JSON.stringify({ v: 2, order: ['x'], profiles: { x: { id: 'x', blank: true, t: 0, dojo: {} } } }), mineW = JSON.stringify({ level: 30, best: 40 });
 s = store({ 'hoopninja-household': blank, 'wickdelve_save_v1': mineW, 'wickdelve_save_v1_x': 'keep' }); p = M.plan(s.all(), M.read(f.text).keys);
@@ -28,12 +28,17 @@ ok(p.brought === 2 && M.apply(s, p.set) && s.getItem('hoopninja-household') === 
 ok(s.getItem('wickdelve_save_v1') === mineW && s.getItem('wickdelve_save_v1_x') === 'keep' && p.lines.some(l => /Wickdelve: NOT changed/.test(l)), 'a game with a player here is never replaced, and it says so');
 // a file with only one game
 p = M.plan({}, M.read(M.make({ 'wickdelve_save_v1': old.wickdelve_save_v1 }).text).keys);
-ok(p.brought === 1 && Object.keys(p.set).join() === 'wickdelve_save_v1' && p.lines.filter(l => /nothing in the file/.test(l)).length === 4, 'a file with one game brings one game');
+ok(p.brought === 1 && Object.keys(p.set).join() === 'wickdelve_save_v1' && p.lines.filter(l => /nothing in the file/.test(l)).length === 5, 'a file with one game brings one game');
 // Wickdelve and Wickdelve V2 are two games with two saves
 { const two = JSON.stringify({ v: 1, lvl: 4, bag: [{ id: 'watchsword' }] }), tf = M.make({ 'wickdelve2_save_v1': two, 'wickdelve2_options_v1': '{}' });
   ok(tf.has.join() === 'Wickdelve V2 (level 4)', 'V2 is in the file by its own name');
   let q = M.plan({ 'wickdelve_save_v1': mineW }, M.read(tf.text).keys); ok(q.brought === 1 && q.set['wickdelve2_save_v1'] === two && !('wickdelve_save_v1' in q.set), 'V2 comes over and leaves the first Wickdelve alone');
   q = M.plan({ 'wickdelve2_save_v1': JSON.stringify({ lvl: 9, bag: [] }) }, M.read(tf.text).keys); ok(q.brought === 0 && /V2: NOT changed/.test(q.lines.join()), 'a V2 game already here is never replaced'); }
+// Stay Down, Wren is a game of its own beside Wickdelve V2
+{ const w = JSON.stringify({ v: 1, lvl: 3, bag: [] }), v2 = JSON.stringify({ v: 1, lvl: 9, bag: [] }), wf = M.make({ 'staydownwrenlook_save_v1': w, 'staydownwrenlook_options_v1': '{}', 'staydownwrenlook_save_v1_old1': w });
+  ok(wf.has.join() === 'Stay Down, Wren (level 3)' && wf.count === 3, 'Wren is in the file by his own name, older games too');
+  let q = M.plan({ 'wickdelve2_save_v1': v2 }, M.read(wf.text).keys); ok(q.brought === 1 && q.set['staydownwrenlook_save_v1'] === w && !('wickdelve2_save_v1' in q.set), 'Wren comes over and leaves Wickdelve V2 alone');
+  q = M.plan({ 'staydownwrenlook_save_v1': v2 }, M.read(wf.text).keys); ok(q.brought === 0 && /Wren: NOT changed/.test(q.lines.join()), 'a Wren game already here is never replaced'); }
 // the device fills up part-way: all back as it was
 s = store({ 'hoopninja-household': blank }); s.full = true; p = M.plan(s.all(), M.read(f.text).keys);
 ok(M.apply(s, p.set) === false && s.getItem('hoopninja-household') === blank && s.m.size === 1, 'a full device: nothing changed');
